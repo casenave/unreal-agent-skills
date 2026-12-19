@@ -1,42 +1,59 @@
-# PCG Shape Grammar Framework (PCGPrimitives)
+# PCG Shape Grammar Framework (PCGPrimitives) and native grammar nodes
 
-Scope: Unreal Engine 5.9 with the `PCGPrimitives` plugin enabled (experimental). The framework is
-a grammar-driven layout system that applies a `ShapeGrammarDefinition` (SGD) asset along spline
-inputs; it is separate from the native `Print Grammar` / `Select Grammar` PCG nodes, which only
-interpret grammar strings as attribute data.
+Two different things share the name "grammar" in UE 5.9 PCG; check which one the task needs.
 
-## Asset model
+## 1. Shape Grammar Framework (PCGPrimitives plugin)
 
-- Definition asset: class `/PCGPrimitives/Grammar/BP/BP_ShapeGrammarDefinition.BP_ShapeGrammarDefinition_C`.
-  Empty template: `/PCGPrimitives/Grammar/DataAsset/SGD_empty`.
-- Rule asset: class `/PCGPrimitives/Grammar/BP/BP_ShapeGrammarRule.BP_ShapeGrammarRule_C`.
-  Empty template: `/PCGPrimitives/Grammar/DataAsset/RULE_empty`.
-- PCG primitive: `/PCGPrimitives/Primitives/Assign/Assign_ShapeGrammarDefinition`
-  (added to a graph with `PCGToolset.AddSubgraphNode`, not `AddNode`).
-- Parameters of the primitive (discover with `PCGToolset.GetGraphSchema` on the subgraph):
-  `shapeGrammarDefinition`, `size` (cm, cross-section size), `useAttributeForSize`, `spawnAssets`.
-- Flow: `Subgraph(Create_Spline_line)` / any spline source -> `Assign_ShapeGrammarDefinition` -> points/footprints.
-  Example graphs in `/PCGPrimitives/Examples/Basics/` and the engine skill asset
-  `/PCGToolset/Skills/Skill_PCGShapeGrammarDefinition` (read it with `AgentSkillToolset.GetSkills`).
+Procedural layout along splines from data assets. Discover the shipped definitions and rules first; the engine skill is readable through MCP:
 
-## Definition structure
+- `ToolsetRegistry.AgentSkillToolset.ListSkills` -> find `/PCGToolset/Skills/Skill_PCGShapeGrammarDefinition.Skill_PCGShapeGrammarDefinition_C`, then `GetSkills(skillPaths=[...])` returns the full instructions.
+- Examples: `/PCGPrimitives/Examples/Basics/Basics_AssignRule_BuildingFacade`, `Basics_SpawnAssetsAlongASplineWithShapeGrammar`, `/PCGPrimitives/Grammar/PCG/ShapeGrammar_Module`, level `/PCGPrimitives/Levels/ShapeGrammar_Demo`; graph template `TPL_Showcase_ShapeGrammar` in the PCG plugin.
+- Engine source of truth for the grammar string fields: `Engine/Plugins/PCG/Source/PCG/Public/Grammar/PCGGrammar.h`.
 
-- `Slots` (array of `STC_Slot`): `symbol`, `size`, `scalable`, `mirror`, `offset`, `is_corner`,
-  `shape_grammar_rules` (array of rule assets). One slot is a cross-section band: with
-  `orientation = VERTICAL` a slot is a horizontal band stacked along Z (floor band), with
-  `HORIZONTAL` it is a lane across the spline normal.
-- `main Grammar`: slot symbols (e.g. `"L1, L2*, L3"`), `rule Grammar`: optional shared module grammar.
-- `use Grammar`, `orientation` (`GrammarOrientation.VERTICAL/HORIZONTAL`), `Spawn on`
-  (`GrammarSpawnMode.SPLINE`, always), `Center base`, `Centered Spline`, `Reverse Spline`,
-  `Minimum Size`.
-- Each rule (`STC_Rule`): `grammar`, `override_profile_grammar`, `position_on_slot`, `modules_infos`
-  (`STC_Module`: `symbol`, `mesh`, `size`, `scalable`, `guess_size`, `guess_pivot_offset`,
-  `pivot_offset`, `mesh_forward_axis`, `flip_forward_axis`).
-- Grammar syntax (documented on `PCGGrammarSelection`): symbols are multi-character, modules are
-  `[...]` groups, `*` fills available length, `{A:2, B:1}` weighted choice, `<A,B>` priority,
-  `A,n` sequences; parentheses are not supported.
+### Data model
 
-## Python authoring notes (UE 5.9)
+`BP_ShapeGrammarDefinition` (data asset) -> `Slots` (STC_Slot[]) -> `shape Grammar Rules` (refs to `BP_ShapeGrammarRule` assets) -> `rule` (STC_Rule) -> `modules Infos` (STC_Module[], symbol -> static mesh).
+
+Definition properties: `Slots`, `main Grammar` (slot ordering/repetition), `rule Grammar`, `use Grammar` (false = place slots literally, no grammar logic), `orientation` (`vertical` = stacked floors, `horizontal` = side-by-side lanes), `Spawn on` (`Spline`; segmentation is done upstream with `Extract_Segments`), `Center base`, `Centered Spline`, `Reverse Spline`, `Description`, `Minimum Size`.
+
+STC_Slot: `symbol`, `size` (cm), `scalable`, `mirror`, `offset` {x,y,z} (z raises a slot: floor bands, curbs), `is corner`, `shape Grammar Rules`. A corner slot solves corners/curves from a cascading priority grammar (large angle pieces first, e.g. `C90*, C45*, C22*, ...`). Several rules on one slot render layered at the same position.
+
+STC_Rule: `grammar`, `override profile grammar` (true = use this rule's own grammar), `position on slot` (0..1; 0.5 centred, small values near the front edge), `modules Infos`, `use up vector`/`up vector`, `rand Pos Range`, `rand Rot Range`, `rand Scale Range`, `pos Offset`, `override scale`, `spawn Spline Mesh`, spline-mesh fields.
+
+STC_Module: `symbol`, `mesh` (or `None` for an invisible gap of a chosen `size`), `scalable` (assumes `meshForwardAxis` X), `guessSize`, `size`, `guessPivotOffset` (prefer true for environment meshes), `pivotOffset`, `meshForwardAxis` (X/Y/Z), `flipForwardAxis`, `debugColor`.
+
+### Grammar string syntax
+
+- `A` once, `A, B` in sequence, `A*` as many as fit, `A+` at least once then as many as fit.
+- `[A, B]` group, `[A, B]*` repeat group, `[A, B]2` group exactly twice.
+- `{A, B, C}` random choice, `{A:2, B:1}` weighted choice.
+- `<A, B, C>` priority: first one that fits.
+- `()` is invalid; use `[]` for grouping. Symbols must match the `symbol` fields exactly (slot symbols for the slot grammar, module symbols for the module grammar).
+
+### Creation and editing
+
+Create data assets of class `BP_ShapeGrammarRule_C` / `BP_ShapeGrammarDefinition_C` (AssetTools), write `rule` / definition properties with the COMPLETE struct and arrays (partial array writes replace the whole array), save, then read back. Same pattern shown in the engine skill with `create_data_asset` / `set_properties`.
+
+### How it is consumed
+
+`Assign_ShapeGrammarDefinition` is a PCG **primitive**, not a native node. `PCGToolset.ListNativeNodes` / `GetNativeNodeSchema` do not list it (`... is not in available nodes`); add it with `AddSubgraphNode` using `/PCGPrimitives/Primitives/Assign/Assign_ShapeGrammarDefinition.Assign_ShapeGrammarDefinition` and discover its parameters with `GetGraphSchema` on the node.
+
+Input: spline, closed spline or Polygon2D. Parameters: `ShapeGrammarDefinition`, `Size` (cm, max cross-section to fill; scalable slots adapt), `UseAttributeForSize` (per-point attribute), `SpawnAssets`. Outputs: `Footprints` (2D polygon, reusable as an exclusion area) and `Points` (one point per placed module).
+
+`Spawn on` must be `Spline`. Always set `size`, `meshForwardAxis` and pivot from the real mesh bounds (`get_bounds()`), never from nominal dimensions.
+
+### Limits to plan around
+
+The framework fills a spline: facades, roads, sidewalk strips, floor bands. It does not by itself produce multi-storey interiors, slabs with stair openings, stairs, railings, roofs and per-piece collision. For a full building generator use a hybrid: Shape Grammar for the facade/module sequences (and as a showroom graph if only part is driven by it), a deterministic builder for the shell, roof, floors, stairs and collision. Report which share each part is, and do not silently replace the whole grammar with Python.
+
+## 2. Native grammar nodes (PCGGrammarSelection)
+
+`Print Grammar` and `Select Grammar` are native PCG nodes; `PCGGrammarSelection` is the struct used where a grammar is chosen (settings field `grammar`, `grammar string`, or attribute mode). `Select Grammar` picks a grammar per point by comparing an input attribute against ordered criteria (`key`, `comparator`, `first value`, `second value`, `grammar`), with `copy key for unselected grammar` to pass the key through when nothing matches. `Print Grammar` writes the interpreted result as an Attribute Set. Use these when a grammar string must vary per point or be debugged, not for mesh placement.
+
+## 3. Python authoring notes (UE 5.9)
+
+Alternative to creating the assets from the class factory: duplicate `SGD_empty` / `RULE_empty` with
+`EditorAssetLibrary.duplicate_asset` and write the properties on the copy.
 
 - `STC_Rule`, `STC_Slot`, `STC_Module` are not attributes of `unreal`; obtain the struct classes from
   an existing asset: `type(sgd.Slots[0])`, `type(rule.modules_infos[0])`. Enums likewise:
@@ -48,7 +65,7 @@ interpret grammar strings as attribute data.
   "atWorldOrigin": true}`, `AddSubgraphNode` the Assign primitive, `ConnectNodePins` Out -> PrimaryInput,
   then run `PCGToolset.ExecuteGraphInstance` on the volume's PCG component.
 
-## Observed runtime behaviour (validate in your version)
+## 4. Observed runtime behaviour (validate in your version)
 
 - `spawnAssets=true` creates one `InstancedStaticMeshComponent` per grammar module mesh on the PCG
   volume actor (not separate level actors). Count instances with `get_instance_count()`; their
