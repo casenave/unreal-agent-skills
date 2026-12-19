@@ -1,4 +1,4 @@
-param([ValidateSet('Unreal','OpenCode','Pi')][string[]]$Targets=@('Unreal','OpenCode','Pi'))
+param([ValidateSet('Unreal','OpenCode','Pi','Hermes')][string[]]$Targets=@('Unreal','OpenCode','Pi'))
 $ErrorActionPreference='Stop'
 $source=Join-Path (Split-Path $PSScriptRoot -Parent) 'skills'
 $paths=@{Unreal="$env:LOCALAPPDATA\UnrealAssetLibrary\skills";OpenCode="$env:USERPROFILE\.config\opencode\skills\unreal";Pi="$env:USERPROFILE\.pi\agent\skills\unreal"}
@@ -6,6 +6,19 @@ $skills=@(Get-ChildItem $source -Directory)
 if($skills.Count -lt 10){throw 'Missing canonical skills'}
 foreach($t in $Targets){
  if ($t -eq 'Unreal') { & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -CheckOnly; continue }
+ if ($t -eq 'Hermes') {
+   & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -CheckOnly
+   $raw=(& hermes config get skills.external_dirs | Out-String).Trim()
+   if($LASTEXITCODE -ne 0 -or !$raw.StartsWith('[')){throw 'Cannot read Hermes external_dirs'}
+   $target=(Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills').Replace('\','/')
+   $dirs=@(ConvertFrom-Json -InputObject $raw | Where-Object {$_ -ne $null})
+   if(@($dirs | Where-Object {$_.Replace('\','/').TrimEnd('/') -eq $target.TrimEnd('/')}).Count -eq 0){throw 'Missing Hermes external skill directory'}
+   $listing=(& hermes skills list | Out-String)
+   if($LASTEXITCODE -ne 0){throw 'Hermes skill listing failed'}
+   foreach($s in $skills){if($listing -notmatch [regex]::Escape($s.Name)){throw "Hermes skill not listed: $($s.Name)"}}
+   Write-Host "OK Hermes : $($skills.Count) skills listed; verify enabled status and runtime reads separately"
+   continue
+ }
  $p=$paths[$t]
  $link=Get-Item -LiteralPath $p -Force
  $librarySkills=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills'
