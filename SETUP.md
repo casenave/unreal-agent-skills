@@ -17,3 +17,24 @@ Local clients read the skill directories through their existing discovery paths.
 ## Local validation (GitHub Actions paused)
 
 The automatic workflow is archived at `docs/ci/validate.yml` outside `.github/workflows` to avoid consuming GitHub Actions minutes. Run `.\scripts\Validate-Skills.ps1` in a checkout before publishing skill changes; record the result or any unavailable checks in the PR. This structural check does not exercise Unreal or validate skill behavior. To resume CI, restore the archived workflow to `.github/workflows/validate.yml` only after confirming quota and repository settings.
+
+## Automatic sync (each Windows computer)
+
+Run in the existing deployment checkout on main, as the same Windows account that uses Git and Unreal. First ensure interactive Git authentication works and the working tree is clean.
+
+```powershell
+git pull --ff-only
+.\scripts\Sync.ps1
+.\scripts\Install-SyncTask.ps1
+.\scripts\Install-SyncTask.ps1 -Apply
+```
+
+The installer previews first, then registers UnrealAgentSkills-Sync with a five-minute repetition plus logon and requests an initial run. It runs only in the logged-in user session (including a disconnected session if still logged in), with limited privileges; no password is stored by this installer. Existing Git credentials must already work. The task avoids interactive Git prompts, refuses non-main/dirty/ahead/diverged checkouts and syncs canonical origin/main only. No reset, stash or push is performed. It has a four-minute execution limit and ignores overlapping runs. A local exclusive lock also protects against simultaneous manual sync. Logs: `%LOCALAPPDATA%\UnrealAgentSkills\sync.log` (rotates at 1 MiB). A stopped PC or logged-out user will not sync until the task can run again. Skill caches may need a new session.
+
+```powershell
+Get-ScheduledTaskInfo -TaskName UnrealAgentSkills-Sync
+Get-Content "$env:LOCALAPPDATA\UnrealAgentSkills\sync.log" -Tail 10
+.\scripts\Install-SyncTask.ps1 -Uninstall -Apply
+```
+
+Use the agent bootstrap instructions in [docs/harness-bootstrap.md](docs/harness-bootstrap.md) to enable skill discovery and continuous improvement in each harness. Do not overwrite preexisting local instruction files.
