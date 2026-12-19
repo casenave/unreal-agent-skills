@@ -38,3 +38,7 @@ Get-Content "$env:LOCALAPPDATA\UnrealAgentSkills\sync.log" -Tail 10
 ```
 
 Use the agent bootstrap instructions in [docs/harness-bootstrap.md](docs/harness-bootstrap.md) to enable skill discovery and continuous improvement in each harness. Do not overwrite preexisting local instruction files.
+
+### Hidden task window
+
+The task uses the Windows Script Host (`wscript.exe`) and `scripts/Sync-Hidden.vbs` to start PowerShell without a visible console while waiting for completion and preserving its exit code. After updating from an older installer, rerun `.\scripts\Install-SyncTask.ps1 -Apply` to replace the existing task. The scheduled job still runs with the same limited interactive user and logs to the existing log file. If Windows Script Host/VBScript is unavailable or disabled by policy, report that limitation rather than weakening the policy; manual `Sync.ps1` remains available.
