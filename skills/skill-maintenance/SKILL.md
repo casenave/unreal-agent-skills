@@ -21,7 +21,7 @@ At the end of a significant workflow, after a verified correction, or on an expl
 
 ## Publish without disrupting deployment
 
-The synced main checkout is the canonical local source for physical Unreal skill deployments and any local harness links. Never switch branches there, edit it or the deployed skill copy directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills.
+The synced main checkout is the canonical local source for physical Unreal skill deployments and any local harness links. Never switch branches there, edit it or the deployed skill copy directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills. Native skill-management tools (including Hermes skill_manage) must not write to the published external skill directory; use the same separate worktree or repository connector workflow.
 
 - With a repository connector: fetch main, create a unique topic branch, apply changes against current file versions, commit, and open a PR.
 - With local Git: create a separate worktree from a freshly fetched origin/main (outside the deployed checkout), or use a separate clone. Create a unique branch, edit, review git diff, commit, push that branch and open a PR through the available GitHub interface. Never assume a CLI or credentials are installed.
