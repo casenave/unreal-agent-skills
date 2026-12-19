@@ -26,5 +26,12 @@ A black viewport is not proof of missing effects: check camera, falling pawn, li
 - Repair defects at the source asset or PCG graph, then regenerate and recapture; do not hand-place replacements for generated content. Compare before/after at the same pose and report concrete observed differences. Distinguish an observed defect from an inferred cause, and do not claim a fix from geometry data alone.
 - Show flags: `EditorAppToolset.SetShowFlag` / `GetShowFlag` toggle the active level viewport (for example `Navigation`). In UE 5.9 `Navigation` read true, yet neither `CaptureEditorViewport` nor `CaptureEditorImage` showed a visible navmesh overlay, and a PIE console ShowFlag command also produced no visible overlay in `CaptureGameViewport`; do not count that as navmesh visual proof. Verify coverage numerically and record the missing visual proof. For gameplay frames prefer PIE `CaptureGameViewport` (includes HUD/weapon); a black or obstructed frame is a bad camera, not proof of missing content.
 
+## Large generated scenes: clean captures and diagnostics
+
+- Hide generated-scene helpers (PCG volumes, bounds volumes, brush actors) with `set_is_temporarily_hidden_in_editor(True)` before editor captures and restore them afterwards; otherwise wireframes dominate aerials. Temporarily un-hide the single actor whose generated components you need to show (for example a Shape Grammar facade attached to its PCG volume).
+- For a 300+ m district, choose capture poses from the actual building manifest (centroid, street axis) instead of fixed offsets; an aerial that is too close or a street shot aimed at an old coordinate is not comparable evidence.
+- A uniform wash on horizontal ground planes seen from a high camera, while walls and props are exposed correctly, indicates grazing sky reflection on a rough material, not missing textures; confirm with a street-level capture and by temporarily swapping the material before changing light intensities.
+- Keep a before/after capture pair for each geometric fix at the same pose (for example: walls squeezed to 20 cm by a wrong z-scale -> full-height walls; facade modules offset by the actor origin -> aligned facade; streaked ground plane -> tiled cobbles). Name files by defect and stage so the report can cite them.
+
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
