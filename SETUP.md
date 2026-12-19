@@ -29,10 +29,12 @@ git pull --ff-only
 .\scripts\Install-SyncTask.ps1 -Apply
 ```
 
-The installer previews first, then registers UnrealAgentSkills-Sync with a five-minute repetition plus logon and requests an initial run. It runs only in the logged-in user session (including a disconnected session if still logged in), with limited privileges; no password is stored by this installer. Existing Git credentials must already work. The task avoids interactive Git prompts, refuses non-main/dirty/ahead/diverged checkouts and syncs canonical origin/main only. No reset, stash or push is performed. It has a four-minute execution limit and ignores overlapping runs. A local exclusive lock also protects against simultaneous manual sync. Logs: `%LOCALAPPDATA%\UnrealAgentSkills\sync.log` (rotates at 1 MiB). A stopped PC or logged-out user will not sync until the task can run again. Skill caches may need a new session.
+The installer previews first, then registers UnrealAgentSkills-Sync with a five-minute repetition plus logon and requests an initial run. It runs only in the logged-in user session (including a disconnected session if still logged in), with limited privileges; no password is stored by this installer. Existing Git credentials must already work. The task avoids interactive Git prompts, refuses non-main/dirty/ahead/diverged checkouts and syncs canonical origin/main only. No reset, stash or push is performed. It has a four-minute execution limit and ignores overlapping runs. A local exclusive lock also protects against simultaneous manual sync. Status: `%LOCALAPPDATA%\UnrealAgentSkills\sync-status.txt` (one line overwritten each completed run). Event log: `sync.log` in the same directory (only updates, new/changed errors, and recovery; consecutive identical errors are not appended; rotates at 1 MiB, retaining one previous file). Existing log history is preserved. A stopped PC or logged-out user will not sync until the task can run again. Skill caches may need a new session.
 
 ```powershell
 Get-ScheduledTaskInfo -TaskName UnrealAgentSkills-Sync
+Get-Content "$env:LOCALAPPDATA\UnrealAgentSkills\sync-status.txt"
+# Optional event history if the file exists:
 Get-Content "$env:LOCALAPPDATA\UnrealAgentSkills\sync.log" -Tail 10
 .\scripts\Install-SyncTask.ps1 -Uninstall -Apply
 ```

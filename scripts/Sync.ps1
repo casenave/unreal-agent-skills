@@ -5,10 +5,25 @@ $root = Split-Path $PSScriptRoot -Parent
 $state = Join-Path $env:LOCALAPPDATA 'UnrealAgentSkills'
 New-Item -ItemType Directory -Force -Path $state | Out-Null
 $log = Join-Path $state 'sync.log'
+$statusFile = Join-Path $state 'sync-status.txt'
+$previousMessage = ''
 $lock = $null
-function Write-Status([string]$Message) {
-    $line = "$(Get-Date -Format o) $Message"
-    Add-Content -LiteralPath $log -Value $line -Encoding UTF8
+function Write-Status {
+    param([string]$Message, [switch]$LogEvent)
+    $Message = $Message -replace '[\r\n]+', ' '
+    $stamp = Get-Date -Format o
+    $line = "$stamp $Message"
+    $isError = $Message.StartsWith('ERROR:')
+    $wasError = $previousMessage.StartsWith('ERROR:')
+    # Always replace the one-line status, but only append meaningful changes.
+    Set-Content -LiteralPath $statusFile -Value $line -Encoding UTF8
+    if ($LogEvent -or ($isError -and $Message -ne $previousMessage) -or (!$isError -and $wasError)) {
+        if (!$isError -and $wasError) {
+            Add-Content -LiteralPath $log -Value "$stamp Recovered: $Message" -Encoding UTF8
+        } else {
+            Add-Content -LiteralPath $log -Value $line -Encoding UTF8
+        }
+    }
     Write-Host $line
 }
 function Invoke-GitChecked {
@@ -34,6 +49,10 @@ try {
     } catch [IO.IOException] {
         Write-Host 'Another sync holds the lock; skipping.'
         return
+    }
+    if (Test-Path -LiteralPath $statusFile) {
+        $parts = (Get-Content -LiteralPath $statusFile -Raw).TrimEnd() -split ' ', 2
+        if ($parts.Count -eq 2) { $previousMessage = $parts[1] }
     }
     if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).Length -gt 1MB) {
         Move-Item -LiteralPath $log -Destination "$log.previous" -Force
@@ -66,7 +85,7 @@ try {
         Invoke-GitChecked -GitArgs @('merge','--ff-only','--no-edit',$target) | Out-Null
         $after = Invoke-GitChecked -GitArgs @('rev-parse','HEAD')
         if ($after -ne $target) { throw 'Unexpected HEAD after merge; inspect repository.' }
-        Write-Status "Updated: $before -> $after"
+        Write-Status "Updated: $before -> $after" -LogEvent
     }
 } catch {
     if ($lock) { Write-Status "ERROR: $($_.Exception.Message)" }
