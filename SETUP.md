@@ -13,3 +13,7 @@ Main PC: use -Targets Unreal,OpenCode,Pi if all three are needed. Restart harnes
 ## Using the shared skills
 
 Local clients read the skill directories through their existing discovery paths. A remote MCP client can discover and read SKILL.md with AgentPluginToolset.ListCapabilities/GetCapabilities; auxiliary references may need a separate authorized file read or GitHub fetch. On the main PC, existing OpenCode/Pi junctions can point to UnrealAssetLibrary/skills, which in turn points to the repository skills directory; only install/test the Unreal junction in that setup. Refresh discovery after synchronization and test the actual image/vision capabilities of the chosen model.
+
+## Local validation (GitHub Actions paused)
+
+The automatic workflow is archived at `docs/ci/validate.yml` outside `.github/workflows` to avoid consuming GitHub Actions minutes. Run `.\scripts\Validate-Skills.ps1` in a checkout before publishing skill changes; record the result or any unavailable checks in the PR. This structural check does not exercise Unreal or validate skill behavior. To resume CI, restore the archived workflow to `.github/workflows/validate.yml` only after confirming quota and repository settings.

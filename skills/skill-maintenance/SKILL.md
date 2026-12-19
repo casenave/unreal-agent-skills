@@ -27,7 +27,7 @@ The synced main checkout is shared through junctions; never switch branches ther
 - With local Git: create a separate worktree from a freshly fetched origin/main (outside the deployed checkout), or use a separate clone. Create a unique branch, edit, review git diff, commit, push that branch and open a PR through the available GitHub interface. Never assume a CLI or credentials are installed.
 - If contribution tools or permissions are missing, provide a precise proposed diff and report that it has not been published. Do not write to the deployed checkout as a fallback.
 
-Use a branch/PR for each coherent change. In the PR include the lesson, before/after behavior, reproducible evidence, compatibility implications and known gaps. Require green structural checks and maintainer-authorized merge; avoid auto-merging unvalidated claims. If another agent changed the same content, re-read main and reconcile before merge. Never bypass repository rules.
+Use a branch/PR for each coherent change. In the PR include the lesson, before/after behavior, reproducible evidence, compatibility implications and known gaps. Require green structural checks and maintainer-authorized merge. While hosted CI is paused, run the repository's `scripts/Validate-Skills.ps1` locally where PowerShell is available, or equivalent structural checks with the available environment; report actual results and anything not run. Do not trigger or restore hosted CI without maintainer approval; avoid auto-merging unvalidated claims. If another agent changed the same content, re-read main and reconcile before merge. Never bypass repository rules.
 
 ## After merge
 
