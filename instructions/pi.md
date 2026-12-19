@@ -1,0 +1,1 @@
+Use the local skill loader for shared Unreal skills; if discovery fails, inspect the configured skill directory and use authorized file reads or Unreal MCP. Use a separate Git worktree or clone for contributions. Discover actual MCP and vision capabilities; do not assume remote host paths are local.
