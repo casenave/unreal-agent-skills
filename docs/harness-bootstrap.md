@@ -11,6 +11,7 @@ For Unreal Engine work, discover the shared Unreal skills, read the relevant cur
 - ChatGPT: project instructions for Unreal MCP automation. Keep current project-specific rules; instruct the agent to read the current shared skills via MCP instead of relying on historic copies.
 - OpenCode: global AGENTS.md at `%USERPROFILE%\.config\opencode\AGENTS.md` or the project AGENTS.md. Keep the existing skill junction; no new model or MCP configuration is required. See https://opencode.ai/docs/instructions.
 - Pi: global AGENTS.md at `%USERPROFILE%\.pi\agent\AGENTS.md` or project AGENTS.md, subject to the installed version/configuration. Keep existing skill junction.
+- Hermes: configure `skills.external_dirs` using `scripts/Install.ps1 -Targets Hermes -Apply` after physical publication. Add the common instruction block to the persistent instructions supported by the installed Hermes version. Do not direct `skill_manage` or skill creation into the published directory; use the canonical Git contribution workflow instead. Verify `hermes skills list` and the read-only smoke test in a fresh session.
 - Another client: its equivalent persistent project/global instructions. Only invoke the block for Unreal tasks.
 
 ## Smoke test (read-only)
