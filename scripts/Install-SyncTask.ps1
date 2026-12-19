@@ -24,15 +24,18 @@ if (!(Test-Path -LiteralPath $sync)) { throw 'Sync.ps1 not found.' }
 $git = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 if (!(Test-Path -LiteralPath $ps)) { throw 'Windows PowerShell not found.' }
+$wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
+$launcher = Join-Path $PSScriptRoot 'Sync-Hidden.vbs'
+if (!(Test-Path -LiteralPath $wscript) -or !(Test-Path -LiteralPath $launcher)) { throw 'Hidden sync launcher unavailable; existing task not changed.' }
 $branch = & $git -C $root rev-parse --abbrev-ref HEAD
 if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') { throw 'Install from the deployment checkout on main.' }
 # The trigger uses a persistent repetition interval (no end duration).
-$arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $sync + '" -GitExe "' + $git + '"'
+$arguments = '//B //NoLogo "' + $launcher + '" "' + $ps + '" "' + $sync + '" "' + $git + '"'
 Write-Host "Task: $name | User: $user | Interval: $IntervalMinutes minutes, plus logon"
 Write-Host "Checkout: $root"
 Write-Host "Log: $env:LOCALAPPDATA\UnrealAgentSkills\sync.log"
 if (!$Apply) { Write-Host 'Preview only. Add -Apply to register.'; return }
-$action = New-ScheduledTaskAction -Execute $ps -Argument $arguments -WorkingDirectory $root
+$action = New-ScheduledTaskAction -Execute $wscript -Argument $arguments -WorkingDirectory $root
 $logon = New-ScheduledTaskTrigger -AtLogOn -User $user
 $repeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
