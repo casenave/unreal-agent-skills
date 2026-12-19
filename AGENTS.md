@@ -1,0 +1,2 @@
+# Shared Unreal skills
+Read relevant skills and native MCP tool schemas before acting. Inspect current state, preserve assets and other agents' work, and verify actual results. Keep portable guidance separate from harness-specific transport. Never commit credentials, caches or private project assets. Propose skill improvements via branches and PRs; document evidence and limitations. Do not assume a ChatGPT-specific tool exists in local harnesses. The initial import preserves deployed instructions, including harness-specific references that still need portability review.
