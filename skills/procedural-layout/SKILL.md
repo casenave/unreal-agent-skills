@@ -38,6 +38,14 @@ Use the native PCG editor subsystem when available. Discover current graph schem
 - When an expected element is missing from a graph's output, add it to the graph (nodes, subgraph spawner, pin connections), confirm the new edges with the graph structure query and regenerate; do not place actors by hand, since hand-placed actors are not owned by the component and break cleanup. Pin-connection calls can return an empty value on success: re-read the graph structure and check the edge and node positions.
 - Do not report a layout difference as a generation error before re-measuring with the deterministic signature digest. A random-choice layout at fixed seed reproduced exactly across cycles (house variants 9/7/6/3 each time), so an earlier hand count was the error, not the generator; the report must state the measured distribution.
 
+## Shape grammar and modular building kits
+
+- Native Shape Grammar is the PCGPrimitives framework: `BP_ShapeGrammarDefinition` and `BP_ShapeGrammarRule` data assets consumed by the `Assign_ShapeGrammarDefinition` primitive along a spline. The primitive is NOT a native node; add it with `AddSubgraphNode` and read the engine skill through `ToolsetRegistry.AgentSkillToolset` (`ListSkills`, then `GetSkills` on the `Skill_PCGShapeGrammarDefinition` entry). It fills facades, roads and bands; it does not build multi-storey interiors, floors with stair openings, stairs, roofs or collision by itself. For a full building generator plan a hybrid (grammar for facade/module sequences, deterministic builder for the rest) and report the split. Syntax, asset model and pitfalls: [shape grammar](references/pcg-shape-grammar.md).
+- Kit meshes built in-engine need explicit simple collision: `create_new_static_mesh_asset_from_mesh` with `enable_collision=True` leaves BodySetup with no shapes. Collect `append_box_with_collision` results on a separate collision DynamicMesh, combine them with `combine_simple_collision_array` and apply with `set_simple_collision_of_static_mesh`; give door modules per-piece boxes (piers + lintel) so the doorway stays passable, and a single solid box for window modules. UE 5.9 class names, material assignment and prism cooking: [geometry-script kit authoring](references/geometry-script-kit-authoring.md).
+- Keep single `execute_python` calls short when batch-creating assets: dozens of meshes with collision in one call blocks the game thread long enough for the MCP transport to drop the session, and the call's result is lost. Build a few assets per call, write the manifest incrementally, and re-read the Asset Registry/manifest after a dropped call before redoing work.
+- The editor host is often not the agent host: write scripts into the project with `FileSystemToolset.WriteTextFile` (`<Project>/Saved/<...>/*.py`) and run them via `exec(compile(open(path).read(), path, 'exec'), ns)` in `execute_python`; patch long scripts on the host with `EditTextByAnchor` rather than resending them.
+- A generator that must expose parameters can carry them as graph parameters on a PCG graph attached to one PCG volume per building, with the builder reading the instance params and owning its own tagged, cleanable output; whatever path is used, verify that each parameter changes the produced geometry rather than only the declaration.
+
 ## Diagnostics and verification
 
 - The spline helper pipelines encountered missing @Data.TagsBackedUp and HoleIndex attributes in a UE 5.9 village graph. Replacing the failing branches with the native polygon and point pipelines above produced zero generation diagnostics; the errors are observations for this graph, not universal defects.
@@ -49,15 +57,8 @@ Use the native PCG editor subsystem when available. Discover current graph schem
 - Read-only navigation queries distinguish "navigation system active" from "a navmesh covering the village exists". `NavMeshBoundsVolume` bounds prove intent only; read the navmesh data summary (tileCount, activeTileCount, navmeshBounds, runtimeGeneration), then prove coverage numerically: sample a regular ground grid, exclude obstacle footprints inflated by an agent margin, project the rest, and run complete FindPath queries to far corners. UE 5.9 evidence: 2883 tiles, 1083 active, bounds ±15808 cm, projection 3211/3211 (100%) and 808/808 sampled free points, far paths 27899/28167/14650 cm; in PIE `activeTileCount` read 0 while tileCount stayed 2883 and projection/FindPath succeeded with identical lengths — judge by projection and paths, never by one counter. An abnormally small navmesh bounds/tile count indicates the navmesh was built from missing or outdated geometry; rebuild navigation after geometry changes. PIE play-world refs are accepted by NavMeshToolset (`/Game/<dir>/UEDPIE_0_<Map>.<Map>` + `:PersistentLevel.RecastNavMesh-Default`). Full procedure: [navmesh verification](references/navmesh-verification.md).
 - Save only the intended graph and level after checking dirty packages; report generation diagnostics, counts, visual observations and unresolved gaps (e.g. actual art, interiors, navigation, full collision testing).
 
-## Modular buildings, Shape Grammar and multi-storey interiors
+## Modular building generators: ISM, validation and multi-storey interiors
 
-- **Native Shape Grammar is separate from Print/Select Grammar.** With the `PCGPrimitives` plugin, a
-  `ShapeGrammarDefinition` asset plus rule assets are applied along a spline by the
-  `Assign_ShapeGrammarDefinition` subgraph primitive. Discover the real assets, slot/rule structs and
-  grammar syntax in the engine skill `Skill_PCGShapeGrammarDefinition`, and read
-  [pcg-shape-grammar.md](references/pcg-shape-grammar.md) for the UE 5.9 asset model, Python authoring
-  and observed runtime behaviour. Verify output by counting ISM components/instances on the PCG volume
-  and by capturing the facade; a grammar string that parses is not proof of layout.
 - **Validate a module kit before generating.** Measure every module's real bounds, pivot and
   collision (review `get_bounds()` and the simple-collision element counts). Define one grid
   convention (module width, wall thickness, floor height, pivot at base centre with a known outward
@@ -104,3 +105,20 @@ Use the native PCG editor subsystem when available. Discover current graph schem
   because of sky reflection, not because of a wrong material parameter; judge lighting at street
   level. For editor captures hide PCG volumes, nav bounds and other wireframe actors with
   `set_is_temporarily_hidden_in_editor(True)` and restore them afterwards.
+
+- **Hash numbers, not Unreal struct reprs.** `str(vector_struct)` embeds a transient Python address;
+  a digest built from `str(actor_location)` changed between two calls on an unchanged scene. Format
+  the numeric fields explicitly (rounded x/y/z, yaw, scale) and re-hash twice in the same session
+  before trusting a digest.
+- **Custom triangle buffers are a crash risk.** Building a pyramid with `append_buffers_to_mesh`
+  crashed the UE 5.9 editor during a batch of Geometry Script asset creations (the save of the
+  preceding asset survived; the editor had to be relaunched). Prefer `append_box` /
+  `append_simple_extrude_polygon` compositions (for a hip roof a stepped stack of shrinking boxes
+  with explicit collision is stable), create risky geometry alone, and re-read the asset registry and
+  manifest after any crash before rebuilding what may already exist.
+- **Long scripts with top-level `await`.** When an editor Python tool runs `exec`-ed scripts and the
+  script awaits tool calls, wrap the body in an `async def _main():` (indent one level, keep `import`
+  lines at the very top of the outer script) and place `call_tool`, `unreal`, `json`, `asyncio` in
+  the exec globals; a plain `exec` rejects `await` and an inner `import` is refused by validators.
+  Keep each call's runtime bounded and verify side effects from saved artefacts rather than assuming
+  the dropped return value was a failure.
