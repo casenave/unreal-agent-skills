@@ -1,0 +1,20 @@
+name: Validate skills
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $skills = @(Get-ChildItem skills -Directory)
+          if ($skills.Count -lt 9) { throw 'Missing skills' }
+          foreach ($s in $skills) {
+            $body = Get-Content (Join-Path $s.FullName SKILL.md) -Raw
+            if ($body -notmatch '(?m)^name: ' -or $body -notmatch '(?m)^description: ') { throw "Invalid skill $s" }
+          }
+          Get-ChildItem scripts/*.ps1 | ForEach-Object {
+            $tokens=$null; $errors=$null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors) | Out-Null
+            if ($errors) { throw ($errors | Out-String) }
+          }
