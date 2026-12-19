@@ -7,3 +7,6 @@ Inspect source/target skeletal meshes, actual skeleton and animation asset class
 
 ## Phase D follow-up
 Real PIE stills and native MP4 recording are available (see visual-review). For animation validation, capture representative poses and inspect actual temporal frames before claiming foot contact, root motion or smoothness. Recording alone is not video analysis; sampled MP4 frame extraction remains unvalidated.
+
+## Continuous improvement
+If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.

@@ -7,3 +7,6 @@ Use CC0 preferentially; allow CC BY with attribution, Fab Standard and Epic/Quix
 
 ## Effekseer provenance
 Distinguish MIT plugin code from CC0 sample effects. Preserve original license evidence, pinned commit, file hashes and derived manifest. Verify Git LFS SHA256 and size; never infer license of unrelated runtime examples.
+
+## Continuous improvement
+If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
