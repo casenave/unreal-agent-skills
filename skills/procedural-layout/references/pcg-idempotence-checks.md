@@ -27,7 +27,8 @@ import unreal
 
 def _mesh_aabb(actor):
     # AABB from each static-mesh component: mesh bounds transformed by the
-    # component world transform. Handles corner-pivoted meshes (Cube spans [-100, 0]).
+    # component world transform. Do not assume a pivot: read sm.get_bounds().
+    # Excludes non-rendering components (e.g. PCG's hidden BillboardComponent).
     lo = [1e18] * 3
     hi = [-1e18] * 3
     for c in actor.get_components_by_class(unreal.StaticMeshComponent):
@@ -89,7 +90,19 @@ Acceptance: identical digest across all cycles, duplicates 0, cross-class
 overlaps 0 (or each one explained), residual 0 after cleanup, non-generated
 actor count unchanged.
 
-## 4. Reporting
+## 4. Save and reload
+
+7. Save dirty packages, reload the level, wait for generate-on-load to settle,
+   then recompute counts, signatures and digest. Actor names/labels may change;
+   the mesh-only digest must match the pre-reload value when content did not
+   change. In UE 5.9 reloaded generated actors gained a hidden editor-only
+   BillboardComponent (EmptyActor sprite, scale 0.5, hidden_in_game), inflating
+   `get_actor_bounds()` to ±128 cm; mesh-component-only AABBs avoided it.
+8. Run one more cleanup → generate cycle after reload to prove the fixes survive
+   regeneration, then re-check per-class counts, materials, navmesh summary and
+   far path lengths.
+
+## 5. Reporting
 
 Report the measured numbers per cycle (counts, digest, duplicates, overlaps,
 residual), not a narrative. A digest change between two runs with the same seed
