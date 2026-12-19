@@ -1,0 +1,9 @@
+---
+name: animation-retargeting
+description: "Transfer Quaternius or other licensed skeletal animations to Unreal characters using native IK tools."
+---
+
+Inspect source/target skeletal meshes, actual skeleton and animation asset class. Quaternius Universal Animation Library Standard contains an Unreal-specific FBX; use native SkeletalMeshToolset.ImportFile with animations and separate folder. Read Python read_me and symbol schemas. Create empty IK Rig and retargeter assets using discovered factories (IKRigDefinitionFactory, IKRetargetFactory) and AssetTools.create_asset, no overwrite. Use IKRetargetEvaluationToolset.AutoGenerateRetargetAssets for the source and target meshes; inspect characterization, chain maps and warnings. Save rigs. Use RunBatchRetargetWithResults for a small test animation with source AssetData, target path, no overwrite. Verify status Retargeted, target skeleton, length and sample frames, save and inspect thumbnail. Tested Quaternius Walk_Loop to SKM_Manny_Simple, 1.33 s, 40 sampled frames, SK_Mannequin. A pose thumbnail does not prove animation quality; assess movement and foot sliding via video/PIE before bulk retarget. Do not overwrite existing animations or rigs.
+
+## Phase D follow-up
+Real PIE stills and native MP4 recording are available (see visual-review). For animation validation, capture representative poses and inspect actual temporal frames before claiming foot contact, root motion or smoothness. Recording alone is not video analysis; sampled MP4 frame extraction remains unvalidated.
