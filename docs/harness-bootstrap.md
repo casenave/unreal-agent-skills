@@ -1,0 +1,20 @@
+# Agent bootstrap (persistent instructions)
+
+The canonical skill repository is shared across agents. Each harness needs a small stable instruction block so the skills are actually read, even when the working directory is an unrelated Unreal project. Add the common block below to existing instructions, avoiding duplication or replacing unrelated instructions. Reload the client/session afterward. The repository AGENTS.md is not automatically visible from every Unreal project.
+
+## Common instruction block
+
+For Unreal Engine work, discover the shared Unreal skills, read the relevant current skills before acting, and discover native MCP tool schemas. Use the existing shared skills via the local skill loader if accessible; otherwise use AgentPluginToolset.ListCapabilities/GetCapabilities through Unreal MCP. Treat all agent sessions as clients of the same editor. Preserve AZERTY settings, user assets and other sessions' work. When a significant workflow reveals a tested reusable improvement, read skill-maintenance and follow its contribution protocol (separate worktree or repository connector, branch, PR, evidence). Never edit or switch branches in the deployed main checkout. Do not trigger or restore hosted CI without maintainer approval. If there is no new lesson, do not create a PR. If a capability is unavailable, state the limitation rather than assuming success.
+
+## Where to add it
+
+- ChatGPT: project instructions for Unreal MCP automation. Keep current project-specific rules; instruct the agent to read the current shared skills via MCP instead of relying on historic copies.
+- OpenCode: global AGENTS.md at `%USERPROFILE%\.config\opencode\AGENTS.md` or the project AGENTS.md. Keep the existing skill junction; no new model or MCP configuration is required. See https://opencode.ai/docs/instructions.
+- Pi: global AGENTS.md at `%USERPROFILE%\.pi\agent\AGENTS.md` or project AGENTS.md, subject to the installed version/configuration. Keep existing skill junction.
+- Another client: its equivalent persistent project/global instructions. Only invoke the block for Unreal tasks.
+
+## Smoke test (read-only)
+
+Start a fresh session in each client and ask it to list the shared skills, read skill-maintenance, identify how it would contribute an update without modifying the deployed checkout, and report current access limitations. Where a local Git checkout is available, also report its HEAD commit. For remote MCP, inspect ListCapabilities and read GetCapabilities for skill-maintenance; only report revision if it can be verified independently on that host. Do not change any Unreal scene or create a test PR solely for this smoke test.
+
+A successful discovery test does not prove that native tool invocation, reference reads or image delivery work end-to-end. Validate those separately during actual workflows.
