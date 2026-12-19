@@ -21,7 +21,7 @@ At the end of a significant workflow, after a verified correction, or on an expl
 
 ## Publish without disrupting deployment
 
-The synced main checkout is shared through junctions; never switch branches there, edit it directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills.
+The synced main checkout is the canonical local source for physical Unreal skill deployments and any local harness links. Never switch branches there, edit it or the deployed skill copy directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills.
 
 - With a repository connector: fetch main, create a unique topic branch, apply changes against current file versions, commit, and open a PR.
 - With local Git: create a separate worktree from a freshly fetched origin/main (outside the deployed checkout), or use a separate clone. Create a unique branch, edit, review git diff, commit, push that branch and open a PR through the available GitHub interface. Never assume a CLI or credentials are installed.
@@ -31,4 +31,4 @@ Use a branch/PR for each coherent change. In the PR include the lesson, before/a
 
 ## After merge
 
-The deployment checkout on each Windows machine receives the merged main through the existing fast-forward-only sync. Confirm revision and reload skills if the harness caches them. Do not assume a merge is already deployed or an existing session has re-read the instructions. Report the PR or commit, changes, evidence and any outstanding validation. If no reusable improvement was found, simply continue/end the user workflow.
+The deployment checkout on each Windows machine receives the merged main through the existing fast-forward-only sync, which also publishes verified ordinary skill files into the Unreal library when configured. Confirm revision and reload skills if the harness caches them. Do not assume a merge is already deployed or an existing session has re-read the instructions. Report the PR or commit, changes, evidence and any outstanding validation. If no reusable improvement was found, simply continue/end the user workflow.

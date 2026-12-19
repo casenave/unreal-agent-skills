@@ -74,9 +74,7 @@ try {
     Assert-CleanMain
     $current = Invoke-GitChecked -GitArgs @('rev-parse','HEAD')
     if ($current -ne $before) { throw 'HEAD changed during fetch; refusing to merge.' }
-    if ($before -eq $target) {
-        Write-Status "Already current: $before"
-    } else {
+    if ($before -ne $target) {
         $ErrorActionPreference = 'Continue'
         & $GitExe -C $root merge-base --is-ancestor $before $target 2>&1 | Out-Null
         $code = $LASTEXITCODE
@@ -85,8 +83,10 @@ try {
         Invoke-GitChecked -GitArgs @('merge','--ff-only','--no-edit',$target) | Out-Null
         $after = Invoke-GitChecked -GitArgs @('rev-parse','HEAD')
         if ($after -ne $target) { throw 'Unexpected HEAD after merge; inspect repository.' }
-        Write-Status "Updated: $before -> $after" -LogEvent
     }
+    & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -FromSync -GitExe $GitExe
+    if ($before -eq $target) { Write-Status "Already current: $before" }
+    else { Write-Status "Updated: $before -> $target" -LogEvent }
 } catch {
     if ($lock) { Write-Status "ERROR: $($_.Exception.Message)" }
     throw

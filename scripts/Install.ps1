@@ -5,6 +5,7 @@ $source=Join-Path $root 'skills'
 if (!(Test-Path (Join-Path $source 'visual-review\SKILL.md'))) { throw 'Missing canonical skills' }
 $paths=@{Unreal="$env:LOCALAPPDATA\UnrealAssetLibrary\skills";OpenCode="$env:USERPROFILE\.config\opencode\skills\unreal";Pi="$env:USERPROFILE\.pi\agent\skills\unreal"}
 foreach($t in $Targets){
+ if ($t -eq 'Unreal') { & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -Install -Apply:$Apply; continue }
  $p=$paths[$t]
  $old=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
  if($old -and ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)){

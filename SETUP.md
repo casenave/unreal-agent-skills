@@ -1,5 +1,5 @@
 # Windows setup
-Clone to C:\Repos\unreal-agent-skills on each PC. Close agents and Unreal before switching paths. Review existing skills against the canonical files first, including any extra skills. The installer previews by default; -Apply creates junctions and preserves old directories as timestamped sibling backups. Existing unrelated junctions are rejected. No asset cache or scripts are moved.
+Clone to C:\Repos\unreal-agent-skills on each PC. Close agents and Unreal before switching paths. Review existing skills against the canonical files first, including any extra skills. The installer previews by default; -Apply publishes ordinary files for Unreal and preserves previous installations. Local harness junctions may remain. Existing unrelated junctions are rejected. No asset cache or scripts are moved.
 
 PC running Unreal only:
 ```powershell
@@ -12,7 +12,7 @@ Main PC: use -Targets Unreal,OpenCode,Pi if all three are needed. Restart harnes
 
 ## Using the shared skills
 
-Local clients read the skill directories through their existing discovery paths. A remote MCP client can discover and read SKILL.md with AgentPluginToolset.ListCapabilities/GetCapabilities; auxiliary references may need a separate authorized file read or GitHub fetch. On the main PC, existing OpenCode/Pi junctions can point to UnrealAssetLibrary/skills, which in turn points to the repository skills directory; only install/test the Unreal junction in that setup. Refresh discovery after synchronization and test the actual image/vision capabilities of the chosen model.
+Local clients read the skill directories through their existing discovery paths. A remote MCP client can discover and read SKILL.md with AgentPluginToolset.ListCapabilities/GetCapabilities; auxiliary references may need a separate authorized file read or GitHub fetch. On the main PC, existing OpenCode/Pi junctions can point to UnrealAssetLibrary/skills, which must be a real directory; only install/test the Unreal physical deployment in that setup. Refresh discovery after synchronization and test the actual image/vision capabilities of the chosen model.
 
 ## Local validation (GitHub Actions paused)
 
@@ -44,3 +44,7 @@ Use the agent bootstrap instructions in [docs/harness-bootstrap.md](docs/harness
 ### Hidden task window
 
 The task uses the Windows Script Host (`wscript.exe`) and `scripts/Sync-Hidden.vbs` to start PowerShell without a visible console while waiting for completion and preserving its exit code. After updating from an older installer, rerun `.\scripts\Install-SyncTask.ps1 -Apply` to replace the existing task. The scheduled job still runs with the same limited interactive user and logs to the existing log file. If Windows Script Host/VBScript is unavailable or disabled by policy, report that limitation rather than weakening the policy; manual `Sync.ps1` remains available.
+
+## Required migration: physical Unreal skill directory
+
+Unreal AgentPluginToolset rejects the previously installed external NTFS junction (observed ListCapabilities warning). Use real files within UnrealAssetLibrary, not a link. On both PCs, in the clean main checkout, run `.\scripts\Publish-Skills.ps1 -Install` (preview), then `.\scripts\Publish-Skills.ps1 -Install -Apply` and `.\scripts\Publish-Skills.ps1 -CheckOnly`. Close Unreal and local harnesses during migration to avoid file locks. First deployment preserves the original directory/junction at the printed backup location; Git remains canonical. Later sync calls stage and hash-check the whole tree, update the managed physical directory only if its current fingerprint matches the recorded manifest, and refuse local edits. No asset cache is copied from the repository. OpenCode and Pi can keep their existing links to the real Unreal directory. Reload sessions and verify MCP discovery after migration. Windows directory swap and actual MCP discovery must be tested on-device.
