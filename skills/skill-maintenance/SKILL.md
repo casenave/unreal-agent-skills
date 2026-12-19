@@ -19,6 +19,10 @@ At the end of a significant workflow, after a verified correction, or on an expl
 4. Keep SKILL.md actionable and harness-neutral: use capability-based instructions, not a particular assistant, provider, model, UI or tool wrapper. Name Unreal-native tools when appropriate; discover actual schemas. Put client-specific recipes in references and mention conditions for using them. Avoid machine-specific paths, credentials, personal data, project assets, cache payloads and private logs. Keep references accessible through local files, a repository connector, or an authorized host-side file read; never require a particular harness.
 5. Check name/description frontmatter, skill directory name, referenced files, portability, previous rules and examples. Run relevant tests where available. Record tests not run.
 
+## Long runs and resumption
+
+When a task spans many phases or risks tool-iteration caps, follow [bounded long-run checkpoints](references/long-run-checkpoints.md): batch independent reads, validate with deterministic scripts, save state and a checkpoint after each phase, prioritize critical evidence, and distinguish inherited results from new measurements.
+
 ## Publish without disrupting deployment
 
 The synced main checkout is the canonical local source for physical Unreal skill deployments and any local harness links. Never switch branches there, edit it or the deployed skill copy directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills. Native skill-management tools (including Hermes skill_manage) must not write to the published external skill directory; use the same separate worktree or repository connector workflow.
