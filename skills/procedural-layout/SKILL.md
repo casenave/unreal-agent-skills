@@ -104,3 +104,19 @@ Use the native PCG editor subsystem when available. Discover current graph schem
   because of sky reflection, not because of a wrong material parameter; judge lighting at street
   level. For editor captures hide PCG volumes, nav bounds and other wireframe actors with
   `set_is_temporarily_hidden_in_editor(True)` and restore them afterwards.
+- **Hash numbers, not Unreal struct reprs.** `str(vector_struct)` embeds a transient Python address;
+  a digest built from `str(actor_location)` changed between two calls on an unchanged scene. Format
+  the numeric fields explicitly (rounded x/y/z, yaw, scale) and re-hash twice in the same session
+  before trusting a digest.
+- **Custom triangle buffers are a crash risk.** Building a pyramid with `append_buffers_to_mesh`
+  crashed the UE 5.9 editor during a batch of Geometry Script asset creations (the save of the
+  preceding asset survived; the editor had to be relaunched). Prefer `append_box` /
+  `append_simple_extrude_polygon` compositions (for a hip roof a stepped stack of shrinking boxes
+  with explicit collision is stable), create risky geometry alone, and re-read the asset registry and
+  manifest after any crash before rebuilding what may already exist.
+- **Long scripts with top-level `await`.** When an editor Python tool runs `exec`-ed scripts and the
+  script awaits tool calls, wrap the body in an `async def _main():` (indent one level, keep `import`
+  lines at the very top of the outer script) and place `call_tool`, `unreal`, `json`, `asyncio` in
+  the exec globals; a plain `exec` rejects `await` and an inner `import` is refused by validators.
+  Keep each call's runtime bounded and verify side effects from saved artefacts rather than assuming
+  the dropped return value was a failure.
