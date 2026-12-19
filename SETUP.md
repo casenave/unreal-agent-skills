@@ -48,3 +48,15 @@ The task uses the Windows Script Host (`wscript.exe`) and `scripts/Sync-Hidden.v
 ## Required migration: physical Unreal skill directory
 
 Unreal AgentPluginToolset rejects the previously installed external NTFS junction (observed ListCapabilities warning). Use real files within UnrealAssetLibrary, not a link. On both PCs, in the clean main checkout, run `.\scripts\Publish-Skills.ps1 -Install` (preview), then `.\scripts\Publish-Skills.ps1 -Install -Apply` and `.\scripts\Publish-Skills.ps1 -CheckOnly`. Close Unreal and local harnesses during migration to avoid file locks. First deployment preserves the original directory/junction at the printed backup location; Git remains canonical. Later sync calls stage and hash-check the whole tree, update the managed physical directory only if its current fingerprint matches the recorded manifest, and refuse local edits. No asset cache is copied from the repository. OpenCode and Pi can keep their existing links to the real Unreal directory. Reload sessions and verify MCP discovery after migration. Windows directory swap and actual MCP discovery must be tested on-device.
+
+## Hermes Agent (Windows)
+
+Hermes uses its native external skill directories, not an NTFS junction. Install the physical Unreal skill deployment first, then run:
+
+```powershell
+.\scripts\Install.ps1 -Targets Hermes
+.\scripts\Install.ps1 -Targets Hermes -Apply
+.\scripts\Test.ps1 -Targets Hermes
+hermes skills list
+````
+The installer preserves existing external directories and does not change the default creation directory. If automatic configuration cannot parse the existing setting, review it manually with `hermes config get skills.external_dirs` and add the physical `%LOCALAPPDATA%\UnrealAssetLibrary\skills` directory without removing other entries. Hermes discovery was verified on Windows with 11 shared skills (37 builtin + 11 local = 48 enabled); a junction under the assumed home directory did not produce discovery. The actual Hermes configuration home may differ from USERPROFILE. Restart the session and follow the bootstrap instructions. Never use Hermes skill-management tools to edit the deployed directory: contribute through a separate worktree or repository connector and PR. Sync continues to publish the same physical files; no separate Hermes sync task is needed. Actual skill invocation and the installer/test scripts still require on-device validation.
