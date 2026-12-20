@@ -11,7 +11,7 @@ Read visual-review, asset-discovery, asset-licensing and relevant native skills.
 - Continue progressive detail passes beyond technical prototype success until agreed acceptance or a real blocker. Rank visible defects by impact, correct a coherent set, recapture and compare; change strategy if quality stalls. Inspect motion and measure performance separately.
 - Preserve concurrent edits, existing effects and assets. Identify exact ownership before deleting or undoing anything; use isolated labs for VFX. Never assume a shared editor is safe for simultaneous mutations.
 
-## Required on-demand procedures
+## On-demand references
 Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
