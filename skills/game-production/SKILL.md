@@ -7,7 +7,7 @@ description: "Turn a game brief into an original playable vertical slice using U
 
 Inventory visual, animation, audio, VFX and UI needs before production. Run asset-discovery for each complex asset category; shortlist licensed matches, integrate and verify them in-engine. Repeat discovery during polish when quality is insufficient. Obtain approval before complex custom 3D modeling.
 
-Load unreal-mcp-workflow, then only the specialists needed for the next milestone. Preserve the existing project's engine, art direction, scope, saves and assets. For a new game choose an original premise; do not recreate protected game assets or levels. Clarify only decisions that genuinely block progress. Identify the player's verb, goal, stakes, feedback, retry loop, target platform and performance budget; document assumptions and acceptance criteria.
+Load unreal-mcp-workflow, then use its skill-routing guide for the next milestone only. Carry verified asset IDs, state contracts, evidence and unresolved criteria forward; route failures to the responsible specialist and retest affected behavior. Preserve the existing project's engine, art direction, scope, saves and assets. For a new game choose an original premise; do not recreate protected game assets or levels. Clarify only decisions that genuinely block progress. Identify the player's verb, goal, stakes, feedback, retry loop, target platform and performance budget; document assumptions and acceptance criteria.
 
 ## From brief to playable
 
