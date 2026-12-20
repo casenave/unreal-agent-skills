@@ -6,6 +6,11 @@ Portable, context-efficient agent skills for autonomous Unreal Engine developmen
 
 A shared library of **20 skills** for building playable games, sourcing and importing assets, authoring environments, testing gameplay and iterating on real visual evidence. Designed to complement Unreal Engine 5.9's native MCP capabilities, not replace them.
 
+> [!WARNING]
+> **Asset-first, not modeling-first.** Before creating complex assets, search the Unreal project, local cache and relevant external catalogs for suitable, legally usable resources. Reuse, adapt and assemble existing assets first, then verify the actual in-engine result.
+>
+> If no suitable asset exists, explain the alternatives and obtain user approval before undertaking complex custom 3D modeling. Primitives and procedural geometry are appropriate for blockouts and genuinely parametric structures, not as substitutes for high-quality assets.
+
 ## Quick start
 
 ### Agent skills CLI (Node.js)
