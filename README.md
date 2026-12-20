@@ -1,5 +1,6 @@
 # Unreal Agent Skills
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Validate skills](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml)
 
 Portable, context-efficient agent skills for autonomous Unreal Engine development via MCP.
@@ -68,4 +69,4 @@ See [compatibility](docs/compatibility.md), [upstream sources](docs/upstream-sou
 
 ## License
 
-This repository is publicly readable. No repository-wide license has been declared yet; public availability alone does not grant redistribution rights. External assets and referenced projects retain their own licenses.
+This project is licensed under the [MIT License](LICENSE). External assets and referenced third-party projects retain their respective licenses.
