@@ -9,6 +9,7 @@ Mandatory before complex asset creation, including during polish: define need, i
 Read asset-licensing. Resolve paths on the Unreal host; discover actual native shell and asset tools. Discover and combine configured libraries, native MCP tools and authorized external provider interfaces regardless of adapter availability. If installed, also reuse UnrealAssetLibrary (Windows default: `%LOCALAPPDATA%/UnrealAssetLibrary`) for supported cache and acquisition operations. Never restrict candidate search to its providers; select by suitability, quality, license and integration cost. See the detailed workflow.
 - For concept reconstruction and detail passes, read the detailed reference-driven selection workflow before searching.
 - Shortlist by role, source, commercial eligibility, format, visual match, dimensions, LOD/material/rig and integration effort. Verify actual payload and contents, not thumbnails or metadata; pin GitHub revisions and reject LFS pointers as payload.
+- Pass selected source IDs, license evidence, expected format and integration constraints to asset-import when acquisition is needed; reuse verified existing project assets directly.
 - Reject unknown provenance; no paid or third-party generative services without authorization. Reserve proxies for explicit blockout.
 - Discover shared skills via available loader or native AgentPluginToolset ListCapabilities/GetCapabilities; native ListSkills alone may omit shared skills.
 
