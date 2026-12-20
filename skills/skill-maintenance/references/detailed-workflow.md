@@ -29,6 +29,10 @@ The synced main checkout is the canonical local source for physical Unreal skill
 
 Use a branch/PR for each coherent change. In the PR include the lesson, before/after behavior, reproducible evidence, compatibility implications and known gaps. Require green structural checks and maintainer-authorized merge. Hosted structural CI runs on PRs. Run `scripts/Validate-Skills.ps1` and `python scripts/validate_catalog.py` locally where available, or equivalent checks; report actual results and anything not run. Do not change CI configuration without maintainer approval; avoid auto-merging unvalidated claims. If another agent changed the same content, re-read main and reconcile before merge. Never bypass repository rules.
 
+## Automatic skill learning
+
+Background skill reviewers may edit externally loaded skills without an interactive tool call. Keep their writable drafts separate from published skills. Review and reconcile useful changes against current upstream through the same branch and PR workflow.
+
 ## After merge
 
 The deployment checkout on each Windows machine receives the merged main through the existing fast-forward-only sync, which also publishes verified ordinary skill files into the Unreal library when configured. Confirm revision and reload skills if the harness caches them. Do not assume a merge is already deployed or an existing session has re-read the instructions. Report the PR or commit, changes, evidence and any outstanding validation. If no reusable improvement was found, simply continue/end the user workflow.
