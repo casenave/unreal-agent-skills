@@ -7,3 +7,20 @@ Read native SceneCaptureDiagnosticsSkill. For editor artwork use ListEditorViewp
 For PIE, use SceneCaptureToolset.ListWorlds to discover the actual PIE world (not Editor), then CaptureGameViewport({world:{refPath:...},maxResolution:768}). This directly returns a scaled real framebuffer, typically 768x368 in this setup; no PNG resize workaround needed. Forward image content to vision, check metadata path=GameViewport and warnings. ListViews separately gives the player camera pose; framebuffer metadata alone does not establish a synchronized pose. Editor capture bShowUI=false can still show light/actor sprites; do not call it overlay-free. Use the image transport reference only when needed.
 For short recordings use StartViewportRecording({options:{source:"GameViewport",world,maxResolution:640,frameRate:12,maxDurationSeconds:20}}), apply gameplay inputs, then StopViewportRecording({recordingId}). Check returned filepath, duration, frameCount, droppedFrameCount, warnings and file existence. Native MP4 recording verified: 15.8 s, 640x306, 190 frames, zero dropped, 529236 bytes. MP4 is on Windows under Saved/Recordings, not automatically available to vision. Frame extraction/analysis is not yet validated; ffmpeg/ffprobe absent from PATH during test. Prefer sequential native captures until a frame decoder and transport are verified. No render timing inference from capture or recording FPS.
 
+## Capture reliability pitfalls (verified 2026-12-20, UE 5.9)
+Three failure modes observed while validating a generated industrial site; each caused a wrong
+"missing geometry" conclusion until cross-checked against engine data:
+1. Hidden or backgrounded Level Viewport: CaptureEditorViewport then fails with an explicit error
+   naming the viewport state. Call ListEditorViewports and check bIsVisible before capturing; ask
+   for the tab to be brought forward instead of treating the failure as a scene problem.
+2. Offscreen orthographic Capture is not a visibility ground truth: BaseColor offscreen captures
+   omitted actors whose transforms, meshes and bounds were verified correct in engine data. Use
+   offscreen captures only for color/depth diagnostics; confirm visibility with CaptureGameViewport
+   (PIE) or a second CaptureEditorViewport pass before concluding anything is missing.
+3. Asynchronous primitive registration: actors or ISM components spawned moments earlier can be
+   absent from the first capture frame. Re-capture after one idle pass (or after any subsequent
+   editor action) before concluding an actor does not render.
+When repositioning the editor camera for captures, UnrealEditorSubsystem.set_level_viewport_camera_info
+takes a Rotator in (roll, pitch, yaw) order; compute yaw/pitch from the camera-to-target vector so
+the subject stays framed, and keep the pose change temporary when the user's view matters.
+
