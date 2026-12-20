@@ -3,14 +3,30 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Validate skills](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml)
 
-Portable, context-efficient agent skills for autonomous Unreal Engine development via MCP.
+**Model- and agent-agnostic skills for autonomous Unreal Engine development via MCP.**
 
 A shared library of **20 skills** for building playable games, sourcing and importing assets, authoring environments, testing gameplay and iterating on real visual evidence. Designed to complement Unreal Engine 5.9's native MCP capabilities, not replace them.
+
+Use the same skills with local or cloud models and any agent that can load skill instructions and access the required tools. No specific model provider or agent framework is required. See [compatibility](docs/compatibility.md) for tested configurations and limitations.
 
 > [!WARNING]
 > **Asset-first, not modeling-first.** Before creating complex assets, search the Unreal project, local cache and relevant external catalogs for suitable, legally usable resources. Reuse, adapt and assemble existing assets first, then verify the actual in-engine result.
 >
 > If no suitable asset exists, explain the alternatives and obtain user approval before undertaking complex custom 3D modeling. Primitives and procedural geometry are appropriate for blockouts and genuinely parametric structures, not as substitutes for high-quality assets.
+
+## Why use skills alongside Unreal MCP?
+
+Unreal MCP gives agents the tools to act in the editor. Skills provide reusable production workflows that guide what to do, in what order, and how to verify the result.
+
+| Unreal MCP provides | Unreal Agent Skills adds |
+| --- | --- |
+| Editor operations and tool schemas | Workflow selection, capability discovery and efficient sequencing of operations |
+| Asset and actor manipulation | Asset-first sourcing, license checks, import and integration practices |
+| Level and gameplay authoring capabilities | Production workflows connecting design, implementation and playtesting |
+| Screenshots and runtime inspection | Visual critique, iterative refinement and acceptance criteria |
+| Testing and profiling capabilities | Verification strategies, performance checks and evidence-based completion |
+
+The goal is greater autonomy, better production quality and lower context and tool-call overhead. These benefits are to be measured against native MCP alone using the [evaluation suite](evals/README.md).
 
 ## Quick start
 
@@ -43,6 +59,14 @@ cd unreal-agent-skills
 
 The first installer command previews changes. For OpenCode, Pi, Hermes, remote MCP clients and optional automatic synchronization, follow [SETUP.md](SETUP.md) and [harness bootstrap](docs/harness-bootstrap.md). Do not combine independent CLI installations with the managed shared directory without reviewing existing paths.
 
+## Example prompts
+
+- "Build a playable medieval dungeon with a locked door, a hidden key and a clear exit. Reuse suitable licensed assets and playtest the full route."
+- "Improve the lighting and visual composition of this level. Inspect before-and-after captures and preserve gameplay."
+- "Profile this level, identify the main bottleneck, and verify improvements under identical conditions."
+
+These illustrate intended workflows, not completed demonstrations. See the [evaluation suite](evals/README.md) for reproducible tasks and acceptance criteria.
+
 ## Skill catalog
 
 | Area | Skills |
@@ -54,12 +78,16 @@ The first installer command previews changes. For OpenCode, Pi, Hermes, remote M
 | Presentation | [niagara-authoring](skills/niagara-authoring/SKILL.md), [effekseer-import](skills/effekseer-import/SKILL.md), [audio-authoring](skills/audio-authoring/SKILL.md), [ui-authoring](skills/ui-authoring/SKILL.md), [cinematic-authoring](skills/cinematic-authoring/SKILL.md) |
 | Delivery | [performance-profiling](skills/performance-profiling/SKILL.md), [packaging-deployment](skills/packaging-deployment/SKILL.md) |
 
-## How it works
+## Design principles
 
-- Start with `unreal-mcp-workflow` for live editor work; discover actual native tools and schemas.
-- Load only relevant skills. Compact `SKILL.md` files route to detailed procedures and retained experimental evidence on demand.
-- Preserve existing assets and concurrent editor sessions; prefer licensed assets, reversible changes and actual runtime verification.
-- Keep one canonical Git source for shared deployments. Contribute reusable lessons through reviewed pull requests.
+- **Native-first:** complement Unreal's tools and skills; discover live capabilities instead of assuming APIs.
+- **Asset-first:** reuse suitable licensed assets before custom modeling.
+- **Context-efficient:** load compact, composable skills on demand; keep detailed recipes in references and batch operations where appropriate.
+- **Production-oriented:** prioritize playable, coherent results and iterative visual and runtime verification.
+- **Safe autonomy:** preserve existing work, favor reversible changes and respect authorization boundaries.
+- **Evidence-driven:** turn reproducible lessons into portable improvements through reviewed pull requests.
+
+For live editor work, start with [unreal-mcp-workflow](skills/unreal-mcp-workflow/SKILL.md); for complete games, use [game-production](skills/game-production/SKILL.md).
 
 ## Validation and compatibility
 
