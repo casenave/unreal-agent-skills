@@ -1,15 +1,14 @@
 ---
 name: animation-retargeting
-description: "Transfer Quaternius or other licensed skeletal animations to Unreal characters using native IK tools."
+description: "Transfer licensed skeletal animations to Unreal characters using native IK tools."
 ---
 
-Inspect source/target skeletal meshes, actual skeleton and animation asset class. Quaternius Universal Animation Library Standard contains an Unreal-specific FBX; use native SkeletalMeshToolset.ImportFile with animations and separate folder. Read Python read_me and symbol schemas. Create empty IK Rig and retargeter assets using discovered factories (IKRigDefinitionFactory, IKRetargetFactory) and AssetTools.create_asset, no overwrite. Use IKRetargetEvaluationToolset.AutoGenerateRetargetAssets for the source and target meshes; inspect characterization, chain maps and warnings. Save rigs. Use RunBatchRetargetWithResults for a small test animation with source AssetData, target path, no overwrite. Verify status Retargeted, target skeleton, length and sample frames, save and inspect thumbnail. Tested Quaternius Walk_Loop to SKM_Manny_Simple, 1.33 s, 40 sampled frames, SK_Mannequin. A pose thumbnail does not prove animation quality; assess movement and foot sliding via video/PIE before bulk retarget. Do not overwrite existing animations or rigs.
+# Animation retargeting
 
-## Phase D follow-up
-Real PIE stills and native MP4 recording are available (see visual-review). For animation validation, capture representative poses and inspect actual temporal frames before claiming foot contact, root motion or smoothness. Recording alone is not video analysis; sampled MP4 frame extraction remains unvalidated.
+Verify animation licensing and inspect source/target skeletal meshes, skeletons and animation classes. Discover native IK retargeting tools and current Python schemas. Import into a separate folder if needed; create scoped IK rigs and retargeter without overwriting existing assets. Inspect characterization, chain maps, retarget pose and warnings; save rigs.
 
-## Continuous improvement
-If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+Test one animation before bulk retargeting. Verify retarget status, target skeleton, duration, sampled poses and saved asset. Read [validated recipes](references/validated-recipes.md) for native tool examples and temporal capture limitations.
 
-## Animation quality gate
-Read the current native Control Rig/Sequencer and animation graph skills when applicable. Test a freshly spawned character in its target animation Blueprint, not only the retargeter preview. Check skeleton hierarchy, retarget pose, root motion policy, loop continuity, foot locking and pose at several sampled times; test transitions and montage events in actual gameplay. Distinguish an engine-verified pose from a visual impression. Do not copy a third-party animation without verifying its license.
+Test a freshly spawned character in its target animation Blueprint, not only the retargeter preview. Check hierarchy, root motion policy, loop continuity, foot locking, transitions and montage events in actual gameplay. Discover native Control Rig/Sequencer and animation graph skills when applicable. Inspect actual temporal frames using visual-review; a thumbnail or recording alone does not establish movement quality. Do not overwrite existing animations or rigs.
+
+For reusable lessons follow skill-maintenance.
