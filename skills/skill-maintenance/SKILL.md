@@ -4,7 +4,7 @@ description: "Capture reproducible Unreal MCP workflow improvements and contribu
 ---
 
 # Maintain shared skills
-Canonical repository: casenave/unreal-agent-skills; deployment branch main. At significant workflow completion, verified correction or broken instruction, capture reusable lessons only.
+For this library, the canonical upstream is casenave/unreal-agent-skills. Resolve the authorized maintenance repository and deployment branch before editing; downstream users may maintain their own forks. At significant workflow completion, verified correction or broken instruction, capture reusable lessons only.
 - Fetch current canonical skill and references; record version/schema, reproducible conditions, tested procedure, evidence and limitations. Label untested proposals; preserve previous safeguards, layout-aware input and licensing.
 - Make the smallest portable edit. Keep essential rules in SKILL.md and detailed procedures in references; no secrets, personal paths, private logs or harness-specific instructions in core. Read upstream provenance and compatibility docs before adapting; do not copy unlicensed material.
 - Never edit deployed skills or switch the synced checkout. Use a separate worktree/clone or repository connector, unique branch and PR. Read detailed contribution protocol before publishing. No force push, blind conflict resolution, unauthorized merge or CI configuration change.
