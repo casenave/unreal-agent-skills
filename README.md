@@ -12,6 +12,24 @@ A shared library of **20 skills** for building playable games, sourcing and impo
 >
 > If no suitable asset exists, explain the alternatives and obtain user approval before undertaking complex custom 3D modeling. Primitives and procedural geometry are appropriate for blockouts and genuinely parametric structures, not as substitutes for high-quality assets.
 
+## Why use skills alongside Unreal MCP?
+
+Unreal MCP gives an AI agent access to the editor: it can inspect a project, manipulate assets and actors, author content and run tests, depending on the available tools. Access to these capabilities does not, by itself, tell the agent which workflow to follow, which trade-offs to make or how to judge the quality of its work.
+
+Unreal Agent Skills adds a reusable layer of operational knowledge between the agent and its tools. Rather than rediscovering a production workflow for every task, the agent can load focused instructions when needed.
+
+| Unreal MCP provides | Unreal Agent Skills adds |
+| --- | --- |
+| Editor operations and tool schemas | Workflow selection, capability discovery and efficient sequencing of operations |
+| Asset and actor manipulation | Asset-first sourcing, license checks, import and integration practices |
+| Level and gameplay authoring capabilities | Production workflows connecting design, implementation and playtesting |
+| Screenshots and runtime inspection | Visual critique, iterative refinement and acceptance criteria |
+| Testing and profiling capabilities | Verification strategies, performance checks and evidence-based completion |
+
+For example, when asked to build a playable level, an agent with the relevant skills is guided to establish gameplay goals, source suitable assets, assemble the environment, implement interactions, inspect the actual rendered scene, playtest and refine the result. The skills coordinate existing capabilities rather than introducing a new editor API.
+
+The intended benefits are greater autonomy, more consistent production quality, fewer avoidable mistakes and lower context and tool-call overhead. These are design goals, not established performance claims; the [behavioral evaluation suite](evals/README.md) provides a framework for measuring the added value against native MCP alone.
+
 ## Quick start
 
 ### Agent skills CLI (Node.js)
