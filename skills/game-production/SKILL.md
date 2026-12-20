@@ -18,3 +18,5 @@ Load unreal-mcp-workflow, then use its skill-routing guide for the next mileston
 5. Save scoped artifacts, test standalone/packaged build when authorized and feasible; distinguish playable prototype, vertical slice and production-ready delivery. No publishing or paid acquisition without permission.
 
 Default to a bounded initial slice and choose a correction budget based on scope, available resources, user preferences and observed progress. A pass is a real attempted change plus replay, not an arbitrary number of tool calls. Continue if useful and authorized; stop on lack of progress or resources with a resumable checkpoint. For longer projects break milestones into independently verifiable pieces. Keep evidence of actual gameplay, unresolved problems and next actions. Apply unreal-mcp-workflow's autonomous execution loop: track acceptance per milestone, prioritize remaining defects, continue unblocked work and distinguish verified completion from partial delivery.
+
+For significant reusable lessons, follow skill-maintenance.
