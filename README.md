@@ -3,9 +3,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Validate skills](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml)
 
-Portable, context-efficient agent skills for autonomous Unreal Engine development via MCP.
+**Model- and agent-agnostic skills for autonomous Unreal Engine development via MCP.**
 
 A shared library of **20 skills** for building playable games, sourcing and importing assets, authoring environments, testing gameplay and iterating on real visual evidence. Designed to complement Unreal Engine 5.9's native MCP capabilities, not replace them.
+
+Use the same skills with local or cloud models and any agent that can load skill instructions and access the required tools. No specific model provider or agent framework is required. See [compatibility](docs/compatibility.md) for tested configurations and limitations.
 
 > [!WARNING]
 > **Asset-first, not modeling-first.** Before creating complex assets, search the Unreal project, local cache and relevant external catalogs for suitable, legally usable resources. Reuse, adapt and assemble existing assets first, then verify the actual in-engine result.
@@ -14,9 +16,7 @@ A shared library of **20 skills** for building playable games, sourcing and impo
 
 ## Why use skills alongside Unreal MCP?
 
-Unreal MCP gives an AI agent access to the editor: it can inspect a project, manipulate assets and actors, author content and run tests, depending on the available tools. Access to these capabilities does not, by itself, tell the agent which workflow to follow, which trade-offs to make or how to judge the quality of its work.
-
-Unreal Agent Skills adds a reusable layer of operational knowledge between the agent and its tools. Rather than rediscovering a production workflow for every task, the agent can load focused instructions when needed.
+Unreal MCP gives agents the tools to act in the editor. Skills provide reusable production workflows that guide what to do, in what order, and how to verify the result.
 
 | Unreal MCP provides | Unreal Agent Skills adds |
 | --- | --- |
@@ -26,9 +26,7 @@ Unreal Agent Skills adds a reusable layer of operational knowledge between the a
 | Screenshots and runtime inspection | Visual critique, iterative refinement and acceptance criteria |
 | Testing and profiling capabilities | Verification strategies, performance checks and evidence-based completion |
 
-For example, when asked to build a playable level, an agent with the relevant skills is guided to establish gameplay goals, source suitable assets, assemble the environment, implement interactions, inspect the actual rendered scene, playtest and refine the result. The skills coordinate existing capabilities rather than introducing a new editor API.
-
-The intended benefits are greater autonomy, more consistent production quality, fewer avoidable mistakes and lower context and tool-call overhead. These are design goals, not established performance claims; the [behavioral evaluation suite](evals/README.md) provides a framework for measuring the added value against native MCP alone.
+The goal is greater autonomy, better production quality and lower context and tool-call overhead. These benefits are to be measured against native MCP alone using the [evaluation suite](evals/README.md).
 
 ## Quick start
 
