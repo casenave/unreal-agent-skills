@@ -13,7 +13,7 @@ Read asset-licensing. Resolve paths on the Unreal host; discover actual native s
 - Reject unknown provenance; no paid or third-party generative services without authorization. Reserve proxies for explicit blockout.
 - Discover shared skills via available loader or native AgentPluginToolset ListCapabilities/GetCapabilities; native ListSkills alone may omit shared skills.
 
-## Required on-demand procedures
-Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
+## On-demand references
+Read the applicable sections of [detailed procedures](references/detailed-workflow.md) before acting; avoid unrelated sections.
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
