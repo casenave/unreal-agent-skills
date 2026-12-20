@@ -1,0 +1,71 @@
+# Unreal Agent Skills
+
+[![Validate skills](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/casenave/unreal-agent-skills/actions/workflows/validate.yml)
+
+Portable, context-efficient agent skills for autonomous Unreal Engine development via MCP.
+
+A shared library of **20 skills** for building playable games, sourcing and importing assets, authoring environments, testing gameplay and iterating on real visual evidence. Designed to complement Unreal Engine 5.9's native MCP capabilities, not replace them.
+
+> [!WARNING]
+> **Asset-first, not modeling-first.** Before creating complex assets, search the Unreal project, local cache and relevant external catalogs for suitable, legally usable resources. Reuse, adapt and assemble existing assets first, then verify the actual in-engine result.
+>
+> If no suitable asset exists, explain the alternatives and obtain user approval before undertaking complex custom 3D modeling. Primitives and procedural geometry are appropriate for blockouts and genuinely parametric structures, not as substitutes for high-quality assets.
+
+## Quick start
+
+### Agent skills CLI (Node.js)
+
+For clients supported by the npm-distributed [skills CLI](https://github.com/vercel-labs/skills):
+
+```sh
+npx skills add casenave/unreal-agent-skills --list
+npx skills add casenave/unreal-agent-skills
+```
+
+Select the skills and target agents in the installer. To install a single skill:
+
+```sh
+npx skills add casenave/unreal-agent-skills --skill unreal-mcp-workflow
+```
+
+This installs instructions, not Unreal Engine, MCP servers or asset-library utilities. CLI installation has not yet been tested by this project. Verify that your client can also read the installed references.
+
+### Git and Windows shared deployment
+
+```powershell
+git clone https://github.com/casenave/unreal-agent-skills.git
+cd unreal-agent-skills
+.\scripts\Install.ps1 -Targets Unreal
+.\scripts\Install.ps1 -Targets Unreal -Apply
+.\scripts\Test.ps1 -Targets Unreal
+```
+
+The first installer command previews changes. For OpenCode, Pi, Hermes, remote MCP clients and optional automatic synchronization, follow [SETUP.md](SETUP.md) and [harness bootstrap](docs/harness-bootstrap.md). Do not combine independent CLI installations with the managed shared directory without reviewing existing paths.
+
+## Skill catalog
+
+| Area | Skills |
+| --- | --- |
+| Agent workflow | [unreal-mcp-workflow](skills/unreal-mcp-workflow/SKILL.md), [skill-maintenance](skills/skill-maintenance/SKILL.md) |
+| Game production | [game-production](skills/game-production/SKILL.md), [gameplay-authoring](skills/gameplay-authoring/SKILL.md), [gameplay-testing](skills/gameplay-testing/SKILL.md) |
+| World and art | [procedural-layout](skills/procedural-layout/SKILL.md), [art-iteration](skills/art-iteration/SKILL.md), [visual-review](skills/visual-review/SKILL.md) |
+| Asset pipeline | [asset-discovery](skills/asset-discovery/SKILL.md), [asset-licensing](skills/asset-licensing/SKILL.md), [asset-import](skills/asset-import/SKILL.md), [pbr-material-import](skills/pbr-material-import/SKILL.md), [animation-retargeting](skills/animation-retargeting/SKILL.md) |
+| Presentation | [niagara-authoring](skills/niagara-authoring/SKILL.md), [effekseer-import](skills/effekseer-import/SKILL.md), [audio-authoring](skills/audio-authoring/SKILL.md), [ui-authoring](skills/ui-authoring/SKILL.md), [cinematic-authoring](skills/cinematic-authoring/SKILL.md) |
+| Delivery | [performance-profiling](skills/performance-profiling/SKILL.md), [packaging-deployment](skills/packaging-deployment/SKILL.md) |
+
+## How it works
+
+- Start with `unreal-mcp-workflow` for live editor work; discover actual native tools and schemas.
+- Load only relevant skills. Compact `SKILL.md` files route to detailed procedures and retained experimental evidence on demand.
+- Preserve existing assets and concurrent editor sessions; prefer licensed assets, reversible changes and actual runtime verification.
+- Keep one canonical Git source for shared deployments. Contribute reusable lessons through reviewed pull requests.
+
+## Validation and compatibility
+
+Structural CI checks skill metadata, reference links, context budgets, evaluation definitions and PowerShell syntax. The [12 behavioral evaluation scenarios](evals/README.md) define reproducible acceptance tests; they are not a claim that all workflows have passed in Unreal.
+
+See [compatibility](docs/compatibility.md), [upstream sources](docs/upstream-sources.md) and [contribution guidance](skills/skill-maintenance/SKILL.md). Some workflows require separately installed host-side asset-library utilities; inspect prerequisites before executing.
+
+## License
+
+This repository is publicly readable. No repository-wide license has been declared yet; public availability alone does not grant redistribution rights. External assets and referenced projects retain their own licenses.
