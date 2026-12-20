@@ -33,8 +33,7 @@ Record a short checkpoint containing:
   destructive rebuilds) before experimenting. A backup copy of the map and
   Blueprint assets under the project Saved folder enabled a safe rebuild in one
   worked session.
-- Stop only the PIE session you own, verify `IsPIERunning=false`, and save dirty
-  packages before ending a phase.
+- Stop only a PIE session you own when appropriate; verify its actual state (another session may remain active). Save only intended owned dirty packages before ending a phase.
 - If interruption is likely, prioritize saving verified fixes, writing the
   checkpoint and leaving the project in a consistent state over starting new
   exploration.
