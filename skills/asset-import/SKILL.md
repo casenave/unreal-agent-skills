@@ -10,7 +10,7 @@ Apply asset-licensing and reuse the verified asset-discovery shortlist when avai
 - Reuse compatible assets; refuse occupied destinations rather than overwrite. Distinguish reimport from new import. Reconcile registry and receipts after timeout; partial failure is not automatically rolled back.
 - Verify package names, classes, material slots, dependencies and actual rendering. Return actual asset paths, receipts and unresolved issues to the calling specialist; route material or skeletal repair to the relevant specialist. Follow detailed Fab, parallel import and Effekseer procedures when applicable; read effekseer-import for effects.
 
-## Required on-demand procedures
-Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
+## On-demand references
+Read the applicable sections of [detailed procedures](references/detailed-workflow.md) before acting; avoid unrelated sections.
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
