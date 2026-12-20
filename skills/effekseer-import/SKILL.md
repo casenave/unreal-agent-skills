@@ -1,18 +1,16 @@
 ---
 name: effekseer-import
-description: "Reuse verified Effekseer plugin and CC0 effect collections across Unreal 5.9 projects."
+description: "Import licensed Effekseer effects into compatible Unreal projects and verify runtime rendering."
 ---
 
-Use asset-licensing first. Shared root on the Windows host running Unreal: %LOCALAPPDATA%/UnrealAssetLibrary. Run installation/conversion on that host; do not assume the client has the same filesystem. Install-Effekseer.ps1 -Project <uproject> verifies engine build and cached plugin, never overwrites. Restart target editor only with permission. Convert-Effekseer.ps1 -Id <verified GitHub cache ID> checks CC0 and hashes, converts efkproj with portable 1.80.8. In target editor use runpy.run_path on scripts/import_effekseer.py and call import_collection(collection, folder) with derived directory name and unique /Game folder. Textures first, then effects; verify references and receipts. Never change unrelated levels. For runtime create shared EffekseerSystemComponent with all 15 native material defaults assigned explicitly; use isolated lab. Stop then activate(False) for emitter restart. Verify actual PIE rendering, stop own PIE. No claims of cross-project runtime validation without testing.
+# Effekseer import
 
+Read asset-licensing; distinguish plugin code from effect content licenses. For new effects consult niagara-authoring before choosing a plugin-dependent path. Preserve existing verified collections and converters; do not silently migrate them.
 
-## Validated workflow and runtime caveats (2026-12-17)
-UE 5.9.0 BuildId 61469031, Effekseer 1.80.8, source commit 373fa5a35df924209595fe068fdc53ee75d08bdc. Use verified archive, no overwrite. CC0 AndrewFM01 source commit b5700082b49bc5f919610880dafddc90211a9a4e; verify Git LFS payloads, preserve relative Texture paths, import 25 textures before 15 effects. Check all resource arrays for nulls. Receipt repeat checks signature and asset existence; partial import is not automatically rolled back.
-Assign all 15 native material instances explicitly on the shared system: Opaque, Translucent, Additive, Subtractive, Modulate, DistortionTranslucent, DistortionAdditive, each normal and DD, plus Lighting. Missing defaults caused AssignMaterials assertion. Explicitly link emitter to system. Stop, set looping, activate(False), wait a tick, verify Exists; activate(True) was unreliable.
-E8Probe independently validated install/convert/import and repeat, 40 assets, zero import errors. Standalone GPU scene shows reference cube but no laser even with fixed camera, floor, movable light and rotated emitter. E8 remains open: inspect runtime initialization, delayed Play/Exists, material/shader availability, bounds and multiple effects. Do not claim standalone or packaged rendering is validated. Do not modify WorkflowImageGen or Hangar to fix E8Probe.
+Discover compatible plugin build, converter, import tooling and actual host paths. Discover authorized compatible tooling regardless of adapter availability. If available, also reuse UnrealAssetLibrary and its verified Effekseer scripts (Windows default: `%LOCALAPPDATA%/UnrealAssetLibrary`) for supported operations; this does not exclude native Niagara or other suitable integrations. Verify versions, archive provenance, hashes and dependencies before installation; never overwrite existing assets or restart the editor without permission. Convert verified effects, preserve relative resource paths, import textures before effects into a scoped folder. Verify references, resource arrays and receipts; reconcile partial failures before retrying.
 
-## Continuous improvement
-If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+## On-demand references
 
-## Integration selection
-For newly authored effects consult niagara-authoring before choosing a plugin-dependent path. Retain the verified Effekseer cache and converters for existing effects; do not silently migrate or remove them. Compare equivalent visible effects and triggers in a scoped test, then measure performance separately. A packaged or standalone effect still needs its own visibility test; previous E8 limitation remains open.
+Read [validated recipes and runtime caveats](references/validated-recipes.md) before using the tested plugin/importer or configuring runtime components. Verify system material defaults, emitter linkage, activation/restart and actual PIE visibility in an isolated owned session. Test standalone and packaged visibility separately; do not infer runtime success from import success. Compare equivalent effects and triggers before measuring performance.
+
+For significant reusable lessons, follow skill-maintenance.

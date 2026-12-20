@@ -7,7 +7,7 @@ description: "Operate Unreal MCP reliably across local and remote clients: disco
 
 **Mandatory asset-first gate:** before creating complex assets, use asset-discovery to search the project, local library/cache and relevant external catalogs. Prefer licensed reuse, adaptation and assembly. If no suitable asset exists, explain alternatives and obtain user approval before complex custom 3D modeling. Greybox and genuinely parametric geometry remain valid; label placeholders.
 
-Use for live editor work, not general documentation questions. This is the common execution layer; load the relevant domain skill and native Unreal skill before specialized edits. Read only the references needed for the task.
+Use for live editor work, not general documentation questions. This is the common execution layer; load the relevant domain skill and native Unreal skill before specialized edits. Read only the references needed for the task. For multi-domain work use [skill routing](references/skill-routing.md); reuse loaded instructions and verified outputs, avoid recursive skill loading, and recheck stale state.
 
 ## Start and choose the surface
 
@@ -18,6 +18,8 @@ Use for live editor work, not general documentation questions. This is the commo
 
 ## Plan, execute, prove
 
+For substantial tasks use [autonomous execution](references/autonomous-execution.md). Continue authorized reversible work until acceptance or a genuine blocker; do not stop at a plan or successful tool call. Ask only for consequential unresolved decisions or required permissions.
+
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point for the authorized scope; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Group independent deterministic reads close to the data. Use compact summaries, counts, anomalies and real image blocks; use direct calls for simple actions or when a decision requires new evidence. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
 3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. An empty successful response, a true status, or a compiled asset does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
@@ -26,3 +28,5 @@ Use for live editor work, not general documentation questions. This is the commo
 ## Recovery and continuity
 
 Distinguish schema, transport, engine execution, slow compilation, and ambiguous output. Retry independent reads at most twice with a changed diagnostic strategy; check current world, logs and registry after reconnect. Do not restart the editor, terminate PIE, switch projects, or change configuration without authorization. If a native alternative exists, verify it first. Track a checkpoint: objective, world, version, attempted/completed operations, saved changes, measured outputs, PASS/FAIL/NOT TESTED/BLOCKED, exact next step. Re-establish the baseline after concurrent changes. See skill-maintenance for upstream contributions.
+
+For significant reusable lessons, follow skill-maintenance.

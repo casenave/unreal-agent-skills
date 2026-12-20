@@ -1,6 +1,6 @@
 # Asset-first provider and selection guide
 
-Provider names below are discovery leads, not verified live integrations or blanket license grants. Discover actual tools, official interfaces and current terms before access; never invent APIs, bypass authentication, scrape against terms or buy/accept contracts without approval.
+Provider names below are discovery leads, not verified live integrations or blanket license grants. Combine available native tools, configured libraries, optional adapters such as UnrealAssetLibrary, and authorized external catalogs. An installed adapter never limits the search to its supported providers. Discover actual tools, official interfaces and current terms before access; never invent APIs, bypass authentication, scrape against terms or buy/accept contracts without approval.
 
 | Category | Candidate catalogs |
 |---|---|
