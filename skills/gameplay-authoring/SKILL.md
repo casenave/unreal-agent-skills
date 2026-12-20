@@ -5,6 +5,8 @@ description: "Implement and debug Unreal gameplay mechanics, Blueprints and C++ 
 
 # Gameplay authoring
 
+For characters, weapons, vehicles, equipment and animations, search project/cache/catalogs via asset-discovery before fabricating assets. Reuse compatible licensed assets and adapt rigs/collision as needed. Obtain approval before complex custom 3D modeling.
+
 Read unreal-mcp-workflow and gameplay-testing. Inspect existing gameplay framework, controller/pawn, game mode, component and interface patterns; use native BlueprintBasicsSkill and Blueprint DSL schema discovered in the live registry. Prefer existing systems and explicit state ownership. Do not redesign unrelated architecture.
 
 - Define a contract: initiator, owner of state, input/event, conditions, effect, feedback, cooldown/reset, fail case, persistence and networking expectations. Separate cosmetic feedback from game state. Do not introduce GAS, replication or new systems when simple components suffice; if multiplayer is requested, validate authority, RPC and replication in the real target modes.

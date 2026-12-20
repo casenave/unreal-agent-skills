@@ -5,6 +5,8 @@ description: "Operate Unreal MCP reliably across local and remote clients: disco
 
 # Reliable Unreal editor operations
 
+**Mandatory asset-first gate:** before creating complex assets, use asset-discovery to search the project, local library/cache and relevant external catalogs. Prefer licensed reuse, adaptation and assembly. If no suitable asset exists, explain alternatives and obtain user approval before complex custom 3D modeling. Greybox and genuinely parametric geometry remain valid; label placeholders.
+
 Use for live editor work, not general documentation questions. This is the common execution layer; load the relevant domain skill and native Unreal skill before specialized edits. Read only the references needed for the task.
 
 ## Start and choose the surface
