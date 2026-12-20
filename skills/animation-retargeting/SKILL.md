@@ -10,3 +10,6 @@ Real PIE stills and native MP4 recording are available (see visual-review). For 
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## Animation quality gate
+Read the current native Control Rig/Sequencer and animation graph skills when applicable. Test a freshly spawned character in its target animation Blueprint, not only the retargeter preview. Check skeleton hierarchy, retarget pose, root motion policy, loop continuity, foot locking and pose at several sampled times; test transitions and montage events in actual gameplay. Distinguish an engine-verified pose from a visual impression. Do not copy a third-party animation without verifying its license.

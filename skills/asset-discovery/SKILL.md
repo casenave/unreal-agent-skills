@@ -17,3 +17,6 @@ Discover and actually attempt native MCP calls before declaring unavailable. Rep
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## Candidate selection and reuse
+For a candidate shortlist record intended role, source, commercial eligibility, file format, visual match, approximate dimensions, available LODs/materials/rig, and expected integration work. Treat provider metadata and thumbnails as claims, verify actual contents after import. Reuse an existing compatible asset rather than adding duplicates; reserve placeholder geometry for explicit blockout. Reject unknown provenance, and do not initiate paid or third-party generative services without authorization.

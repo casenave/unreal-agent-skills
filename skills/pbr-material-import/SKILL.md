@@ -13,3 +13,6 @@ Do not leave large primitive surfaces untextured in a detailed reconstruction. F
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## Reusable materials and rendering validation
+Prefer a suitable existing master material or a scoped parameterized parent and instances. Inspect textures and packed channel conventions rather than assuming roughness/metallic/AO ordering; verify normal convention, sRGB, sampler type and scale from actual content. Verify graph connections, instance overrides, compilation and the rendered result under controlled lighting; compare base color/unlit and lit views to separate texture and lighting faults. Check shader cost via performance-profiling if needed. Avoid changing unrelated shared parents.

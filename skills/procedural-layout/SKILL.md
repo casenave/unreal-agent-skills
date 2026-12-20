@@ -122,3 +122,6 @@ Use the native PCG editor subsystem when available. Discover current graph schem
   the exec globals; a plain `exec` rejects `await` and an inner `import` is refused by validators.
   Keep each call's runtime bounded and verify side effects from saved artefacts rather than assuming
   the dropped return value was a failure.
+
+## Native PCG capability routing
+Before extending a procedural generator, discover native PCG skills for graph authoring, shape grammar, runtime generation, debugging and performance. Choose editor generation versus runtime streaming according to the actual need; do not convert deterministic persistent generation into a runtime system without approval. Use the existing measured geometry/idempotence gates for both when applicable; validate runtime activation/cleanup separately in an owned session and use performance-profiling for cost. Treat native skill names and graph schema as version-dependent; never overwrite the existing evidence with community recipes.

@@ -1,0 +1,18 @@
+---
+name: game-production
+description: "Turn a game brief into an original playable vertical slice using Unreal: plan, build, playtest, iterate art and feel, and deliver evidence."
+---
+
+# Game production loop
+
+Load unreal-mcp-workflow, then only the specialists needed for the next milestone. Preserve the existing project's engine, art direction, scope, saves and assets. For a new game choose an original premise; do not recreate protected game assets or levels. Clarify only decisions that genuinely block progress. Identify the player's verb, goal, stakes, feedback, retry loop, target platform and performance budget; document assumptions and acceptance criteria.
+
+## From brief to playable
+
+1. Build a small vertical slice with the core mechanic, a readable route, a start and end condition and a retry/restart. Use a dedicated test level, an explicit player scale, and asset-first discovery. No decorative work conceals a broken loop.
+2. Play the actual slice using gameplay-testing, including positive, failure and retry paths; check input, camera, collision, nav and outcome state. Prefer real game input and measurable readback to a simulated outcome; keep native AZERTY default and other bindings.
+3. Improve one coherent issue per pass: responsiveness, anticipation and feedback, clarity, difficulty curve, camera motion, VFX/audio, composition, or pacing. Compare using fixed scenarios and captures, not generated mockups. Treat invisible effects, unreadable prompts and excessive delay as test failures, not aesthetic success.
+4. Polish with art-iteration, ui-authoring, audio-authoring and niagara-authoring where needed; record a baseline and repeat checks after changes. Measure performance separately in a representative route.
+5. Save scoped artifacts, test standalone/packaged build when authorized and feasible; distinguish playable prototype, vertical slice and production-ready delivery. No publishing or paid acquisition without permission.
+
+Default to a bounded initial slice and up to three useful correction passes per lot, unless the user requests a different budget. A pass is a real attempted change plus replay, not an arbitrary number of tool calls. Continue if useful and authorized; stop on lack of progress or resources with a resumable checkpoint. For longer projects break milestones into independently verifiable pieces. Keep evidence of actual gameplay, unresolved problems and next actions.

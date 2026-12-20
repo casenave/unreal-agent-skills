@@ -4,3 +4,6 @@ Read relevant skills and native MCP tool schemas before acting. Inspect current 
 - At the end of a significant workflow, or after a reproducible failure/correction, read `skills/skill-maintenance/SKILL.md` and follow its contribution protocol. No change is required when nothing new was learned.
 - Never commit credentials, caches or private project assets. Work in a topic branch via connector or separate Git worktree/clone: the deployed main checkout is shared and must remain clean.
 - Use PRs, preserve prior evidence and limitations, and verify changes before merging.
+
+- For live editor tasks read `unreal-mcp-workflow` first; use `game-production` for full-game or vertical-slice missions, then load only relevant shared and native skills. Native registry schemas determine API availability; shared skills retain user workflow guardrails.
+- Use `docs/upstream-sources.md` and `docs/compatibility.md` for community adaptations, `evals/README.md` for behavioral checks. Never claim a proposed workflow or external test is locally verified.
