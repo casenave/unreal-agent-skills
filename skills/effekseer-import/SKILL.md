@@ -13,3 +13,6 @@ E8Probe independently validated install/convert/import and repeat, 40 assets, ze
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## Integration selection
+For newly authored effects consult niagara-authoring before choosing a plugin-dependent path. Retain the verified Effekseer cache and converters for existing effects; do not silently migrate or remove them. Compare equivalent visible effects and triggers in a scoped test, then measure performance separately. A packaged or standalone effect still needs its own visibility test; previous E8 limitation remains open.

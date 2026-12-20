@@ -10,3 +10,6 @@ Distinguish MIT plugin code from CC0 sample effects. Preserve original license e
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## External skill and script provenance
+Distinguish game asset licenses from software/instruction licenses. Public availability alone does not grant permission to copy or redistribute. For third-party skills/scripts, record repository, revision, license and any file-level exceptions; use independent original wording and official/API verification for unlicensed references. Keep copyright and notice requirements if licensed material is actually copied. Do not distribute demonstration images, proprietary example assets or credentials in the canonical repository.

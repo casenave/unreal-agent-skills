@@ -21,3 +21,6 @@ Use effekseer-import for verified plugin installation, conversion and texture-fi
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## Reproducible import policy
+For bulk imports define an explicit manifest of input hash, target package, format, intended scale/axis, materials, skeleton/animation, LOD and collision policy. Discover the installed importer (including Interchange where supported) and its real option schema; UI dialog defaults are not a reproducible policy. Verify resulting package names, material slots, missing dependencies and class after import; distinguish reimport from a new asset and never blindly replace an existing package. If a batch times out, reconcile the manifest with the registry before retry. Validate one representative asset before applying a larger batch. Interchange-specific variations must be tested on the current engine; no new import implementation is certified here.

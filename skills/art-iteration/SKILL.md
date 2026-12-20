@@ -32,3 +32,6 @@ Before removing benchmark actors, identify exact ownership by labels, paths, com
 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
+
+## Production art direction
+Read game-production for the playable milestone and ui-authoring, audio-authoring and niagara-authoring only where relevant. Establish a focal point, visual hierarchy, traversal readability, dominant material palette, lighting contrast, player-scale silhouettes and feedback timing. Test one coherent art change against the same camera and route; check the real scene in motion, not only composition in a still. A higher asset count is not inherently better. Measure performance separately and preserve asset-first constraints.
