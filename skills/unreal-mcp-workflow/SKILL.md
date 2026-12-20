@@ -18,6 +18,8 @@ Use for live editor work, not general documentation questions. This is the commo
 
 ## Plan, execute, prove
 
+For substantial tasks use [autonomous execution](references/autonomous-execution.md). Continue authorized reversible work until acceptance or a genuine blocker; do not stop at a plan or successful tool call. Ask only for consequential unresolved decisions or required permissions.
+
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point for the authorized scope; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Group independent deterministic reads close to the data. Use compact summaries, counts, anomalies and real image blocks; use direct calls for simple actions or when a decision requires new evidence. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
 3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. An empty successful response, a true status, or a compiled asset does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
