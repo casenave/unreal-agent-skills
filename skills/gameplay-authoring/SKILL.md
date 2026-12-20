@@ -5,6 +5,8 @@ description: "Implement and debug Unreal gameplay mechanics, Blueprints and C++ 
 
 # Gameplay authoring
 
+## Workflow
+
 For characters, weapons, vehicles, equipment and animations, search project/cache/catalogs via asset-discovery before fabricating assets. Reuse compatible licensed assets and adapt rigs/collision as needed. Obtain approval before complex custom 3D modeling.
 
 Read unreal-mcp-workflow and gameplay-testing. Inspect existing gameplay framework, controller/pawn, game mode, component and interface patterns; use native BlueprintBasicsSkill and Blueprint DSL schema discovered in the live registry. Prefer existing systems and explicit state ownership. Do not redesign unrelated architecture.
@@ -14,3 +16,5 @@ Read unreal-mcp-workflow and gameplay-testing. Inspect existing gameplay framewo
 - For runtime code verify exact engine API and module/plugin dependencies; preserve reflected ownership and lifetime, avoid polling when event/timer patterns suffice. Do not inject C++ into a Blueprint-only project without authorization; compile the appropriate target and check runtime behavior. Do not assume Live Coding supports structural reflection changes.
 - Enhanced Input: inspect actual mapping contexts and action modifiers. Preserve user bindings; new projects use layout-aware movement bindings and support the input devices and actions appropriate to the target game. Collision: specify object channel, query/physics behavior, overlap/block response, source and target; test blocking and non-blocking paths. For navigation discover relevant toolsets, verify actual projected positions and complete paths, then test a pawn following the path. Do not infer traversability from bounds alone.
 - For a mechanic test success, denial, repeat, restart and (if relevant) save/reload; confirm changed state not just log/visual effect. Add test-only probes only if authorized; guard them from Shipping and preserve ordinary player behavior. Use gameplay-testing for PIE ownership and reproducibility. No new procedure in this skill is certified on the target until tested.
+
+For significant reusable lessons, follow skill-maintenance.
