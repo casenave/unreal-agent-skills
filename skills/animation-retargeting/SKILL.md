@@ -11,4 +11,4 @@ Test one animation before bulk retargeting. Verify retarget status, target skele
 
 Test a freshly spawned character in its target animation Blueprint, not only the retargeter preview. Check hierarchy, root motion policy, loop continuity, foot locking, transitions and montage events in actual gameplay. Discover native Control Rig/Sequencer and animation graph skills when applicable. Inspect actual temporal frames using visual-review; a thumbnail or recording alone does not establish movement quality. Do not overwrite existing animations or rigs.
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
