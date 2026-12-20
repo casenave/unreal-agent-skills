@@ -1,0 +1,10 @@
+# Multi-storey interiors and staircase validation (UE 5.9 evidence)
+
+## Multi-storey interiors and staircase validation (UE 5.9 evidence)
+
+- **Navmesh does not prove reachability.** Project every floor's test point and the stair mid/top points, then require complete `FindPath` results from the outdoor start to each floor centre. A stair whose mid-point projects but whose upper landing is covered by the next flight (or lacks a floor cell) still fails the path while projection succeeds.
+- **Stacked or overlapping flights fail silently.** In UE 5.9 a flight of 300 cm rise over 600 cm run leaves 150 cm clearance under a flight built directly above it (agent height 144 cm); the lower flight's walkable surface was dropped by Recast and floor 1 became unreachable. Rebuild stairs as separate strips with at least one floor cell between them, one-cell margins from walls and landing cells beyond each top; regenerate the level and rebuild navigation (`RebuildNavigation` console command) before re-running the path suite.
+- **Re-run coordinate-dependent PIE tests from the current manifest.** District layout shifts when a building's width parameter changes; teleport targets from an older manifest land on walls or pilasters and look like blocked doors. Read building origins/door cells from the regeneration manifest in the same session.
+- **Measure climbing from inputs, not acceptance.** Hold forward along the stair axis (use the configured forward key) and compare pawn z and x before/after; a connected two-flight stair climbed z 98 -> 718 cm (floor 2). Do not teleport into the stair volume for a second-flight test: the pawn can end up inside collision and not move, which is a bad test, not a defect.
+- **Door passage**: approach along the door normal from the street, hold forward, and require the pawn to end more than one metre inside the footprint at the floor z (20 cm floor + capsule offset). A stop at wall-face + capsule radius means the wrong cell was targeted or opaque trim blocks the aperture; trace the aperture line to identify the blocking ISM component and instance.
+
