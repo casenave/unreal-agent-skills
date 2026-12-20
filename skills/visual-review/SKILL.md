@@ -12,8 +12,8 @@ Discover native SceneCaptureDiagnosticsSkill and actual schemas. Use ListEditorV
 - Coordinate captures with other agents; do not alter their viewport/session without permission. For large scenes inspect clean captures and isolate geometric defects.
 - Compare packaged frames separately when requested; visual diagnostics do not measure performance.
 
-## Required on-demand procedures
+## On-demand references
 Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 - [image-transport.md](references/image-transport.md)
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
