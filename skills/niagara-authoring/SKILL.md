@@ -5,6 +5,8 @@ description: "Create, edit and validate native Niagara VFX systems, renderers, u
 
 # Niagara authoring
 
+Search project/cache and relevant licensed Niagara, Effekseer, sprite and flipbook collections via asset-discovery before creating complex effects. Reuse/adapt compatible systems; author native effects when justified by behavior or performance.
+
 Prefer native Niagara for new effects; use effekseer-import for the existing verified collection. Read unreal-mcp-workflow, asset-licensing and visual-review. Discover native Niagara fundamentals, renderers, Blueprint interoperability and optimization skills and actual Niagara toolset schemas.
 
 1. Define effect intent, trigger, attachment frame, duration, scale, material and performance target. Reuse an existing appropriate system or create a scoped test asset; check licensed texture/mesh provenance.
