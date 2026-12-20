@@ -78,12 +78,16 @@ These illustrate intended workflows, not completed demonstrations. See the [eval
 | Presentation | [niagara-authoring](skills/niagara-authoring/SKILL.md), [effekseer-import](skills/effekseer-import/SKILL.md), [audio-authoring](skills/audio-authoring/SKILL.md), [ui-authoring](skills/ui-authoring/SKILL.md), [cinematic-authoring](skills/cinematic-authoring/SKILL.md) |
 | Delivery | [performance-profiling](skills/performance-profiling/SKILL.md), [packaging-deployment](skills/packaging-deployment/SKILL.md) |
 
-## How it works
+## Design principles
 
-- Start with `unreal-mcp-workflow` for live editor work; discover actual native tools and schemas.
-- Load only relevant skills. Compact `SKILL.md` files route to detailed procedures and retained experimental evidence on demand.
-- Preserve existing assets and concurrent editor sessions; prefer licensed assets, reversible changes and actual runtime verification.
-- Keep one canonical Git source for shared deployments. Contribute reusable lessons through reviewed pull requests.
+- **Native-first:** complement Unreal's tools and skills; discover live capabilities instead of assuming APIs.
+- **Asset-first:** reuse suitable licensed assets before custom modeling.
+- **Context-efficient:** load compact, composable skills on demand; keep detailed recipes in references and batch operations where appropriate.
+- **Production-oriented:** prioritize playable, coherent results and iterative visual and runtime verification.
+- **Safe autonomy:** preserve existing work, favor reversible changes and respect authorization boundaries.
+- **Evidence-driven:** turn reproducible lessons into portable improvements through reviewed pull requests.
+
+For live editor work, start with [unreal-mcp-workflow](skills/unreal-mcp-workflow/SKILL.md); for complete games, use [game-production](skills/game-production/SKILL.md).
 
 ## Validation and compatibility
 
