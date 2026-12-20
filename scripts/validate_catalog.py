@@ -7,17 +7,12 @@ ROOT = Path(__file__).resolve().parents[1]
 errors = []
 skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
 names = {p.parent.name for p in skills}
-# Transitional ceilings: existing large files are allowed until compression lands.
-# Tighten these ceilings in the compression follow-up.
-legacy = {"procedural-layout": 22500, "gameplay-testing": 15600,
-          "art-iteration": 12600, "visual-review": 10400,
-          "asset-import": 7600, "asset-discovery": 5600,
-          "skill-maintenance": 6000}
+# Uniform context budget for core instructions; detailed references are on demand.
 for p in skills:
     s = p.read_text(encoding="utf-8-sig")
     n = p.parent.name
     size = len(s)
-    limit = legacy.get(n, 5000)
+    limit = 5000
     print(f"{n}: {size} characters (limit {limit})")
     if size > limit:
         errors.append(f"{n}: context budget exceeded")
@@ -40,7 +35,9 @@ for p in sorted((ROOT / "evals/tasks").glob("*.md")):
     if ident in ids or skill not in names or "## Required acceptance criteria" not in s:
         errors.append(f"{p.name}: invalid eval ID, skill or criteria")
     ids.add(ident)
-if len(skills) < 20 or len(ids) < 12:
+if not {"ASSET-01", "ASSET-02"}.issubset(ids):
+    errors.append("Required asset-first evaluations missing")
+if len(skills) < 20 or len(ids) < 14:
     errors.append("Catalog or evaluation tasks missing")
 if errors:
     print("\n".join(errors), file=sys.stderr)

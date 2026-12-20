@@ -62,7 +62,7 @@ The first installer command previews changes. For OpenCode, Pi, Hermes, remote M
 
 ## Validation and compatibility
 
-Structural CI checks skill metadata, reference links, context budgets, evaluation definitions and PowerShell syntax. The [12 behavioral evaluation scenarios](evals/README.md) define reproducible acceptance tests; they are not a claim that all workflows have passed in Unreal.
+Structural CI checks skill metadata, reference links, context budgets, evaluation definitions and PowerShell syntax. The [14 behavioral evaluation scenarios](evals/README.md) define reproducible acceptance tests; they are not a claim that all workflows have passed in Unreal.
 
 See [compatibility](docs/compatibility.md), [upstream sources](docs/upstream-sources.md) and [contribution guidance](skills/skill-maintenance/SKILL.md). Some workflows require separately installed host-side asset-library utilities; inspect prerequisites before executing.
 
