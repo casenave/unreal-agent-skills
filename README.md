@@ -10,6 +10,8 @@ A shared library of **20 skills** for building playable games, sourcing and impo
 Use the same skills with local or cloud models and any agent that can load skill instructions and access the required tools. No specific model provider or agent framework is required. See [compatibility](docs/compatibility.md) for tested configurations and limitations.
 
 > [!WARNING]
+> **Sign in to Fab and Quixel Bridge first** so the agent can search their asset catalogs.
+>
 > **Asset-first, not modeling-first.** Before creating complex assets, search the Unreal project, local cache and relevant external catalogs for suitable, legally usable resources. Reuse, adapt and assemble existing assets first, then verify the actual in-engine result.
 >
 > If no suitable asset exists, explain the alternatives and obtain user approval before undertaking complex custom 3D modeling. Primitives and procedural geometry are appropriate for blockouts and genuinely parametric structures, not as substitutes for high-quality assets.
