@@ -11,6 +11,8 @@ Inspect actual expression classes, properties and pins; verify graph connections
 
 For detailed architectural shells, texture large surfaces; consider world-aligned functions for differently scaled geometry. Inspect imported FBX material slots and supplied textures before repairing missing materials. Preserve original meshes and UVs. Avoid unrelated shared parent edits; coordinate ownership and prefer scoped instances. Measure shader cost if needed.
 
+## On-demand references
+
 Read [validated recipes](references/validated-recipes.md) for texture import settings, native material APIs, world-aligned functions and FBX repair examples.
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
