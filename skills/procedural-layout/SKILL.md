@@ -11,10 +11,9 @@ Discover native PCG schemas, pins and graph capabilities. Use an owned validatio
 - Regenerate twice with identical inputs; compare counts, transforms, ownership and geometry. Remove only proven generated output; never delete unrelated actors. Reconcile after timeouts before retrying.
 - Check mesh pivots, bounds, scale, collision, openings, material slots and navigation. Validate modular kits at player scale, including multi-storey interiors, stairs and actual traversal in PIE. Do not equate navmesh existence with reachability.
 - Choose persistent editor generation versus runtime streaming deliberately; validate runtime activation/cleanup and cost separately.
-- Before authoring or repairing PCG, read the relevant detailed procedure below; for modular generators and async Python read the corresponding evidence sections before execution.
 
 ## Required on-demand procedures
-Read [detailed workflow and retained evidence](references/detailed-workflow.md) for the applicable operation before acting. Load only relevant sections when supported.
+Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 - [pcg-idempotence-checks.md](references/pcg-idempotence-checks.md)
 - [pcg-shape-grammar.md](references/pcg-shape-grammar.md)
 - [geometry-script-kit-authoring.md](references/geometry-script-kit-authoring.md)
