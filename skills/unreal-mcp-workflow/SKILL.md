@@ -28,3 +28,5 @@ For substantial tasks use [autonomous execution](references/autonomous-execution
 ## Recovery and continuity
 
 Distinguish schema, transport, engine execution, slow compilation, and ambiguous output. Retry independent reads at most twice with a changed diagnostic strategy; check current world, logs and registry after reconnect. Do not restart the editor, terminate PIE, switch projects, or change configuration without authorization. If a native alternative exists, verify it first. Track a checkpoint: objective, world, version, attempted/completed operations, saved changes, measured outputs, PASS/FAIL/NOT TESTED/BLOCKED, exact next step. Re-establish the baseline after concurrent changes. See skill-maintenance for upstream contributions.
+
+For significant reusable lessons, follow skill-maintenance.
