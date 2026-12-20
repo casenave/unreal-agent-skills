@@ -14,9 +14,9 @@ Main PC: use -Targets Unreal,OpenCode,Pi if all three are needed. Restart harnes
 
 Local clients read the skill directories through their existing discovery paths. A remote MCP client can discover and read SKILL.md with AgentPluginToolset.ListCapabilities/GetCapabilities; auxiliary references may need a separate authorized file read or GitHub fetch. On the main PC, existing OpenCode/Pi junctions can point to UnrealAssetLibrary/skills, which must be a real directory; only install/test the Unreal physical deployment in that setup. Refresh discovery after synchronization and test the actual image/vision capabilities of the chosen model.
 
-## Local validation (GitHub Actions paused)
+## Validation
 
-The automatic workflow is archived at `docs/ci/validate.yml` outside `.github/workflows` to avoid consuming GitHub Actions minutes. Run `.\scripts\Validate-Skills.ps1` in a checkout before publishing skill changes; record the result or any unavailable checks in the PR. This structural check does not exercise Unreal or validate skill behavior. To resume CI, restore the archived workflow to `.github/workflows/validate.yml` only after confirming quota and repository settings.
+GitHub Actions runs structural checks on pull requests and pushes to main. Run `./scripts/Validate-Skills.ps1` and `python scripts/validate_catalog.py` locally before contributing. These checks do not exercise Unreal or validate skill behavior.
 
 ## Automatic sync (each Windows computer)
 
@@ -58,7 +58,7 @@ Hermes uses its native external skill directories, not an NTFS junction. Install
 .\scripts\Install.ps1 -Targets Hermes -Apply
 .\scripts\Test.ps1 -Targets Hermes
 hermes skills list
-````
+```
 The installer preserves existing external directories and does not change the default creation directory. If automatic configuration cannot parse the existing setting, review it manually with `hermes config get skills.external_dirs` and add the physical `%LOCALAPPDATA%\UnrealAssetLibrary\skills` directory without removing other entries. Hermes discovery was verified on Windows with 11 shared skills (37 builtin + 11 local = 48 enabled); a junction under the assumed home directory did not produce discovery. The actual Hermes configuration home may differ from USERPROFILE. Restart the session and follow the bootstrap instructions. Never use Hermes skill-management tools to edit the deployed directory: contribute through a separate worktree or repository connector and PR. Sync continues to publish the same physical files; no separate Hermes sync task is needed. Actual skill invocation and the installer/test scripts still require on-device validation.
 
 ## Production library expansion
