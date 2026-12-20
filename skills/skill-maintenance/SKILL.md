@@ -11,8 +11,6 @@ For this library, the canonical upstream is casenave/unreal-agent-skills. Resolv
 - Validate frontmatter, names, links, portability, retained evidence and relevant evals. Run Validate-Skills.ps1 or equivalent; disclose unrun tests. No mutation evals on shared live projects without permission.
 - After authorized merge verify sync revision and fresh discovery; report evidence and gaps. For long runs read [bounded checkpoints](references/long-run-checkpoints.md).
 
-## Required on-demand procedures
-Read [detailed workflow and retained evidence](references/detailed-workflow.md) for the applicable operation before acting. Load only relevant sections when supported.
+## On-demand references
+Read the applicable sections of [detailed procedures](references/detailed-workflow.md) before acting; avoid unrelated sections.
 - [long-run-checkpoints.md](references/long-run-checkpoints.md)
-
-For reusable lessons follow skill-maintenance.
