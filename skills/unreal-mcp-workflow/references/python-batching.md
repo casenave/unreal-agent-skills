@@ -17,6 +17,24 @@ StaticMesh.set_material) and destroy+respawn of actors (lights, volumes). Practi
 visual mutation, verify with a fresh capture; if unchanged, prefer respawn/new-asset over repeated
 property writes, and never conclude a fault from readback alone.
 
+## Spawned lights, rebuilt meshes and PCG spawners (verified 2026-12-20, UE 5.9)
+Three traps hit while polishing a generated industrial site; all reproduced and fixed:
+1. **Spawned light mobility**: `spawn_actor_from_class(DirectionalLight/SkyLight)` yields
+   STATIONARY mobility. Without a lightmap build the editor renders such lights as contributing
+   nothing (scene reads black while sky/emissive still show). Set `mobility` to
+   `unreal.ComponentMobility.MOVABLE` (enum members are UPPERCASE) at spawn, before first capture.
+2. **Reimport resets material slots**: re-running an OBJ→StaticMesh import over an existing asset
+   resets its material slots to the import mapping (often placeholder instances whose albedo maps
+   are preview spheres = near-black render). After any parametric rebuild, reassign instances per
+   mesh (slot or whole-mesh `set_material`) and save before judging visuals.
+3. **PCG spawner is not Python-configurable**: `PCGToolset` CreateGraph/AddNode/ConnectNodePins/
+   SpawnGraphInstance/ExecuteGraphInstance work, but Static Mesh Spawner's mesh selector entries
+   expose `Mesh` as protected (set raises "protected and cannot be set"). Graph-driven mesh scatter
+   therefore cannot be completed from Python; fall back to seeded ISM/HISM scatter with exclusion
+   zones and document the blocker. Also verify nav by `find_path_to_location_synchronously` with an
+   engine-cube control: imported-mesh fallback collision does not carve Recast, so straight paths
+   across buildings are expected, not a nav failure.
+
 ## Pattern (conceptual; confirm schema)
 
 - Inspect current world and query actor inventory through the editor actor subsystem.
