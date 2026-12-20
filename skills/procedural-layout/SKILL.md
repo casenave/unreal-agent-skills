@@ -12,11 +12,11 @@ Discover native PCG schemas, pins and graph capabilities. Use an owned validatio
 - Check mesh pivots, bounds, scale, collision, openings, material slots and navigation. Validate modular kits at player scale, including multi-storey interiors, stairs and actual traversal in PIE. Do not equate navmesh existence with reachability.
 - Choose persistent editor generation versus runtime streaming deliberately; validate runtime activation/cleanup and cost separately.
 
-## Required on-demand procedures
+## On-demand references
 Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 - [pcg-idempotence-checks.md](references/pcg-idempotence-checks.md)
 - [pcg-shape-grammar.md](references/pcg-shape-grammar.md)
 - [geometry-script-kit-authoring.md](references/geometry-script-kit-authoring.md)
 - [navmesh-verification.md](references/navmesh-verification.md)
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
