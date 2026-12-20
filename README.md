@@ -59,6 +59,14 @@ cd unreal-agent-skills
 
 The first installer command previews changes. For OpenCode, Pi, Hermes, remote MCP clients and optional automatic synchronization, follow [SETUP.md](SETUP.md) and [harness bootstrap](docs/harness-bootstrap.md). Do not combine independent CLI installations with the managed shared directory without reviewing existing paths.
 
+## Example prompts
+
+- "Build a playable medieval dungeon with a locked door, a hidden key and a clear exit. Reuse suitable licensed assets and playtest the full route."
+- "Improve the lighting and visual composition of this level. Inspect before-and-after captures and preserve gameplay."
+- "Profile this level, identify the main bottleneck, and verify improvements under identical conditions."
+
+These illustrate intended workflows, not completed demonstrations. See the [evaluation suite](evals/README.md) for reproducible tasks and acceptance criteria.
+
 ## Skill catalog
 
 | Area | Skills |
