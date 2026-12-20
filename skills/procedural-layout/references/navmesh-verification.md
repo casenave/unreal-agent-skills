@@ -55,3 +55,18 @@ level; adapt coordinates and agent margins to the scene.
 - After geometry changes (Blueprint rebuild, PCG regeneration), re-read the
   navmesh summary and rerun at least one far path; confirm bounds, tile counts and
   path lengths match expectations or rebuild navigation.
+
+## 5. Rebuild capability may not be available via MCP (UE 5.9, observed 2026-12-20)
+
+- `NavMeshToolset` in the UE 5.9 MCP registry exposed queries only (FindPath,
+  ProjectPointToNavMesh, DescribeNavMesh, GetTileInfo, RaycastNavMesh, bounds/area/info
+  readers) - no build or rebuild tool, and console-command search for nav/recast/path
+  returned no entries. Rebuilding after geometry changes (e.g. cutting a door opening
+  into a wall) could not be triggered remotely in that registry.
+- Record the rebuild as BLOCKED and ask the user to run Build > Build Paths in the
+  editor; until then mark traversal through the new opening NOT TESTED, not failed.
+  Rerun the section 3 path checks after the manual rebuild.
+- `FindPath`'s input schema requires `areaCostOverrides`, `excludedAreaClasses` and
+  `navData`; pass empty arrays for the first two and a navigation-data reference for
+  `navData`. `ListNavData` is the candidate source but its response may need defensive
+  parsing (JSON string vs object).
