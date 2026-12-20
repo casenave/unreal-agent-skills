@@ -11,7 +11,7 @@ Inspect worlds and existing PIE state. Never stop or interfere with a user's ses
 - Do not treat editor state as PIE state; consult the applicable procedure for input, runtime probing or recording and version-specific constraints.
 - Authorized test instrumentation must be narrowly scoped and inaccessible in Shipping. Record PASS/FAIL/BLOCKED/NOT TESTED with evidence; use repository evals for repeatable scenarios.
 
-## Required on-demand procedures
+## On-demand references
 Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 
-For reusable lessons follow skill-maintenance.
+For significant reusable lessons, follow skill-maintenance.
