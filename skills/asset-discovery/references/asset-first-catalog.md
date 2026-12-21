@@ -13,7 +13,7 @@ Provider names below are discovery leads, not verified live integrations or blan
 
 ## Search and selection
 1. Define role, style, scale, gameplay constraints and performance budget; batch needs into an inventory.
-2. Inspect project registry, local library and cache, then relevant external catalogs. Compare multiple candidates when useful. Record access limitations; do not claim a search was performed when tools are absent. For qualitative queries use [semantic search](semantic-search.md) if available; otherwise use ordinary registry and catalog filters.
+2. Inspect project registry, local library and cache, then relevant external catalogs. Compare multiple candidates when useful. Record access limitations; do not claim a search was performed when tools are absent.
 3. Compare artistic fidelity, coherence, license, format, dimensions, topology, textures/PBR, LOD/Nanite, collisions, rig compatibility, audio quality and integration cost as applicable.
 4. Prefer CC0 when quality is sufficient; accept commercial-use licenses only with their conditions satisfied. Reject unknown, editorial-only and noncommercial licenses. Verify item-level terms and source redistribution restrictions.
 5. Acquire through authorized interfaces, cache by stable source/version/hash, and record author, source URL, license/attribution, acquisition date, dependencies, formats, import settings and Unreal paths. Reuse existing imports; avoid duplicate textures and materials.

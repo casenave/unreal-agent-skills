@@ -1,10 +1,10 @@
-# Lightweight image checks (source-supported technique; proposed local workflow)
+# Image checks (source-supported; proposed locally)
 
-Before asking the model to critique many captures, use available authorized image-processing utilities on genuine engine pixels, preferably in one bounded batch. Keep original files unchanged and track capture ID, camera/settings, dimensions and source. No required new package, dependency, server or image generator.
+Use authorized image utilities in a bounded batch on real engine pixels; keep originals, capture IDs, camera/settings, source and dimensions.
 
-- Check decoding, expected dimensions/aspect, stale/identical frame hashes, luminance range and near-black/near-white pixel fractions or low contrast. Flag blank, failed, obscured or suspect frames for inspection and reacquisition, not automatic scene edits. Identical images can be legitimate; dark/bright intent, fog, silhouettes and sky can produce valid extrema. Record thresholds if used; avoid claiming an aesthetic or lighting PASS from a statistic.
-- Create a labeled contact sheet from a bounded shortlist of actual asset previews (similar lighting/scale where possible) or fixed-camera captures (reference, previous, current). Preserve the full resolution originals; zoom or open individual images if silhouettes, texture details, materials or UI need inspection. Do not replace real pixels with a file listing, synthetic illustration, cropped hiding of defects or generated reference presented as capture.
-- If a landmark is occluded or framing is wrong, use projected bounds or coarse screen regions to identify candidates, then verify the actual visibility from pixels at the same camera. Review a secondary player-height view to catch intersections, floating props and misleading alignment.
-- If approved image utilities or actual pixels are unavailable, fall back to individual genuine captures; mark untested diagnostics and visual criteria as appropriate. Do not install dependencies or export to a third party automatically.
+- Check decoding, dimensions/aspect, stale/identical hashes, luminance range, near-black/white fraction and contrast; record thresholds. Flag missing, blank, obscured or suspect frames for inspection/reacquisition, not automatic scene edits. Identical/dark/bright frames may be valid. No aesthetic PASS from pixel statistics.
+- Make labeled contact sheets of genuine comparable asset previews or previous/current fixed-camera captures; label supplied reference art separately. Open original resolution for silhouettes, materials, textures/UI; never substitute metadata, synthetic images or defect-hiding crops.
+- Project bounds/coarse screen regions to screen occluders, then verify real pixels at the same camera; use a player-height view for grounding/intersections.
+- If utilities/pixels are unavailable, fall back to genuine individual captures and label untested checks. No new dependencies, servers or third-party exports without approval.
 
-Source: unreal-expert-skills (external UE 5.8 skill) describes image checks, comparison and contact sheets together with visual inspection; see the source register. No claim that its implementation was imported or that these flags predict visual quality.
+Source: `docs/upstream-sources.md` (external UE 5.8 image-check/contact-sheet pattern).
