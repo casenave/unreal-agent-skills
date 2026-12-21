@@ -6,7 +6,7 @@ Use this routing guide only for multi-domain tasks or uncertain routing. For sim
 |---|---|---|
 | Source and integrate an asset | asset-discovery → asset-licensing → asset-import (if acquisition/import needed) | Candidate, license, source/hash, actual imported path and class |
 | Material or skeletal adaptation | pbr-material-import or animation-retargeting after asset selection | Verified graph/skeleton, saved asset, rendered or temporal evidence |
-| Environment or concept | art-iteration + asset-discovery; procedural-layout only for parametric layout | Scoped actors/assets, reference camera, actual before/after captures |
+| Environment or concept | art-iteration + asset-discovery; procedural-layout for parametric or relation-constrained layout | Scoped actors/assets, reference camera, actual before/after captures |
 | Gameplay mechanic | gameplay-authoring → gameplay-testing | State contract, real input, expected/observed state delta |
 | HUD, sound, effects | ui-authoring, audio-authoring, niagara-authoring or effekseer-import as needed | Trigger/binding, runtime behavior, actual visual/audio evidence |
 | Cinematic | cinematic-authoring + visual-review; animation-retargeting if required | Sequence bindings, timing, sampled frames |

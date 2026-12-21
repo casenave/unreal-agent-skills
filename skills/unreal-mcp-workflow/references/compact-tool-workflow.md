@@ -1,0 +1,9 @@
+# Compact contracts and reusable execution (source-supported; untested locally)
+
+- After the live world/version/skill check, use tool search if already available. List relevant toolsets; group exact schema lookups if supported. Reuse verified contracts within the same valid session; avoid catalog dumps.
+- An authorized registry-generated index may route by domain and `qualified_name(required, optional?) -> result`. Retain exact full schemas separately; fingerprint engine patch, enabled plugins/toolsets and registry/schema revision or digest if available. A cache is not proof of availability. Refresh affected contracts on engine/plugin/project/registry changes, uncertain reconnects or schema errors; confirm unverified tools, especially writes, against live schemas including constraints, annotations and outputs.
+- Reuse explicit map/asset/actor refs and confirmed user selection without changing or expanding scope.
+- Prefer reviewed, version-compatible parameterized helpers from authorized locations over rewritten scripts. Check code, args, host, side effects, bindings and contracts; do not assume persistent Python globals. Validate world, scope, ownership and real asset refs; bound execution, record per-item outcomes, reconcile partial writes. Separate calculation from mutation; preserve native validation, permissions, snapping, transform space and singleton semantics. Use internal native calls where direct Python is not verified equivalent. Batching is not atomic; read back and recover.
+- Return compact counts, IDs, outliers, actionable errors and real images as needed. Store full diagnostics only with authorization; no log uploads, new plugin/server or tool registration without separate permission/testing.
+
+Sources and limitations: `docs/upstream-sources.md` (UE 5.8 catalog snapshots; UE 5.9 targeted search/composition and explicit context). No local catalog or speedup claimed.

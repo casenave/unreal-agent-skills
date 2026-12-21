@@ -13,5 +13,6 @@ On 2026-12-20 a read-only MCP survey returned 85 native skill entries (including
 | UI/cinematics | ui-authoring, cinematic-authoring | UMG/MVVM/navigation/widget animation; Sequencer bindings, camera, Control Rig, movie render |
 | Build and perf | packaging-deployment, performance-profiling | build diagnosis, log triage, headless run, trim/measure, actual profiler tools |
 | Visual feedback | visual-review, art-iteration | SceneCaptureDiagnostics, real image delivery |
+| Semantic assets (optional, source-supported) | asset-discovery | Semantic Search and Semantic Search Toolset; verify actual enabled plugins, compatible authorized provider and index coverage |
 
 Evidence labels: **observed** = target execution and actual readback; **source-supported** = external/official source or native contract, no equivalent target execution yet; **proposed** = guidance or evaluation awaiting verification. For each tested recipe record engine version, OS, enabled plugins, host/client, map or fixture, test outcome and remaining limits. A structural check is not a behavior test. Never downgrade local safeguards: layout-aware input, scoped ownership, asset licensing, no unrelated save or discard, no unowned PIE stop, no arbitrary editor restart or publication. Client-specific adapters live in references; if unavailable use authorized GitHub/host read or report limitation.

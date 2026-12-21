@@ -37,7 +37,7 @@ Three traps hit while polishing a generated industrial site; all reproduced and 
 
 ## Mandatory batching policy (proposed regression guard)
 
-More than five actors/components triggers batching by default, not an engine limit. Batch smaller repeated queries when practical. Prefer reflected Python for inventories, bounds, transforms and visibility; use internal await call_tool for missing native operations. Discover schemas once per valid session. Document concrete exceptions. Keep batches bounded and return compact summaries.
+Batch >5 actors/components by default (policy, not engine limit); group smaller repeats when practical. Prefer reflected Python for reads; use internal await call_tool for native write validation/semantics unless direct Python equivalence is verified. Never bypass permissions. Document exceptions, bound batches, return compact summaries. For recurring discovery/helpers read [compact tool workflow](compact-tool-workflow.md) when needed.
 
 Example: diagnose an occluded landmark by collecting camera pose, bounds and candidate occluders in one batch, then test a few hypotheses with actual captures. Snapshot temporary visibility and restore in finally; if capture requires a separate call, retain a recovery snapshot until restoration is verified. Bounds are screening evidence, not proof of pixel visibility. Never toggle each actor via external calls when batching is available.
 
