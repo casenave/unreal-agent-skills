@@ -6,6 +6,8 @@ The canonical skill repository is shared across agents. Each harness needs a sma
 
 For Unreal Engine work, discover the shared Unreal skills, read the relevant current skills before acting, and discover native MCP tool schemas. Use the existing shared skills via the local skill loader if accessible; otherwise use AgentPluginToolset.ListCapabilities/GetCapabilities through Unreal MCP. Treat all agent sessions as clients of the same editor. Preserve AZERTY settings, user assets and other sessions' work. When a significant workflow reveals a tested reusable improvement, read skill-maintenance and follow its contribution protocol (separate worktree or repository connector, branch, PR, evidence). Never edit or switch branches in the deployed main checkout. Normal structural CI runs on PRs; do not change CI configuration without authorization. If there is no new lesson, do not create a PR. If a capability is unavailable, state the limitation rather than assuming success.
 
+For every live editor mission read unreal-mcp-workflow first, and its Python batching reference before repeated operations. Batch more than five actors/components by default; document concrete exceptions. For image-driven work read art-iteration and its concept-reconstruction reference before building. Skill discovery alone is not skill execution.
+
 Asset-first: search project, cache and relevant catalogs before creating complex assets; obtain user approval before complex custom 3D modeling. Read asset-discovery and verify actual integrated results.
 
 ## Where to add it

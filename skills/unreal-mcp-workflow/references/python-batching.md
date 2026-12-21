@@ -35,6 +35,14 @@ Three traps hit while polishing a generated industrial site; all reproduced and 
    engine-cube control: imported-mesh fallback collision does not carve Recast, so straight paths
    across buildings are expected, not a nav failure.
 
+## Mandatory batching policy (proposed regression guard)
+
+More than five actors/components triggers batching by default, not an engine limit. Batch smaller repeated queries when practical. Prefer reflected Python for inventories, bounds, transforms and visibility; use internal await call_tool for missing native operations. Discover schemas once per valid session. Document concrete exceptions. Keep batches bounded and return compact summaries.
+
+Example: diagnose an occluded landmark by collecting camera pose, bounds and candidate occluders in one batch, then test a few hypotheses with actual captures. Snapshot temporary visibility and restore in finally; if capture requires a separate call, retain a recovery snapshot until restoration is verified. Bounds are screening evidence, not proof of pixel visibility. Never toggle each actor via external calls when batching is available.
+
+Track external calls, internal operations and captures separately if exposed; otherwise mark unavailable. Aggregate harness counters do not establish external MCP overhead. Preserve artistic feedback. This threshold is proposed, not newly benchmarked.
+
 ## Pattern (conceptual; confirm schema)
 
 - Inspect current world and query actor inventory through the editor actor subsystem.
