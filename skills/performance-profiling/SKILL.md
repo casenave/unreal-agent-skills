@@ -11,6 +11,7 @@ Read unreal-mcp-workflow and gameplay-testing. Discover actual profiler, automat
 
 1. Establish a repeatable scene/route, camera, resolution, scalability settings, frame cap, renderer, build type, warmup and sampling window. Separate shader compile/stream-in cold start from steady state and record background workload. Editor/PIE overhead is not packaged performance.
 2. Measure frame durations (median, P95/P99, maximum with sample count), CPU game/render thread and GPU time, memory and hitch evidence when supported. FPS may supplement but not replace frame time. Distinguish waits from actual work; choose native stat, Insights, CSV or GPU profiler as available, verifying tool contracts. Render diagnostic captures explain hypotheses but are not frame timing measurements.
+ Reuse a reviewed analyzer for exported frame-time samples rather than manually aggregating long logs; see [compact profiling analysis](references/compact-analysis.md).
 3. Identify the measured dominant cost; change one coherent feature (tick, streaming, material, shadows, geometry/instances, Niagara, audio etc.) in authorized scope. Do not disable critical functionality merely for a benchmark. Repeat the same route/settings, compare absolute and relative deltas, include variability and retain evidence.
 4. Verify visual and gameplay acceptance after optimization; keep separate CPU/GPU and quality tradeoffs. If profiler/target build unavailable mark NOT TESTED; no fabricated numbers. Do not benchmark another session or change global rendering config without authorization.
 

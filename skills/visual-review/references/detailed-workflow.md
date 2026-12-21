@@ -4,6 +4,7 @@ Load only the file(s) needed for the current operation. Each link contains the o
 
 - [Initial workflow; Validated gameplay capture and recording (phase D, 2026-12-16)](capture-basics.md)
 - [Fixed concept-image reference comparison; Multi-pass visual evidence and concurrent editor sessions](concept-comparison.md)
+- [Image checks and contact sheets](image-checks.md)
 - [VFX evidence](vfx-evidence.md)
 - [Direct MCP image feedback and visual repair loop (validated 2026-12-19)](image-feedback-loop.md)
 - [Large generated scenes: clean captures and diagnostics](large-scene-diagnostics.md)

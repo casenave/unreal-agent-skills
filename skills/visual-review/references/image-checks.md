@@ -1,0 +1,10 @@
+# Lightweight image checks (source-supported technique; proposed local workflow)
+
+Before asking the model to critique many captures, use available authorized image-processing utilities on genuine engine pixels, preferably in one bounded batch. Keep original files unchanged and track capture ID, camera/settings, dimensions and source. No required new package, dependency, server or image generator.
+
+- Check decoding, expected dimensions/aspect, stale/identical frame hashes, luminance range and near-black/near-white pixel fractions or low contrast. Flag blank, failed, obscured or suspect frames for inspection and reacquisition, not automatic scene edits. Identical images can be legitimate; dark/bright intent, fog, silhouettes and sky can produce valid extrema. Record thresholds if used; avoid claiming an aesthetic or lighting PASS from a statistic.
+- Create a labeled contact sheet from a bounded shortlist of actual asset previews (similar lighting/scale where possible) or fixed-camera captures (reference, previous, current). Preserve the full resolution originals; zoom or open individual images if silhouettes, texture details, materials or UI need inspection. Do not replace real pixels with a file listing, synthetic illustration, cropped hiding of defects or generated reference presented as capture.
+- If a landmark is occluded or framing is wrong, use projected bounds or coarse screen regions to identify candidates, then verify the actual visibility from pixels at the same camera. Review a secondary player-height view to catch intersections, floating props and misleading alignment.
+- If approved image utilities or actual pixels are unavailable, fall back to individual genuine captures; mark untested diagnostics and visual criteria as appropriate. Do not install dependencies or export to a third party automatically.
+
+Source: unreal-expert-skills (external UE 5.8 skill) describes image checks, comparison and contact sheets together with visual inspection; see the source register. No claim that its implementation was imported or that these flags predict visual quality.

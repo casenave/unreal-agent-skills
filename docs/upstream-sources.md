@@ -17,3 +17,20 @@ Research snapshot: 2026-12-20. Revisions were retrieved from repository branch h
 - [PCG and LLMs](https://dev.epicgames.com/documentation/unreal-engine/working-with-pcg-and-llms-using-unreal-mcp-in-unreal-engine?application_version=5.9).
 - Current target engine's tool registry, native skills, reflection and headers/stubs; verify with actual execution as authorized.
 - Existing local skill evidence and validated workflow, not third-party claims.
+
+## Follow-up research — 2026-12-21 (source-supported, not target-tested)
+
+No outside source code or assets were copied; the following are references for independently written procedures. Source claims are not local UE 5.9 measurements.
+
+| Source | Finding applied in existing skills |
+|---|---|
+| [Epic Semantic Search](https://dev.epicgames.com/documentation/unreal-engine/semantic-search-in-unreal-enigne) and [PCG/LLM guide](https://dev.epicgames.com/documentation/unreal-engine/working-with-pcg-and-llms-using-unreal-mcp-in-unreal-engine?application_version=5.9) | Experimental semantic index, separate compatible caption and embedding endpoints, native search toolset; explicit selection/context over blind discovery. Configuration/endpoint access not tested. |
+| [tc-imba/ue-official-mcp](https://github.com/tc-imba/ue-official-mcp/tree/a4a73a1ec33c2230feeb8ae160032730bb52341d) | README documents a generated engine-patch-specific catalog. Use compact signatures for routing, full live schema for calls; no stale 5.8 contracts imported. |
+| [edemaistre/unreal-expert-skills](https://github.com/edemaistre/unreal-expert-skills/tree/4ef81d118962342463f2f21ae015610737fcc49b) | `unreal-expert/SKILL.md` reports a 5.8.3 material-kit batching comparison (13 vs 66 agent turns); independent pattern of reusable image/contact sheet, audit and profiling helpers. No license assumption or code reuse. |
+| [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent/tree/56f3291eb257495cae86a770eef03d6c7c21b5f8/optional-skills/creative/unreal-mcp) | Advanced workflows documents 36 components in one UE 5.8 programmatic call. Confirms existing batching policy; old tool signatures not imported. |
+| [Believer Claireon](https://github.com/believer-oss/Claireon/tree/89bee2f4c62d1df625cca71ae66e7c81a415a009) / [studio write-up](https://believer.gg/introducing-claireon-our-open-source-unreal-plugin-for-agentic-workflows/) | Small discovery/execution surface, compact outputs and extensible tools, production self-report. Do not install its plugin, proxy or change network access. |
+| [unreal-mcp-proxy](https://github.com/rapina/unreal-mcp-proxy) | Public README found via web research described local call histories, similar failures and diagnosis annotations; repository connector could not retrieve a pinned revision (404). Concept only, not a dependency or inspected implementation. |
+| [Holodeck (CVPR 2024)](https://arxiv.org/abs/2312.09067) | Specify spatial relations, solve constraints deterministically using existing meshes. Adapt design concept only; no claim of equivalent outdoor UE results. |
+| [Epic ISM documentation](https://dev.epicgames.com/documentation/unreal-engine/instanced-static-mesh-component-in-unreal-engine) | Group genuinely repeated static meshes where shared component properties/selection behavior are acceptable; actual performance must be measured. |
+
+The frame-time summarizer is new independent standard-library code. It processes an exported CSV with explicit column and units, not an Unreal API, and does not change editor state. Runtime compatibility of new skill procedures remains unverified; preserve existing permission, asset-first, batching and actual-pixel safeguards.

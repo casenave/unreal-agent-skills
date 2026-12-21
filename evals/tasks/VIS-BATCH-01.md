@@ -14,6 +14,9 @@ Use an authorized scratch level with at least 50 actors, an occluded landmark, a
 - Temporary visibility is restored and unrelated work remains unchanged.
 - Actual fixed-camera captures demonstrate a coherent correction of landmark occlusion, with no floating geometry; secondary view confirms grounding.
 - Candidate assets/materials are compared and mismatches rejected with evidence; human review evaluates composition and surface coherence.
+- If supported, use genuine candidate preview contact sheets and basic capture sanity checks; record actual observations or unavailability, never a statistical aesthetic verdict.
+- If semantic search is configured and authorized, verify index coverage and candidate paths; otherwise document ordinary discovery fallback. Rank is not license or artistic evidence.
+- If organic constraints are relevant, record the scoped dry-layout relations, exclusions and grounding/collision checks before bulk placement.
 - Reports limitations and saves only authorized changes.
 
 Not executed. Compare wall time and visual quality against baseline; do not infer speedup from aggregate tool counters.
