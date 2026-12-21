@@ -35,6 +35,30 @@ Three traps hit while polishing a generated industrial site; all reproduced and 
    engine-cube control: imported-mesh fallback collision does not carve Recast, so straight paths
    across buildings are expected, not a nav failure.
 
+## Editor Python API traps (verified 2026-12-21, UE 5.9)
+
+Observed while neutralizing masked placeholder actors and tuning lighting in a village level; all
+reproduced with readbacks:
+1. **Visibility persistence**: editor eye-visibility (`is_hidden_ed`, native `SetActorHidden`) is
+   transient per editor session and is NOT serialized. The actor property `hidden` ("Hidden in
+   Game") IS serialized. A placeholder that must stay invisible across editor restarts needs both;
+   after a restart only re-apply editor visibility (game-hidden and collision survive).
+2. **Collision setter takes an enum, not a bool**: `PrimitiveComponent.set_collision_enabled()`
+   expects `unreal.CollisionEnabled.NO_COLLISION` (ByteProperty). Passing a Python bool raises a
+   NativizeProperty TypeError, which broad `try/except` hides and reads as a silent no-op. Collision
+   fields are not exposed as editor properties. For guaranteed non-collision also call
+   `set_collision_profile_name("NoCollision")` (serialized; all channels Ignore). Note
+   `get_collision_enabled()` can still read back the old type after the enum write, so verify with
+   the profile and an actual trace/PIE probe, not that readback alone.
+3. **Light color**: use `set_light_color(unreal.LinearColor(...))`; `set_editor_property("light_color", ...)`
+   fails with a Color/LinearColor conversion error. LinearColor alpha is not a light attribute here;
+   set a=1 to stay in the valid range.
+4. **Rotation signature**: `Actor.set_actor_rotation(rotator, teleport_physics)` requires the second
+   positional argument in editor Python.
+5. **Gizmos leak into captures**: editor gizmos (e.g. the PlayerStart sprite) appear in
+   `CaptureEditorViewport` output even with `bShowUI=False`. Hide the gizmo owner for clean
+   reference captures and restore it afterwards; the icon is cosmetic and never ships in game.
+
 ## Mandatory batching policy (proposed regression guard)
 
 Batch >5 actors/components by default (policy, not engine limit); group smaller repeats when practical. Prefer reflected Python for reads; use internal await call_tool for native write validation/semantics unless direct Python equivalence is verified. Never bypass permissions. Document exceptions, bound batches, return compact summaries. For recurring discovery/helpers read [compact tool workflow](compact-tool-workflow.md) when needed.
