@@ -58,6 +58,17 @@ reproduced with readbacks:
 5. **Gizmos leak into captures**: editor gizmos (e.g. the PlayerStart sprite) appear in
    `CaptureEditorViewport` output even with `bShowUI=False`. Hide the gizmo owner for clean
    reference captures and restore it afterwards; the icon is cosmetic and never ships in game.
+6. **Water spline height is not actor height**: in a UE 5.9 WaterBodyRiver, an actor root at Z=44
+   still returned endpoint surface heights above 90 cm when spline points had local Z offsets and
+   their arrive/leave tangents had nonzero Z. For a required flat surface, inspect
+   `WaterBodyComponent.get_water_surface_info_at_location` at endpoints and interior locations, not
+   the actor transform alone. In the verified correction, preserving every point's X/Y while setting
+   local point Z and both tangent Z components to zero, then calling `update_spline`, returned Z=44
+   at those samples and retained river width/depth. Keep `fixed_water_depth` distinct from geometric
+   river depth. This component readback is not proof that generated WaterMesh tiles refreshed; take
+   a fresh real viewport capture. In one project session `on_water_body_changed(False, False, True)`
+   also reverted spline state, so snapshot and re-read water state rather than calling it blindly;
+   that side effect is not established as universal behavior.
 
 ## Mandatory batching policy (proposed regression guard)
 
