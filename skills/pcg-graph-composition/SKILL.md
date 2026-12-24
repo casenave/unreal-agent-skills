@@ -19,7 +19,7 @@ Evidence: a 60 m clearing and 15 m road excluded tree centers in a 200 m forest.
 Python orchestrates native PCG, not replacement generation. Batch graph edits, reads and validation. Read [batching and measured examples](references/low-round-trip-execution-with-unreal-python.md) before writes.
 - Discover actual schemas and Python bindings once, then reuse them. Compose native calls in dependency order; use compact summaries, not full graph dumps. Assert ownership and world before writes; re-read state after ambiguous results. Keep scripts resumable and target under 60 seconds; yield to the editor during long loops.
 - Batch node additions with parameters, connections and inspection; do not loop through external MCP calls per generated actor or point. Keep generation and expensive captures separate when necessary.
-- For additive native edits use the [native batch adapter](scripts/pcg_native_adapter.py): dry-run, review digest, verify scope, apply and read back. For subgraphs or non-additive edits use verified native bindings directly.
+- For additive native nodes and subgraphs use the [batch adapter](scripts/pcg_native_adapter.py): full asset paths, dry-run, reviewed digest, scope and readback. For non-additive edits use verified native bindings directly.
 
 ## Graph ownership and regeneration contract
 
