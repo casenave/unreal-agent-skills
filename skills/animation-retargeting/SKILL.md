@@ -14,3 +14,12 @@ Test a freshly spawned character in its target animation Blueprint, not only the
 For significant reusable lessons, follow skill-maintenance.
 
 For animation state machines, blend spaces, montages and Control Rig authoring (not IK retargeting), load [animation graph workflow](references/native-animation-graphs.md); keep retargeting in this skill and route Sequencer-specific Control Rig keyframing to cinematic-authoring.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before authoring animation state machines, blend spaces, montages or Control Rig graphs, MUST read | [`references/native-animation-graphs.md`](references/native-animation-graphs.md) |
+| Before retargeting animations or using native retarget/capture recipes, MUST read | [`references/validated-recipes.md`](references/validated-recipes.md) |

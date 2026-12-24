@@ -18,3 +18,11 @@ For significant reusable lessons, follow skill-maintenance.
 ## Native sequence composition
 
 For reusable sequences/subsequences, tagged bindings, event tracks, cameras and Control Rig, load [Sequencer recipes](references/native-sequencer.md) on demand. Keep execution and verification rules in unreal-mcp-workflow.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before creating or editing reusable sequences, tracks, bindings, events, cameras or Control Rig keyframes, MUST read | [`references/native-sequencer.md`](references/native-sequencer.md) |

@@ -15,3 +15,11 @@ Read unreal-mcp-workflow and gameplay-testing. Discover actual profiler, automat
 4. Verify visual and gameplay acceptance after optimization; keep separate CPU/GPU and quality tradeoffs. If profiler/target build unavailable mark NOT TESTED; no fabricated numbers. Do not benchmark another session or change global rendering config without authorization.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before analyzing exported frame-time measurements, MUST read | [`references/compact-analysis.md`](references/compact-analysis.md) |

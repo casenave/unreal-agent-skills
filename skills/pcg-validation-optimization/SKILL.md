@@ -17,3 +17,11 @@ Evidence: a city baseline took 79.7 s with two generation errors; a debug extrus
 Record completed generation, validation and targeted save counts separately from attempted calls using the [MCP efficiency protocol](../unreal-mcp-workflow/references/efficient-mcp-execution.md). A counter is not proof of acceptance: retain actual collision, visual and persistence evidence.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before using compact collision, BVH, seam, regeneration or PIE probes, MUST read | [`references/validation-toolkit.md`](references/validation-toolkit.md) |

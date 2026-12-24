@@ -20,3 +20,11 @@ Prefer native Niagara for new effects; use effekseer-import for the existing ver
 For significant reusable lessons, follow skill-maintenance.
 
 For reusable Niagara system/emitter/module architecture, load [reusable Niagara workflow](references/native-niagara-systems.md). Prefer system-level edits and typed stack-input schema readbacks to hand-authored particle logic.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before creating or editing reusable Niagara systems, emitters, modules or user parameters, MUST read | [`references/native-niagara-systems.md`](references/native-niagara-systems.md) |

@@ -18,3 +18,11 @@ Read gameplay-authoring, gameplay-testing and procedural-layout. Inspect actual 
 - Diagnose ghost collision with independent mesh BVH versus physical traces; repair the owning graph, validate after regeneration, and repeat actual pawn capsule sweeps and PIE traversal. Read [collision source diagnostics](references/collision-source-diagnostics.md) for observed failure conditions and scoped fixes.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before investigating ghost collisions or repairing generated blockers, MUST read | [`references/collision-source-diagnostics.md`](references/collision-source-diagnostics.md) |

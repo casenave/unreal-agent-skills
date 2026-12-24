@@ -14,7 +14,15 @@ Read asset-licensing. Resolve paths on the Unreal host; discover actual native s
 - Reject unknown provenance; no paid or third-party generative services without authorization. Reserve proxies for explicit blockout.
 - Discover shared skills via available loader or native AgentPluginToolset ListCapabilities/GetCapabilities; native ListSkills alone may omit shared skills.
 
-## On-demand references
-Read the applicable sections of [detailed procedures](references/detailed-workflow.md) before acting; avoid unrelated sections.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before selecting or acquiring project/catalog assets, MUST read | [`references/asset-first-catalog.md`](references/asset-first-catalog.md) |
+| Before searching provider catalogs, importing from discovery, or matching reference-image props, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before using native semantic or visual-similarity search, MUST read | [`references/semantic-search.md`](references/semantic-search.md) |

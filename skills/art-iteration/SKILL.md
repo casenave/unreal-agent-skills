@@ -13,7 +13,18 @@ Read visual-review, asset-discovery, asset-licensing and relevant native skills.
 - Continue progressive detail passes beyond technical prototype success until agreed acceptance or a real blocker. Rank visible defects by impact, correct a coherent set, recapture and compare; change strategy if quality stalls. Inspect motion and measure performance separately.
 - Preserve concurrent edits, existing effects and assets. Identify exact ownership before deleting or undoing anything; use isolated labs for VFX. Never assume a shared editor is safe for simultaneous mutations.
 
-## On-demand references
-Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before starting a baseline/phase-C art iteration, MUST read | [`references/baseline-and-phase-c.md`](references/baseline-and-phase-c.md) |
+| Before reconstructing a scene from a concept/reference image, MUST read | [`references/concept-reconstruction.md`](references/concept-reconstruction.md) |
+| Before performing progressive detail passes or collaborating in a shared editor, MUST read | [`references/detail-passes.md`](references/detail-passes.md) |
+| Before selecting an art-iteration procedure from the on-demand index, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before creating or evaluating a playable art scene, MUST read | [`references/playable-input.md`](references/playable-input.md) |
+| Before making production art-direction decisions, MUST read | [`references/production-art-direction.md`](references/production-art-direction.md) |

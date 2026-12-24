@@ -19,3 +19,11 @@ Read unreal-mcp-workflow, gameplay-authoring and gameplay-testing. Discover nati
 For significant reusable lessons, follow skill-maintenance.
 
 For Common UI routing and MVVM ViewModels and bindings, load [Common UI and MVVM](references/native-ui-systems.md). Prefer an event-driven view model to per-tick widget polling; test focus/input transitions on the target device.
+
+## Conditional mandatory references
+
+Only matching rows trigger reads.
+
+| Task condition | Required reference |
+|---|---|
+| Before creating or changing Common UI activation, MVVM ViewModels or bindings, MUST read | [`references/native-ui-systems.md`](references/native-ui-systems.md) |

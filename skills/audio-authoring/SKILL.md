@@ -21,3 +21,11 @@ For significant reusable lessons, follow skill-maintenance.
 ## Native procedural audio
 
 For reusable patches/sources, presets, graph parameters, gameplay events, spatial playback and mixing, load [MetaSounds recipes](references/native-metasounds.md) only when needed. Use the common native workflow for batching and readback.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before creating or editing MetaSound graphs, presets, parameters, procedural variation or mixing, MUST read | [`references/native-metasounds.md`](references/native-metasounds.md) |

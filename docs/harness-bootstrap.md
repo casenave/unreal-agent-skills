@@ -26,3 +26,7 @@ A successful discovery test does not prove that native tool invocation, referenc
 
 ## Production library expansion
 The common bootstrap should also direct agents to `unreal-mcp-workflow` for live-editor execution, `game-production` for end-to-end games, then relevant shared and engine-native domain skills on demand. See compatibility.md and migration-plan.md. Clients that cannot read linked references should report this and use an authorized repository or host file read. Refresh older persistent instructions to include the asset-first gate. For OpenCode/Pi, preview scripts/Install-AgentInstructions.ps1 then apply with -Apply if authorized; other clients require their supported instruction update. Skill synchronization alone does not refresh persistent instruction blocks. Verify a fresh session can select the new workflow and resolve its reference; do not reinstall MCP or recreate skill folders unnecessarily.
+
+## Conditional references and access smoke test
+
+All shared skills use the coordinator's mandatory conditional reference-loading protocol. A SKILL.md read does not imply its linked files were read. In OpenCode resolve triggered references under the local skill directory. In MCP use AgentPluginToolset.GetCapabilities for sourceDirectory, then FileSystemToolset.ReadTextFile on the selected reference, following continuation cursors. AgentSkillToolset.GetSkills does not return shared annexes. Smoke-test one real reference read in a fresh session; do not mutate a level or asset. Keep the current deployment's revision distinct from the PR branch.

@@ -36,6 +36,21 @@ try {
     New-Item -ItemType Junction -Path $client -Target $dest | Out-Null
     & "$scripts/Install.ps1" -Targets OpenCode,Pi -Apply
     & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
+    # Every mandatory reference must physically exist in both the published catalog and OpenCode's linked library.
+    foreach($reference in @(Get-ChildItem (Join-Path $checkout 'skills') -Filter *.md -Recurse |
+        Where-Object { $_.FullName -match '[\\/]references[\\/]' })) {
+        $relative=$reference.FullName.Substring((Join-Path $checkout 'skills').Length + 1)
+        $deployed=Join-Path $dest $relative
+        $linked=Join-Path $client $relative
+        if(!(Test-Path -LiteralPath $deployed) -or !(Test-Path -LiteralPath $linked)){
+            throw "Reference missing from deployed catalog: $relative"
+        }
+        $wanted=(Get-FileHash -LiteralPath $reference.FullName -Algorithm SHA256).Hash
+        if((Get-FileHash -LiteralPath $deployed -Algorithm SHA256).Hash -ne $wanted -or
+           (Get-FileHash -LiteralPath $linked -Algorithm SHA256).Hash -ne $wanted){
+            throw "Reference content differs from source: $relative"
+        }
+    }
     if(Test-Path (Join-Path $dest 'unreal')){throw 'Unexpected nested skill directory'}
     # Explicit, arbitrary destination ID uses the generic path without an installed harness.
     $custom=Join-Path $temp 'custom/skills'

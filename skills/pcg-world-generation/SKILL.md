@@ -13,10 +13,6 @@ Read procedural-layout and the native PCG generation skill before editing. Disco
 - Use pcg-graph-composition for multi-layer worlds and pcg-validation-optimization for acceptance. Keep greybox separate from final art.
 Evidence: UE 5.9 editor benchmarks generated forests and settlements; these do not prove runtime streaming, appearance or playability.
 
-## Biome Core on non-Landscape surfaces (UE 5.9)
-
-For biome work read the installed Biome Core/refinement skills and [tested non-Landscape recipes and limitations](references/biome-core-on-non-landscape-surfaces-ue-5-9.md) before editing. Prefer owned graph instances for overrides. Verify scaled bounds, nonblocking input volumes, sampling, cache refresh, exclusion data and local-before-core execution. Keep the existing working decoration until the replacement passes.
-
 ## PCG-first world authoring (required)
 
 PCG is the primary procedural world-building engine, not merely a vegetation scatterer. For every procedural world addition or modification, first inspect the owning graph and edit it or its parameters. If a layer has no graph, seek a native graph-owned solution before creating final geometry. Do not silently substitute Python-built meshes, manually placed actors or baked outputs to reduce calls.
@@ -27,11 +23,16 @@ PCG is the primary procedural world-building engine, not merely a vegetation sca
 - Authored control inputs (splines, landmarks, volumes) are allowed; distinguish them from final generated output. If native support is missing or unsuitable, document what was investigated and the concrete limitation. Isolate fallback assets, label non-PCG prototypes and obtain user agreement before accepting them as final deliverables.
 - Acceptance requires cleanup and regeneration from saved graphs and declared inputs, no stale/duplicate outputs, verified geometry, spatial constraints and gameplay collision/traversal. Check visuals and target-platform performance separately. Report ownership, inputs, exceptions, measured evidence and unvalidated properties for each layer.
 
-Read [PCG-first contract and T8 evidence](references/pcg-first-world-authoring-required.md) before accepting or migrating a direct-construction prototype.
-
-- Expand by extending the domain, not scaling the existing playable core. Read [tiled extension and seam checks](references/tiled-extension.md) for the observed fallback prototype and graph-based peripheral sampling.
-
 For significant reusable lessons, follow skill-maintenance.
 
 
-For World Partition, Data Layers, Level Instances, HLOD and PCG streaming integration, load [large-world architecture](references/native-world-partition.md) only when necessary. Do not assume packaged WASM support.
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before editing Biome Core on non-Landscape geometry, MUST read | [`references/biome-core-on-non-landscape-surfaces-ue-5-9.md`](references/biome-core-on-non-landscape-surfaces-ue-5-9.md) |
+| Before configuring World Partition, Data Layers, HLOD or PCG streaming, MUST read | [`references/native-world-partition.md`](references/native-world-partition.md) |
+| Before accepting or migrating a direct-construction world prototype, MUST read | [`references/pcg-first-world-authoring-required.md`](references/pcg-first-world-authoring-required.md) |
+| Before extending a world in tiles or validating peripheral seams, MUST read | [`references/tiled-extension.md`](references/tiled-extension.md) |

@@ -24,3 +24,12 @@ For significant reusable lessons, follow skill-maintenance.
 For reusable Blueprint components, interfaces, dispatchers and graph reconciliation; StateTree/Behavior Tree/EQS; GAS/tags; Enhanced Input; data assets, persistence and networking, load [native gameplay recipes](references/native-gameplay-systems.md) selectively. Keep shared discovery, safety, batching and readback policies in unreal-mcp-workflow.
 
 For data-oriented crowds requiring Mass Entity, load [Mass composition](references/native-mass-entity.md) on demand; ordinary gameplay does not require Mass.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before editing reusable Blueprint graphs, AI, GAS, tags, input, data assets, persistence or networking, MUST read | [`references/native-gameplay-systems.md`](references/native-gameplay-systems.md) |
+| Before authoring Mass entities, fragments, traits, processors or crowds, MUST read | [`references/native-mass-entity.md`](references/native-mass-entity.md) |

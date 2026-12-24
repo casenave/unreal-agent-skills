@@ -11,9 +11,19 @@ Inspect worlds and existing PIE state. Never stop or interfere with a user's ses
 - Do not treat editor state as PIE state; consult the applicable procedure for input, runtime probing or recording and version-specific constraints.
 - Authorized test instrumentation must be narrowly scoped and inaccessible in Shipping. Record PASS/FAIL/BLOCKED/NOT TESTED with evidence; use repository evals for repeatable scenarios.
 
-## On-demand references
-Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
-
-- For repeated behavior-only movement checks, use the validation-toolkit reference in pcg-validation-optimization: exact owned PIE world, real per-tick movement, grounded samples, timeout/stall checks and return crossing. Test actual input mappings separately.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before selecting a specialized PIE test procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before testing geometry/collision after a substantial scene change, MUST read | [`references/geometry-regression.md`](references/geometry-regression.md) |
+| Before building reproducible instrumented gameplay regression, MUST read | [`references/instrumented-regression.md`](references/instrumented-regression.md) |
+| Before testing multi-storey interior movement or stairs, MUST read | [`references/interior-traversal.md`](references/interior-traversal.md) |
+| Before probing live PIE state or runtime discrepancies, MUST read | [`references/runtime-probing.md`](references/runtime-probing.md) |
+| Before initializing PIE sessions or testing keyboard/controller input, MUST read | [`references/session-and-input.md`](references/session-and-input.md) |
+| Before running VFX isolation/playback tests, MUST read | [`references/vfx-testing.md`](references/vfx-testing.md) |
