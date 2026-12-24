@@ -5,7 +5,7 @@
 
 **Model- and agent-agnostic skills for autonomous Unreal Engine development via MCP.**
 
-A shared library of **20 skills** for building playable games, sourcing and importing assets, authoring environments, testing gameplay and iterating on real visual evidence. Designed to complement Unreal Engine 5.9's native MCP capabilities, not replace them.
+A shared library of **25 skills** for building playable games, sourcing and importing assets, authoring environments, testing gameplay and iterating on real visual evidence. Designed to complement Unreal Engine 5.9's native MCP capabilities, not replace them.
 
 Use the same skills with local or cloud models and any agent that can load skill instructions and access the required tools. No specific model provider or agent framework is required. See [compatibility](docs/compatibility.md) for tested configurations and limitations.
 
@@ -76,6 +76,7 @@ These illustrate intended workflows, not completed demonstrations. See the [eval
 | Agent workflow | [unreal-mcp-workflow](skills/unreal-mcp-workflow/SKILL.md), [skill-maintenance](skills/skill-maintenance/SKILL.md) |
 | Game production | [game-production](skills/game-production/SKILL.md), [gameplay-authoring](skills/gameplay-authoring/SKILL.md), [gameplay-testing](skills/gameplay-testing/SKILL.md) |
 | World and art | [procedural-layout](skills/procedural-layout/SKILL.md), [art-iteration](skills/art-iteration/SKILL.md), [visual-review](skills/visual-review/SKILL.md) |
+| PCG production | [pcg-world-generation](skills/pcg-world-generation/SKILL.md), [pcg-graph-composition](skills/pcg-graph-composition/SKILL.md), [pcg-playability](skills/pcg-playability/SKILL.md), [pcg-art-direction](skills/pcg-art-direction/SKILL.md), [pcg-validation-optimization](skills/pcg-validation-optimization/SKILL.md) |
 | Asset pipeline | [asset-discovery](skills/asset-discovery/SKILL.md), [asset-licensing](skills/asset-licensing/SKILL.md), [asset-import](skills/asset-import/SKILL.md), [pbr-material-import](skills/pbr-material-import/SKILL.md), [animation-retargeting](skills/animation-retargeting/SKILL.md) |
 | Presentation | [niagara-authoring](skills/niagara-authoring/SKILL.md), [effekseer-import](skills/effekseer-import/SKILL.md), [audio-authoring](skills/audio-authoring/SKILL.md), [ui-authoring](skills/ui-authoring/SKILL.md), [cinematic-authoring](skills/cinematic-authoring/SKILL.md) |
 | Delivery | [performance-profiling](skills/performance-profiling/SKILL.md), [packaging-deployment](skills/packaging-deployment/SKILL.md) |
