@@ -20,10 +20,21 @@ foreach($t in $Targets){
    if($Apply){ & hermes config set skills.external_dirs $json; if($LASTEXITCODE -ne 0){throw 'Hermes configuration failed'} }
    continue
  }
+ # Preserve a direct OpenCode skills-root junction; never create a nested link inside it.
+ if ($t -eq 'OpenCode') {
+   $direct=Get-Item -LiteralPath (Split-Path $paths[$t] -Parent) -Force -ErrorAction SilentlyContinue
+   if ($direct -and ($direct.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+     $physical=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills'
+     if ($direct.LinkType -ne 'Junction' -or @($direct.Target) -notcontains $physical) {throw "Unexpected OpenCode skills root link: $($direct.FullName)"}
+     & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -CheckOnly
+     Write-Host "OK OpenCode: direct skills root junction"
+     continue
+   }
+ }
  $p=$paths[$t]
  $old=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
  if($old -and ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)){
-   if($old.LinkType -eq 'Junction' -and @($old.Target) -contains $source){Write-Host "Already linked: $p";continue}
+   if($old.LinkType -eq 'Junction' -and (@($old.Target) -contains $source -or @($old.Target) -contains (Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills'))){Write-Host "Already linked: $p";continue}
    throw "Existing link requires manual review: $p"
  }
  $backup="$p.backup-$(Get-Date -Format yyyyMMdd-HHmmssfff)"
