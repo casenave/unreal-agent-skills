@@ -63,3 +63,7 @@ The installer preserves existing external directories and does not change the de
 
 ## Production library expansion
 The shared catalog now proposes 20 skills (11 retained and enriched, 9 new). No new connector, plugin installation or separate upstream checkout is required. Existing sync publishes all ordinary files under skills, including references. Native engine skills remain installed in Unreal and are discovered separately. See [migration plan](docs/migration-plan.md), [compatibility](docs/compatibility.md), [upstream sources](docs/upstream-sources.md) and [behavioral evaluations](evals/README.md). After an authorized merge confirm PC1/PC2 fingerprints and fresh-client discovery before assuming rollout. No behavioral test is implied by successful publication.
+
+## OpenCode direct skills-root junction
+
+Both the legacy `.config/opencode/skills/unreal` junction and a direct `.config/opencode/skills` junction to `%LOCALAPPDATA%/UnrealAssetLibrary/skills` are supported. Install and Test preserve the direct junction and verify the physical deployment; they never create a nested junction inside it. Unexpected root links are rejected. After synchronization restart OpenCode and verify actual skill discovery.
