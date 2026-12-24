@@ -34,3 +34,18 @@ No outside source code or assets were copied; the following are references for i
 | [Epic ISM documentation](https://dev.epicgames.com/documentation/unreal-engine/instanced-static-mesh-component-in-unreal-engine) | Group genuinely repeated static meshes where shared component properties/selection behavior are acceptable; actual performance must be measured. |
 
 The frame-time summarizer is new independent standard-library code. It processes an exported CSV with explicit column and units, not an Unreal API, and does not change editor state. Runtime compatibility of new skill procedures remains unverified; preserve existing permission, asset-first, batching and actual-pixel safeguards.
+
+## Focused follow-up audit — 2026-12-24
+
+All four upstream repositories' `LICENSE` files were retrieved via the connected GitHub API and declare MIT; where material is copied, retain copyright and license notices. **No upstream code or prose was copied** in this PR; local playbooks are newly authored and linked. Earlier pinned revisions in this register remain historical snapshots; this pass inspected current default-branch content and does not claim matching the old pinned SHAs.
+
+| Source | Inspected material | Adopted selectively | Not imported |
+| --- | --- | --- | --- |
+| [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) | README, published skill topology and LICENSE (MIT, Epic Games 2026) | Engine-provided skills/toolset discovery, official ownership and scope | Claude plugin hooks/config; another MCP |
+| [quodsoler/unreal-engine-skills](https://github.com/quodsoler/unreal-engine-skills) | skill index, Blueprint interop / StateTree domain skills, LICENSE (MIT, quodsoler 2025) | Domain-level reusable architecture and decision points | UE 5.8 C++ snippets treated as UE 5.9 MCP calls |
+| [Tractatuz/ue-agent-toolkit](https://github.com/Tractatuz/ue-agent-toolkit) | ue-implement skill and toolkit tree, LICENSE (MIT, Kyungnam Kim 2026) | Scoped asset-edit sequence, correct authoring surface, readback | Embedded UnrealMCPToolsets plugin/server and parallel editor writers |
+| [CarlxsMG/UEAgent](https://github.com/CarlxsMG/UEAgent) | ueagent-blueprint-actor skill, test/registry tree, LICENSE (MIT, CarlxsMG 2026) | Whole-Blueprint creation, graph composition and compile/readback pattern | UEAgent-specific tools, toolsets or saved asset semantics |
+
+Epic technical references: [sample and tutorial index](https://dev.epicgames.com/documentation/en-us/unreal-engine/samples-and-tutorials-for-unreal-engine), [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor), and [using Python with AI agents](https://dev.epicgames.com/documentation/unreal-engine/using-python-with-ai-agents-in-unreal-engine?application_version=5.9). Refer to official engine templates when available, rather than copying third-party assets. Template suitability and individual asset licensing require project-level checks.
+
+The connected UE 5.9 MCP `list_toolsets` and focused `describe_toolsets` inspection independently confirmed presence of Blueprint graph/DSL, AnimBlueprint DSL, StateTree, BehaviorTree/EQS, Material/MaterialInstance, Niagara System, GameplayAbility/Tags, MVVM and UMG toolsets. This is **catalog evidence only**, not successful runtime authoring or API compatibility for every operation. Domain-specific readbacks, compilation and runtime behavior are explicitly deferred to actual asset work.

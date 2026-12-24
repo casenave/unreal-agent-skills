@@ -34,3 +34,7 @@ Use [efficient MCP execution](references/efficient-mcp-execution.md): cache veri
 Consult known issues before retries; distinguish schema, transport, execution, compilation and ambiguous output. Retry independent reads at most twice with changed diagnostics. After reconnect check world, logs and registry. Confirm editor PID/responsiveness before treating slow-task errors as crashes. Normalize paths before prefixing roots (doubled slashes can crash UE 5.9). Never restart, stop PIE, switch projects or change configuration without authorization. Verify native alternatives first. Checkpoint objective, world/version, attempted/completed operations, saves, evidence, acceptance status and next step. Rebaseline after concurrent changes.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Native-system authoring route
+
+Before implementing new high-level systems, consult [native-system authoring](references/native-authoring-playbook.md). Choose an existing canonical skill, then prefer a compatible native UE 5.9 toolset, built-in engine skill or template over handcrafted actor placement and generic Python. Use explicit, reversible graph edits, narrow readbacks and batch independent operations; never interpret an upstream C++ recipe as a verified MCP schema.

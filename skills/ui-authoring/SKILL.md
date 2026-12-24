@@ -17,3 +17,5 @@ Read unreal-mcp-workflow, gameplay-authoring and gameplay-testing. Discover nati
 - Capture actual runtime HUD and menus at representative aspect ratios; confirm focus, legibility, no clipping/overlap, correct live values and transitions. Verify packaged behavior if needed. No new UI procedure in this skill is yet target-validated.
 
 For significant reusable lessons, follow skill-maintenance.
+
+For Common UI routing and MVVM ViewModels and bindings, load [Common UI and MVVM](references/native-ui-systems.md). Prefer an event-driven view model to per-tick widget polling; test focus/input transitions on the target device.

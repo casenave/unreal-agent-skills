@@ -64,3 +64,28 @@ Scope: all 25 SKILL.md files and the reference filename index at commit `0e1ffc9
 - Keep generation logic in PCG, gameplay logic in native gameplay systems, and cross-domain verification in the existing testing/visual/performance owners. Preserve all PCG recipes and coordinate with PR 35 rather than duplicating them here.
 
 No external content was copied or live benchmark run during this inventory. The comparative upstream matrix, license review and target verification remain separate tasks.
+
+## Reviewed upstream ↔ canonical owner matrix (2026-12-24)
+
+These are *selective, independently written adaptations*, not copied skill text or imported MCP servers. Full source and license register: [upstream sources](../../../docs/upstream-sources.md).
+
+| External input | Useful principle | Local integration | Explicitly excluded |
+| --- | --- | --- | --- |
+| EpicGames official three skills | Native registry/skill discovery; scoped toolset workflows | common authoring playbook, asset-first routing | Claude-specific hooks, competing installation |
+| Quod Soler UE 5.8 C++ skills | Blueprint interface/delegate architecture, StateTree, movement, animation, GAS, rendering and Mass domain distinctions | gameplay, animation, material, FX and UI references | 5.8 source signatures used as MCP contracts |
+| Tractatuz toolkit | separate analysis vs implementation; scoped asset readback/compile/commit | common execution/readback recipe | its MCP server, agents and plugin payload |
+| UEAgent | compose a complete Blueprint from components + graph then lint/readback | Blueprint composition and compile/readback recipe | UEAgent-specific command names, server or automatic spawn |
+
+| System | Canonical owner | Reference | Native UE 5.9 catalog evidence |
+| --- | --- | --- | --- |
+| Blueprint reuse, graph composition | gameplay-authoring | native-gameplay-systems | BlueprintToolset + BlueprintDslToolset |
+| StateTree, BT, EQS, Nav, Smart Objects | gameplay-authoring | native-gameplay-systems | StateTree, BehaviorTree, EnvironmentQuery (not all nav/Smart Objects) |
+| AnimBlueprint, locomotion, Control Rig | animation-retargeting / cinematic-authoring | native-animation-graphs | AnimBlueprintDslToolset, ControlRigSequencer |
+| Materials, instances, Substrate | pbr-material-import | native-material-graphs | MaterialToolset + MaterialInstanceToolset; Substrate unconfirmed |
+| Niagara | niagara-authoring | native-niagara-systems | NiagaraToolset_System |
+| GAS/tags, input, data, persistence, network, physics | gameplay-authoring | native-gameplay-systems | GameplayAbility, GameplayTags, DataTable; remainder contextual |
+| UMG, Common UI, MVVM | ui-authoring | native-ui-systems | WidgetBlueprintEditorSubsystem + MVVM; Common UI unconfirmed |
+| Sequencer, MetaSounds | cinematic-authoring / audio-authoring | existing domain skill | Sequencer catalog; MetaSounds unverified in this pass |
+| Mass, World Partition, Data Layers, HLOD | gameplay-authoring / pcg-world-generation | only if production needs it | WorldPartitionBlueprintLibrary; other APIs unconfirmed |
+
+**Status:** source/license and live *catalog* inspected; no new live asset mutation or benchmark was run. Blueprints/AI/animation/material/FX/UI receive actionable routing now. Actual system support must be confirmed from per-tool schemas, then production validation. Underlying source register is the sole attribution authority.

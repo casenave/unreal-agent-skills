@@ -18,3 +18,7 @@ Read unreal-mcp-workflow and gameplay-testing. Inspect existing gameplay framewo
 - For a mechanic test success, denial, repeat, restart and (if relevant) save/reload; confirm changed state not just log/visual effect. Add test-only probes only if authorized; guard them from Shipping and preserve ordinary player behavior. Use gameplay-testing for PIE ownership and reproducibility. No new procedure in this skill is certified on the target until tested.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## High-level native mechanics
+
+For reusable Blueprint components, interfaces, dispatchers and graph reconciliation; StateTree/Behavior Tree/EQS; GAS/tags; Enhanced Input; data assets, persistence and networking, load [native gameplay recipes](references/native-gameplay-systems.md) selectively. Keep shared discovery, safety, batching and readback policies in unreal-mcp-workflow.

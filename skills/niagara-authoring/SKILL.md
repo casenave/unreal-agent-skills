@@ -18,3 +18,5 @@ Prefer native Niagara for new effects; use effekseer-import for the existing ver
 5. Profile representative bursts and sustained loads with performance-profiling; check spawn count, renderer cost, bounds, pooling and scalability with actual measurements. Verify packaged parity if requested. No new authoring recipe is marked engine-tested by this migration.
 
 For significant reusable lessons, follow skill-maintenance.
+
+For reusable Niagara system/emitter/module architecture, load [reusable Niagara workflow](references/native-niagara-systems.md). Prefer system-level edits and typed stack-input schema readbacks to hand-authored particle logic.

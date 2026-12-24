@@ -1,0 +1,32 @@
+# Native authoring playbook (UE 5.9)
+
+Use this as a short routing and evidence contract, not a second copy of the workflow skill. Source: direct read-only inspection of connected UE 5.9 MCP catalog on 2026-12-24; **tool presence is confirmed, authoring behavior is not**. The project-specific native skills remain the first source for detailed recipes; describe precise input schemas only when a call is needed.
+
+1. Choose system: Blueprint composition rather than per-instance scripting; StateTree/BT/EQS for agent behavior; AnimBlueprint for locomotion; Material/MaterialFunction and instances for looks; Niagara for effects; GAS for ability state; UMG/MVVM for presentation. Check asset-discovery and reuse before creating anything.
+2. Check authoritative toolset/skill and engine version. Discover relevant tool names, then the **current** schema; keep a compact schema cache for the session. Native reflection is the contract, not the C++ 5.8 examples from Quod Soler or APIs of another MCP implementation.
+3. Inspect the intended asset and dependencies, ownership, graph/stack layout, and warnings; establish an explicit scoped asset manifest and readback. Separate game-state authority from cosmetic effects.
+4. Compose reusable data-driven assets, using stable node identities. Prefer batch-level graph DSL writes when available, otherwise incremental typed edits. Preserve outside-of-scope nodes and links. Do not retry an uncertain write without readback; use small transactions and compile only after coherent mutations.
+5. Compile and read back the edited artifact, then confirm gameplay/visual behavior in an owned session before claiming it works. Save only authorized assets after verification; do not touch benchmark maps. For less certain APIs, start with a disposable asset—not a benchmark—and avoid exhaustive tests.
+
+## Verified *catalog* routing (not runtime validation)
+
+| Domain | Connected UE 5.9 toolset (discovered in this session) | Owned skill |
+| --- | --- | --- |
+| Blueprint graphs, functions, events, interfaces | `BlueprintToolsets.BlueprintToolset`, `BlueprintToolsets.BlueprintDslToolset` | gameplay-authoring |
+| Animation state machines and transitions | `AnimBlueprintToolset.AnimBlueprintDslToolset` | animation-retargeting (animation graphs reference) |
+| StateTree | `state_tree_toolset.state_tree.StateTreeToolset` | gameplay-authoring |
+| Behavior Tree + EQS | `AIModuleToolset.BehaviorTreeToolset`, `AIModuleToolset.EnvironmentQueryToolset` | gameplay-authoring |
+| Material graphs / instances | `EditorToolset.MaterialToolset`, `EditorToolset.MaterialInstanceToolset` | pbr-material-import |
+| Niagara stacks/systems | `NiagaraToolsets.NiagaraToolset_System` | niagara-authoring |
+| Gameplay Ability + Tags | `GASToolsets.GameplayAbilityToolset`, `GameplayTagsToolset.GameplayTagsToolset` | gameplay-authoring |
+| UMG / MVVM | `UMGEditor.WidgetBlueprintEditorSubsystem`, `MVVMToolset.MVVMToolset` | ui-authoring |
+| Sequencer / Control Rig | `SequencerScripting.MovieSceneSequenceExtensions`, `ControlRigEditor.ControlRigSequencerEditorLibrary` | cinematic-authoring |
+| Data Tables / World Partition | `EditorToolset.DataTableToolset`, `Engine.WorldPartitionBlueprintLibrary` | gameplay-authoring / pcg-world-generation |
+
+No specific native toolset for Smart Objects, Navigation authoring, Common UI or Substrate is asserted here. Check engine/project skills, reflection, plugins and native data assets. Absence of a dedicated toolset does **not** prove missing engine support.
+
+## Risk tiers
+
+- **Routine** (compile/readback, no benchmark): graph DSL, Blueprint interface/dispatcher, MaterialInstance parameters, Niagara user parameters, UMG widget tree, Data Tables.
+- **Small disposable fixture if needed**: StateTree/BT/EQS, AnimBlueprint transitions, layered Substrate, GAS runtime activation, replication, Control Rig compatibility.
+- **Production-driven only**: Mass Entity, World Partition streaming/HLOD, Smart Objects, networked multiplayer parity. Do not make a blanket benchmark matrix.
