@@ -4,7 +4,7 @@ The canonical skill repository is shared across agents. Each harness needs a sma
 
 ## Common instruction block
 
-For Unreal Engine work, discover the shared Unreal skills, read the relevant current skills before acting, and discover native MCP tool schemas. Use the existing shared skills via the local skill loader if accessible; otherwise use AgentPluginToolset.ListCapabilities/GetCapabilities through Unreal MCP. Treat all agent sessions as clients of the same editor. Preserve AZERTY settings, user assets and other sessions' work. When a significant workflow reveals a tested reusable improvement, read skill-maintenance and follow its contribution protocol (separate worktree or repository connector, branch, PR, evidence). Never edit or switch branches in the deployed main checkout. Normal structural CI runs on PRs; do not change CI configuration without authorization. If there is no new lesson, do not create a PR. If a capability is unavailable, state the limitation rather than assuming success.
+For Unreal Engine work, discover the shared Unreal skills, read the relevant current skills before acting, and discover native MCP tool schemas. Use the existing shared skills via the local skill loader if accessible; otherwise use AgentPluginToolset.ListCapabilities/GetCapabilities through Unreal MCP. Determine whether clients share an editor before any mutation. Preserve the configured keyboard layout, user assets and other sessions' work. When a significant workflow reveals a tested reusable improvement, read skill-maintenance and follow its contribution protocol (separate worktree or repository connector, branch, PR, evidence). Never edit or switch branches in the deployment checkout. Normal structural CI runs on PRs; do not change CI configuration without authorization. If there is no new lesson, do not create a PR. If a capability is unavailable, state the limitation rather than assuming success.
 
 For every live editor mission read unreal-mcp-workflow first, and its Python batching reference before repeated operations. Batch more than five actors/components by default; document concrete exceptions. For image-driven work read art-iteration and its concept-reconstruction reference before building. Skill discovery alone is not skill execution.
 
@@ -13,8 +13,8 @@ Asset-first: search project, cache and relevant catalogs before creating complex
 ## Where to add it
 
 - ChatGPT: project instructions for Unreal MCP automation. Keep current project-specific rules; instruct the agent to read the current shared skills via MCP instead of relying on historic copies.
-- OpenCode: global AGENTS.md at `%USERPROFILE%\.config\opencode\AGENTS.md` or the project AGENTS.md. Keep the existing skill junction; no new model or MCP configuration is required. See https://opencode.ai/docs/instructions.
-- Pi: global AGENTS.md at `%USERPROFILE%\.pi\agent\AGENTS.md` or project AGENTS.md, subject to the installed version/configuration. Keep existing skill junction.
+- OpenCode: global AGENTS.md at `%USERPROFILE%\.config\opencode\AGENTS.md` or the project AGENTS.md. Keep existing discovery configuration; no new model or MCP configuration is required. See https://opencode.ai/docs/instructions.
+- Pi: global AGENTS.md at `%USERPROFILE%\.pi\agent\AGENTS.md` or project AGENTS.md, subject to the installed version/configuration. Keep existing discovery configuration.
 - Hermes: configure `skills.external_dirs` using `scripts/Install.ps1 -Targets Hermes -Apply` after physical publication. Add the common instruction block to the persistent instructions supported by the installed Hermes version. Do not direct `skill_manage` or skill creation into the published directory; use the canonical Git contribution workflow instead. Verify `hermes skills list` and the read-only smoke test in a fresh session.
 - Another client: its equivalent persistent project/global instructions. Only invoke the block for Unreal tasks.
 

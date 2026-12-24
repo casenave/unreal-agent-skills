@@ -20,21 +20,11 @@ foreach($t in $Targets){
    Write-Host "OK Hermes : $($skills.Count) skills listed; verify enabled status and runtime reads separately"
    continue
  }
- $p=$paths[$t]
- if ($t -eq 'OpenCode') {
-   $parent=Get-Item -LiteralPath (Split-Path $p -Parent) -Force -ErrorAction SilentlyContinue
-   if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-     if (@($parent.Target) -notcontains $deployment.Unreal -and @($parent.Target) -notcontains $source) {throw 'Unexpected skills root link; configure OpenCode explicitly.'}
-     $p=$parent.FullName
-   }
- }
+ $p=Resolve-ClientSkillPath $paths[$t] $source
  $link=Get-Item -LiteralPath $p -Force
  $librarySkills=$deployment.Unreal
  if($link.LinkType -ne 'Junction' -or (@($link.Target) -notcontains $source -and @($link.Target) -notcontains $librarySkills)){throw "Wrong junction: $p"}
- foreach($s in $skills){
- $a=Join-Path $s.FullName 'SKILL.md'
- $b=Join-Path (Join-Path $p $s.Name) 'SKILL.md'
- if((Get-FileHash $a).Hash -ne (Get-FileHash $b).Hash){throw "Mismatch: $b"}
- }
+ $target=@($link.Target)[0]
+ if((Get-TreeFingerprint $source) -ne (Get-TreeFingerprint $target)){throw "Skill tree mismatch: $p"}
  Write-Host "OK $t : $($skills.Count) skills"
 }

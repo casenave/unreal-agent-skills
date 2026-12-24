@@ -9,6 +9,7 @@ $end='<!-- unreal-agent-skills:end -->'
 $paths=@{OpenCode=$deployment.OpenCodeInstructions;Pi=$deployment.PiInstructions}
 foreach($t in $Targets){
     $p=$paths[$t]
+    Assert-RealAncestors (Split-Path $p -Parent)
     $adapter=Get-Content -LiteralPath (Join-Path $root ('instructions/'+$t.ToLowerInvariant()+'.md')) -Raw
     $block="$begin`r`n$($common.Trim())`r`n`r`n$($adapter.Trim())`r`n$end"
     $old=''

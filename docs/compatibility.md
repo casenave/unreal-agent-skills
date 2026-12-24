@@ -1,6 +1,6 @@
 # Compatibility and evidence
 
-Target: currently installed UE 5.9 native MCP. PC1 local harnesses read the physically published shared library via their configured discovery paths; PC2 exposes shared capabilities to remote clients through AgentPluginToolset. Both deployments derive from main. Do not copy upstream plugins, add MCP servers, or expose ports. Native skills are separate from our repository and may differ by project/plugin/engine version.
+Historical target: UE 5.9 native MCP. Local clients can read the library through configured discovery paths; remote clients can discover shared capabilities through AgentPluginToolset when available. Host topology and deployment branch are configurable. Do not copy upstream plugins, add MCP servers, or expose ports. Native skills are separate from our repository and may differ by project/plugin/engine version.
 
 On 2026-12-20 a read-only MCP survey returned 85 native skill entries (including overlapping PCG registrations) and 11 shared skills, no discovery warnings, and Editor plus existing PIE worlds. No edits or gameplay test were performed. Available toolsets included Python, Blueprint DSL, UI, MetaSound, Niagara, navmesh, capture, automation and performance. A listed toolset is not proof every tool can run. Re-discover live schema and matching skill at use time. Never use historical project names or paths as defaults.
 

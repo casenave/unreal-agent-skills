@@ -21,14 +21,7 @@ foreach($t in $Targets){
    if($Apply){ & hermes config set skills.external_dirs $json; if($LASTEXITCODE -ne 0){throw 'Hermes configuration failed'} }
    continue
  }
- $p=$paths[$t]
- if ($t -eq 'OpenCode') {
-   $parent=Get-Item -LiteralPath (Split-Path $p -Parent) -Force -ErrorAction SilentlyContinue
-   if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-     if (@($parent.Target) -notcontains $deployment.Unreal -and @($parent.Target) -notcontains $source) {throw 'Unexpected skills root link; configure OpenCode explicitly.'}
-     $p=$parent.FullName
-   }
- }
+ $p=Resolve-ClientSkillPath $paths[$t] $source
  $old=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
  if($old -and ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)){
    if($old.LinkType -eq 'Junction' -and (@($old.Target) -contains $source -or @($old.Target) -contains $deployment.Unreal)){Write-Host "Already linked: $p";continue}

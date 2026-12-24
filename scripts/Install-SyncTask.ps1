@@ -29,18 +29,18 @@ $wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
 $launcher = Join-Path $PSScriptRoot 'Sync-Hidden.vbs'
 if (!(Test-Path -LiteralPath $wscript) -or !(Test-Path -LiteralPath $launcher)) { throw 'Hidden sync launcher unavailable; existing task not changed.' }
 $branch = & $git -C $root rev-parse --abbrev-ref HEAD
-if ($LASTEXITCODE -ne 0 -or $branch -ne $deployment.Branch) { throw 'Install from the deployment checkout on main.' }
+if ($LASTEXITCODE -ne 0 -or $branch -ne $deployment.Branch) { throw 'Install from the deployment checkout on the configured branch.' }
 # The trigger uses a persistent repetition interval (no end duration).
 $arguments = '//B //NoLogo "' + $launcher + '" "' + $ps + '" "' + $sync + '" "' + $git + '"'
 Write-Host "Task: $name | User: $user | Interval: $IntervalMinutes minutes, plus logon"
 Write-Host "Checkout: $root"
-Write-Host "Log: $env:LOCALAPPDATA\UnrealAgentSkills\sync.log"
+Write-Host "Log: $($deployment.State)\sync.log"
 if (!$Apply) { Write-Host 'Preview only. Add -Apply to register.'; return }
 $action = New-ScheduledTaskAction -Execute $wscript -Argument $arguments -WorkingDirectory $root
 $logon = New-ScheduledTaskTrigger -AtLogOn -User $user
 $repeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 4)
-Register-ScheduledTask -TaskName $name -TaskPath '\' -Action $action -Trigger @($logon,$repeat) -Principal $principal -Settings $settings -Description 'Fast-forward clean Unreal shared skills from canonical main' -Force | Out-Null
+Register-ScheduledTask -TaskName $name -TaskPath '\' -Action $action -Trigger @($logon,$repeat) -Principal $principal -Settings $settings -Description 'Fast-forward clean Unreal shared skills from the configured deployment branch' -Force | Out-Null
 Start-ScheduledTask -TaskName $name -TaskPath '\'
 Write-Host 'Registered and requested initial run. Inspect task status and sync.log.'

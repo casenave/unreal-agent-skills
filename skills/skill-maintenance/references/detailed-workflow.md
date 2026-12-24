@@ -1,7 +1,7 @@
 
 # Maintain shared skills
 
-Canonical repository: `casenave/unreal-agent-skills` (public), default deployment branch `main`.
+Resolve the authorized source repository and deployment branch; forks and other distribution methods are supported.
 
 ## When to use
 
@@ -21,7 +21,7 @@ When a task spans many phases or risks tool-iteration caps, follow [bounded long
 
 ## Publish without disrupting deployment
 
-The synced main checkout is the canonical local source for physical Unreal skill deployments and any local harness links. Never switch branches there, edit it or the deployed skill copy directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills. Native skill-management tools (including Hermes skill_manage) must not write to the published external skill directory; use the same separate worktree or repository connector workflow.
+The configured deployment checkout is the canonical local source for physical Unreal skill deployments and any local harness links. Never switch branches there, edit it or the deployed skill copy directly, overwrite local changes, force push, or resolve conflicts blindly. Do not change the live Unreal project just to update skills. Native skill-management tools (including Hermes skill_manage) must not write to the published external skill directory; use the same separate worktree or repository connector workflow.
 
 - With a repository connector: fetch main, create a unique topic branch, apply changes against current file versions, commit, and open a PR.
 - With local Git: create a separate worktree from a freshly fetched origin/main (outside the deployed checkout), or use a separate clone. Create a unique branch, edit, review git diff, commit, push that branch and open a PR through the available GitHub interface. Never assume a CLI or credentials are installed.
@@ -35,7 +35,7 @@ Background skill reviewers may edit externally loaded skills without an interact
 
 ## After merge
 
-The deployment checkout on each Windows machine receives the merged main through the existing fast-forward-only sync, which also publishes verified ordinary skill files into the Unreal library when configured. Confirm revision and reload skills if the harness caches them. Do not assume a merge is already deployed or an existing session has re-read the instructions. Report the PR or commit, changes, evidence and any outstanding validation. If no reusable improvement was found, simply continue/end the user workflow.
+Verify the configured distribution mechanism. If using the optional Windows adapter, its fast-forward-only sync updates the configured branch and publishes verified ordinary files to the configured library. Confirm revision and reload skills if the harness caches them. Do not assume a merge is already deployed or an existing session has re-read the instructions. Report the PR or commit, changes, evidence and any outstanding validation. If no reusable improvement was found, simply continue/end the user workflow.
 
 ## Upstream references, evaluation and distribution
 Read docs/upstream-sources.md and docs/compatibility.md in the canonical repository when adapting community methods. Engine/project skills and live schemas establish native API availability; common skills establish the local workflow and guardrails. Do not copy unlicensed material; distinguish a source's own reported test from our engine test. Keep actual source revisions, independently written guidance and clear evidence status. For a meaningful change add or update an acceptance task in evals/tasks; use evals/README.md for controlled comparisons. Do not run mutation evals on a live shared project without permission. The deployment scripts use the entire skills tree: keep top-level directories named as their SKILL.md, no symlinks or external dependencies, and place documentation/eval scaffolding outside skills. Never write directly to a deployed copy.

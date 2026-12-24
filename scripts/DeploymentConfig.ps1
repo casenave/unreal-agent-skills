@@ -17,6 +17,80 @@ if(Test-Path -LiteralPath $config){
  }
 }
 foreach($key in @('State','Unreal','OpenCode','Pi','OpenCodeInstructions','PiInstructions')){
- if(![IO.Path]::IsPathRooted($deployment[$key])){throw "Absolute path required: $key"}
- $deployment[$key]=[IO.Path]::GetFullPath($deployment[$key])
+ if($deployment[$key] -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+\\)'){throw "Absolute path required: $key"}
+ $deployment[$key]=[IO.Path]::GetFullPath($deployment[$key]).TrimEnd('\','/')
+}
+
+# Reject nested/overlapping writable trees and inherited junctions.
+function Test-Within([string]$Path,[string]$Parent) {
+    return ($Path -eq $Parent -or $Path.StartsWith($Parent + '\',[StringComparison]::OrdinalIgnoreCase))
+}
+function Assert-RealAncestors([string]$Path) {
+    $cursor=$Path
+    while($cursor) {
+        $item=Get-Item -LiteralPath $cursor -Force -ErrorAction SilentlyContinue
+        if($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+            throw "Unexpected ancestor link: $cursor"
+        }
+        $cursor=Split-Path $cursor -Parent
+    }
+}
+$repoRoot=Split-Path $PSScriptRoot -Parent
+foreach($key in @('State','Unreal','OpenCode','Pi','OpenCodeInstructions','PiInstructions')){
+    $path=$deployment[$key]
+    if(!$path -or $path -match '^[A-Za-z]:$|^\\\\[^\\]+\\[^\\]+$' -or
+       (Test-Within $path $repoRoot) -or (Test-Within $repoRoot $path)){
+        throw "Unsafe deployment path: $key"
+    }
+}
+$keys=@('State','Unreal','OpenCode','Pi','OpenCodeInstructions','PiInstructions')
+for($i=0;$i -lt $keys.Count;$i++){
+    for($j=$i+1;$j -lt $keys.Count;$j++){
+        $a=$deployment[$keys[$i]]; $b=$deployment[$keys[$j]]
+        if((Test-Within $a $b) -or (Test-Within $b $a)){throw 'Deployment paths must not overlap.'}
+    }
+}
+Assert-RealAncestors $deployment.State
+Assert-RealAncestors (Split-Path $deployment.Unreal -Parent)
+if($deployment.Remote -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
+   $deployment.Branch -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$' -or
+   $deployment.Branch -match '\.\.|//|/$|\.lock$' -or
+   $deployment.TaskName -match '[\\/*?]'){throw 'Invalid remote, branch or task name.'}
+
+function Resolve-ClientSkillPath([string]$Path,[string]$Source) {
+    $parent=Get-Item -LiteralPath (Split-Path $Path -Parent) -Force -ErrorAction SilentlyContinue
+    if($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+        if($parent.LinkType -ne 'Junction' -or
+           (@($parent.Target) -notcontains $deployment.Unreal -and @($parent.Target) -notcontains $Source)){
+            throw "Unexpected skills root link: $($parent.FullName)"
+        }
+        $Path=$parent.FullName
+    }
+    Assert-RealAncestors (Split-Path $Path -Parent)
+    return $Path
+}
+function Get-TreeFingerprint([string]$Path) {
+    $dir=Get-Item -LiteralPath $Path -Force
+    if (!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Expected real directory, not link: $Path"
+    }
+    $pending=New-Object 'System.Collections.Generic.Queue[string]'
+    $pending.Enqueue($dir.FullName)
+    $entries=New-Object 'System.Collections.Generic.List[string]'
+    while ($pending.Count -gt 0) {
+        foreach ($child in Get-ChildItem -LiteralPath ($pending.Dequeue()) -Force) {
+            if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected reparse point: $($child.FullName)" }
+            if ($child.PSIsContainer) { $pending.Enqueue($child.FullName) }
+            else {
+                $rel=$child.FullName.Substring($dir.FullName.Length+1).Replace('\','/')
+                $entries.Add("$rel|$((Get-FileHash -LiteralPath $child.FullName -Algorithm SHA256).Hash)")
+            }
+        }
+    }
+    if ($entries.Count -eq 0) { throw "Empty skill tree: $Path" }
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes=[Text.Encoding]::UTF8.GetBytes((($entries | Sort-Object) -join [Environment]::NewLine))
+        return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','')
+    } finally { $sha.Dispose() }
 }
