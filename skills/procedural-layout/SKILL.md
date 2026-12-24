@@ -1,6 +1,6 @@
 ---
 name: procedural-layout
-description: "Build and diagnose parameterized Unreal PCG layouts, polygon roads and deterministic parcel placement; validate real generated geometry and gameplay."
+description: "Build PCG layouts, Shape Grammar, procedural buildings and Geometry Script parametric meshes; validate roads, parcels and collision."
 ---
 
 # Procedural layouts with PCG
@@ -13,13 +13,24 @@ Discover native PCG schemas, pins and graph capabilities. Use an owned validatio
 - Check mesh pivots, bounds, scale, collision, openings, material slots and navigation. Validate modular kits at player scale, including multi-storey interiors, stairs and actual traversal in PIE. Do not equate navmesh existence with reachability.
 - Choose persistent editor generation versus runtime streaming deliberately; validate runtime activation/cleanup and cost separately.
 
-## On-demand references
-Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
-- [pcg-idempotence-checks.md](references/pcg-idempotence-checks.md)
-- [pcg-shape-grammar.md](references/pcg-shape-grammar.md)
-- [geometry-script-kit-authoring.md](references/geometry-script-kit-authoring.md)
-- [navmesh-verification.md](references/navmesh-verification.md)
-
-- For buildable parcels and downstream decoration, use pcg-graph-composition's parcel reference: native subdivision, safe inset sampling, actual footprint and entrance constraints, multi-seed audits.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger reads.
+
+| Task condition | Required reference |
+|---|---|
+| Before placing organic layouts with semantic relations or exclusions, MUST read | [`references/constraint-placement.md`](references/constraint-placement.md) |
+| Before selecting an indexed procedural-layout procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before diagnosing missing attributes or invalid generated geometry, MUST read | [`references/diagnostics.md`](references/diagnostics.md) |
+| Before inspecting or repairing PCG output provenance, MUST read | [`references/generated-provenance.md`](references/generated-provenance.md) |
+| Before authoring an in-engine modular kit via Geometry Script, MUST read | [`references/geometry-script-kit-authoring.md`](references/geometry-script-kit-authoring.md) |
+| Before generating modular buildings, ISM/HISM or multistorey structures, MUST read | [`references/modular-building-generators.md`](references/modular-building-generators.md) |
+| Before validating navigation coverage or connectivity, MUST read | [`references/navmesh-verification.md`](references/navmesh-verification.md) |
+| Before designing the initial PCG stages or attribute flow, MUST read | [`references/pcg-data-flow.md`](references/pcg-data-flow.md) |
+| Before checking deterministic regeneration or cleanup, MUST read | [`references/pcg-idempotence-checks.md`](references/pcg-idempotence-checks.md) |
+| Before creating/editing PCG Shape Grammar graphs, MUST read | [`references/pcg-shape-grammar.md`](references/pcg-shape-grammar.md) |
+| Before replacing assets or repairing graph generation output, MUST read | [`references/regeneration-and-repair.md`](references/regeneration-and-repair.md) |
+| Before selecting a native shape grammar or modular building workflow, MUST read | [`references/shape-grammar-overview.md`](references/shape-grammar-overview.md) |

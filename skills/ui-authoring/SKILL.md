@@ -1,6 +1,6 @@
 ---
 name: ui-authoring
-description: "Author and validate Unreal UMG HUD, menus and diegetic UI, input focus, widget bindings, animations and runtime layout."
+description: "Author Unreal UMG HUD, menus, Common UI, MVVM bindings, widget animations, navigation and input focus; validate runtime layouts."
 ---
 
 # UI authoring
@@ -17,3 +17,13 @@ Read unreal-mcp-workflow, gameplay-authoring and gameplay-testing. Discover nati
 - Capture actual runtime HUD and menus at representative aspect ratios; confirm focus, legibility, no clipping/overlap, correct live values and transitions. Verify packaged behavior if needed. No new UI procedure in this skill is yet target-validated.
 
 For significant reusable lessons, follow skill-maintenance.
+
+For Common UI routing and MVVM ViewModels and bindings, load [Common UI and MVVM](references/native-ui-systems.md). Prefer an event-driven view model to per-tick widget polling; test focus/input transitions on the target device.
+
+## Conditional mandatory references
+
+Only matching rows trigger reads.
+
+| Task condition | Required reference |
+|---|---|
+| Before creating or changing Common UI activation, MVVM ViewModels or bindings, MUST read | [`references/native-ui-systems.md`](references/native-ui-systems.md) |

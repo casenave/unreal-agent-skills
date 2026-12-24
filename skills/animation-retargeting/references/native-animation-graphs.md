@@ -1,0 +1,9 @@
+# Native animation graphs and locomotion
+
+Canonical owner: animation-retargeting for skeleton compatibility; gameplay-authoring for movement state; cinematic-authoring for Control Rig Sequencer tracks. This reference covers reusable **AnimBlueprint authoring**, not IK retargeting.
+
+- Reuse the project's skeleton, AnimBlueprint, blend spaces, montages, retargeter and locomotion template if compatible. Map velocity, movement mode, acceleration, direction, stance and action tags to explicit animation state; prefer event-driven state changes, avoid root motion/CharacterMovement conflicts.
+- Connected UE 5.9 catalog exposes `AnimBlueprintToolset.AnimBlueprintDslToolset` for AnimGraphs, state machines and transition rules (Read/Write). Inspect its current DSL, the target skeleton, state names and transition graph before edits; do not infer graph pins from the standard Blueprint DSL.
+- Compose a minimal state machine with idle/move and one transition, compile, inspect graph and check playback with a **fresh** pawn in PIE. Then add blend spaces, montages, notifies, additive layers or linked animation layers only where gameplay requires them. Check transition conditions, sync groups, montage slot priority, looping, root motion and foot sliding under real movement.
+- Control Rig for reusable procedural posing is distinct from Sequencer keyframe editing; inspect rig hierarchy/control limits before baking, keying or retargeting. The connected catalog contains `ControlRigEditor.ControlRigSequencerEditorLibrary` for Sequencer work; this alone does not establish a general Control Rig construction API.
+- Validate a short temporal sequence at representative motion speeds and gameplay camera, not a thumbnail or one pose. Only check performance/scalability if animation work materially impacts the frame budget.

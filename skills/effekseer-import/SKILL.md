@@ -9,8 +9,13 @@ Read asset-licensing; distinguish plugin code from effect content licenses. For 
 
 Discover compatible plugin build, converter, import tooling and actual host paths. Discover authorized compatible tooling regardless of adapter availability. If available, also reuse UnrealAssetLibrary and its verified Effekseer scripts (Windows default: `%LOCALAPPDATA%/UnrealAssetLibrary`) for supported operations; this does not exclude native Niagara or other suitable integrations. Verify versions, archive provenance, hashes and dependencies before installation; never overwrite existing assets or restart the editor without permission. Convert verified effects, preserve relative resource paths, import textures before effects into a scoped folder. Verify references, resource arrays and receipts; reconcile partial failures before retrying.
 
-## On-demand references
-
-Read [validated recipes and runtime caveats](references/validated-recipes.md) before using the tested plugin/importer or configuring runtime components. Verify system material defaults, emitter linkage, activation/restart and actual PIE visibility in an isolated owned session. Test standalone and packaged visibility separately; do not infer runtime success from import success. Compare equivalent effects and triggers before measuring performance.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before importing existing Effekseer assets or configuring their runtime effects, MUST read | [`references/validated-recipes.md`](references/validated-recipes.md) |

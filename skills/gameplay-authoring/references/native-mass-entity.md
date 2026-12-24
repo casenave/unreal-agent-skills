@@ -1,0 +1,14 @@
+# Mass Entity: data-oriented populations (UE 5.9)
+
+Canonical owner: gameplay-authoring. Apply [shared native workflow](../../unreal-mcp-workflow/references/native-authoring-playbook.md); do not introduce Mass for a handful of ordinary actors.
+
+## Composition and ownership
+
+- Model the minimum required Fragments (per-entity data), shared/chunk fragments and Tags (query flags). Fragments do **not** contain behavior. Define reusable Traits which configure fragment composition, and Mass Entity Config assets/entity templates for population archetypes. Prefer configuration assets and explicit trait dependencies over ad-hoc actor creation.
+- Processors run entity queries over compatible archetypes, in defined processing phases/order. Observers react to fragment/tag composition changes; they are not generic per-frame change listeners. Use deferred structural commands where required; avoid mutating archetype composition during active iteration. Distinguish chunk-level data from per-entity data, and measure batch sizes.
+- For crowds, choose Mass Spawner/config, distribution and lifecycle policy. Use MassRepresentation/MassLOD for representation and view-dependent budgets; choose actor vs instanced visual representation according to interaction needs. Configure movement/navigation through the relevant Mass Gameplay/AI or project modules and actual navigation data; do not assume ordinary CharacterMovement or Actor Nav paths automatically apply to Mass entities.
+- Mass StateTree can configure behaviors using fragment state and Mass processors; ensure required traits and subsystem/plugins are present. Smart Object, zone/traffic or avoidance integrations are project-dependent. Keep gameplay authority and persistent identity explicit, especially for multiplayer or streamed populations.
+- Verify plugin/module availability in the actual UE 5.9 project; start with native templates and reflected/Python/C++ APIs only after checking signatures. **No dedicated Mass authoring toolset was found in the focused connected MCP UE 5.9 toolset list**. That does not disprove engine support. Do not invent graph editing operations; avoid introducing C++ or modifying build modules without authorization.
+- Production acceptance: check entity/config/traits, spawn/despawn counts, processor registration and query match, behavior transitions, nav/collision, representation LOD, streaming boundaries and measured CPU/memory. Documented design is not runtime validation; no new benchmark in PR 36.
+
+Official: [Mass Entity overview](https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-entity-in-unreal-engine) and [Mass Gameplay overview](https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-gameplay-in-unreal-engine). Other owners: pcg-world-generation for spawn placement, performance-profiling for costs.

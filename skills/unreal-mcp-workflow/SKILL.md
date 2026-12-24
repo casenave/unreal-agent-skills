@@ -5,32 +5,50 @@ description: "Operate Unreal MCP reliably across local and remote clients: disco
 
 # Reliable Unreal editor operations
 
-**Mandatory asset-first gate:** before creating complex assets, use asset-discovery to search the project, local library/cache and relevant external catalogs. Prefer licensed reuse, adaptation and assembly. If no suitable asset exists, explain alternatives and obtain user approval before complex custom 3D modeling. Greybox and genuinely parametric geometry remain valid; label placeholders.
+**Asset-first:** search project/cache/catalog via asset-discovery. Prefer licensed reuse and assembly; request approval for complex custom 3D modeling. Greybox/parametric placeholders remain valid.
 
-Use for live editor work, not general documentation questions. This is the common execution layer; load the relevant domain skill and native Unreal skill before specialized edits. Read only the references needed for the task. For multi-domain work use [skill routing](references/skill-routing.md); reuse loaded instructions and verified outputs, avoid recursive skill loading, and recheck stale state.
+Use for live editor operations. Select the relevant domain skill and native skill; do not load unrelated skills. **MUST** follow [conditional reference-loading](references/conditional-reference-loading.md) before task-dependent mutations: evaluate selected SKILL.md routes, load only triggered references, reuse current reads, block dependent operations when a required reference cannot be read.
 
 ## Start and choose the surface
 
-- Establish authorized scope, project, loaded map, Editor/PIE/Game worlds, ownership of active play sessions, dirty packages, engine version and required plugins. Inspect in read-only mode first. A cached catalog or connected proxy does not establish a working editor; confirm with a harmless live query.
-- Discover common skills via the local loader or AgentPluginToolset ListCapabilities/GetCapabilities; use opaque capability IDs unchanged. Discover engine/project skills via AgentSkillToolset ListSkills/GetSkills. Use the installed registry for exact schemas; reuse verified contracts. Prefer native domain tools; use editor Python for computation and repeated native calls. Use C++ only when runtime functionality or unavailable bindings require it, and only with permission to change source/build.
-- No assumed filesystem sharing: resolve paths on the host executing an operation. Never expose the editor endpoint to the Internet, reveal credentials, or bypass access controls.
-- For Python, read the current tool's read_me, search_symbols/get_symbol/grep_stubs as applicable. Verify reflected bindings rather than translating C++ names mechanically. Read [Python and batching](references/python-batching.md).
+- Inspect authorized project, current world/PIE, ownership, dirty packages, version and plugins read-only. Confirm the editor is responsive with a harmless live query; catalogs alone prove nothing.
+- Discover common skills via local loader or AgentPluginToolset ListCapabilities/GetCapabilities; engine skills via AgentSkillToolset ListSkills/GetSkills. Use live native tool schemas, not assumed API names. Batch supported calls in editor Python. Do not edit C++ without permission.
+- Resolve file paths on the executing host; never assume shared disks or expose editor endpoints or secrets.
 
 ## Plan, execute, prove
 
-For substantial tasks use [autonomous execution](references/autonomous-execution.md). Continue authorized reversible work until acceptance or a genuine blocker; do not stop at a plan or successful tool call. Ask only for consequential unresolved decisions or required permissions.
+For substantial tasks, follow autonomous execution to acceptance or a blocker.
 
-1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point for the authorized scope; never save/discard unrelated dirty assets or stop another client's PIE.
-2. Read Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
-3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. An empty successful response, a true status, or a compiled asset does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
-4. Check actual package/class/graph/actor state, compilation diagnostics and runtime tests where applicable; save only the intended resources. Use visual-review for image delivery. If a necessary tool, plugin or permission is absent, give the precise limitation; do not invent API or results.
+1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point; never save/discard unrelated dirty assets or stop another client's PIE.
+2. Load Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
+3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. A successful response or compilation does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
+4. Read back assets, compilation and runtime; save only scoped resources. Use visual-review for image delivery. If a necessary tool, plugin or permission is absent, give the precise limitation; do not invent API or results.
 
 ## MCP efficiency gate
 
-Use [efficient MCP execution](references/efficient-mcp-execution.md): cache verified schemas, batch native calls, instrument work and audit exports offline. Preserve validation and native semantics.
+Follow the efficient MCP execution contract: cache verified schemas, batch native calls, instrument work and audit exports offline. Preserve validation and native semantics.
 
 ## Recovery and continuity
 
-Consult known issues before retries; distinguish schema, transport, execution, compilation and ambiguous output. Retry independent reads at most twice with changed diagnostics. After reconnect check world, logs and registry. Confirm editor PID/responsiveness before treating slow-task errors as crashes. Normalize paths before prefixing roots (doubled slashes can crash UE 5.9). Never restart, stop PIE, switch projects or change configuration without authorization. Verify native alternatives first. Checkpoint objective, world/version, attempted/completed operations, saves, evidence, acceptance status and next step. Rebaseline after concurrent changes.
+Classify schema, transport, execution and compile failures. Retry independent reads at most twice. On reconnect verify world, logs and registry; timeouts alone do not prove crash. Normalize paths (duplicate slashes crashed UE 5.9). Never restart, stop PIE, switch projects/config or undo another session without permission. Rebaseline concurrent changes; checkpoint scope, world, outcomes, evidence and next step.
 
-For significant reusable lessons, follow skill-maintenance.
+For reusable lessons, follow skill-maintenance.
+
+## Native-system authoring route
+
+For high-level systems use native authoring. Prefer existing skills, UE 5.9 toolsets and engine templates. Reconcile graphs with reversible edits and narrow readbacks; never treat upstream C++ as an MCP schema.
+
+## Conditional mandatory references
+
+Only matching rows trigger reads.
+
+| Task condition | Required reference |
+|---|---|
+| Before running substantial tasks, MUST read | [`references/autonomous-execution.md`](references/autonomous-execution.md) |
+| Before using compact tool contracts, MUST read | [`references/compact-tool-workflow.md`](references/compact-tool-workflow.md) |
+| Before loading task-selected shared references, MUST read | [`references/conditional-reference-loading.md`](references/conditional-reference-loading.md) |
+| Before batching or auditing MCP calls, MUST read | [`references/efficient-mcp-execution.md`](references/efficient-mcp-execution.md) |
+| Before implementing unfamiliar complex native systems or replacing native UE behavior with custom code, MUST read | [`references/official-example-crosswalk.md`](references/official-example-crosswalk.md) |
+| Before editing native systems/graphs, MUST read | [`references/native-authoring-playbook.md`](references/native-authoring-playbook.md) |
+| Before batching operations in editor Python, MUST read | [`references/python-batching.md`](references/python-batching.md) |
+| Before routing multi-domain tasks, MUST read | [`references/skill-routing.md`](references/skill-routing.md) |

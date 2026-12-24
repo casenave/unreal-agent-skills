@@ -34,6 +34,25 @@ class AuditTests(unittest.TestCase):
         self.assertGreater(g["content_bytes"]["image"], 0)
         self.assertNotIn("secret", markdown(report))
 
+    def test_explicit_reference_reads_without_compliance_guess(self):
+        def read(path, status="completed", continuation=""):
+            return {"type": "tool", "name": "read", "state": {
+                "status": status, "input": {"filePath": path,
+                "continuationCursor": continuation}, "content": []}}
+        path = r"C:\\shared\\skills\\unreal\\visual-review\\references\\image-transport.md"
+        other = r"C:\\shared\\skills\\pcg-playability\\references\\collision-source-diagnostics.md"
+        nested = {"tool": "unreal-mcp.call_tool", "status": "completed",
+                  "input": {"tool_name": "ReadTextFile", "arguments": {"path": other}}}
+        report = audit({"messages": [{"type": "assistant", "model": {"id": "test"},
+                    "content": [read(path), read(path), read(path, "error"),
+                        {"type": "tool", "name": "execute",
+                         "state": {"metadata": {"toolCalls": [nested]}, "content": []}}]}]})
+        refs = report["optimization"]["reference_reads"]
+        self.assertEqual((refs["distinct"], refs["total"], refs["repeated"]), (2, 3, 1))
+        self.assertEqual(refs["by_skill"]["visual-review"]["image-transport.md"], 2)
+        self.assertIn("no mandatory-reference compliance", " ".join(report["limitations"]))
+        self.assertNotIn("C:\\shared", markdown(report))
+
     def test_missing_metadata(self):
         report = audit({"messages": [{"type": "assistant", "content": [
             {"type": "tool", "name": "execute", "state": {}}]}]})

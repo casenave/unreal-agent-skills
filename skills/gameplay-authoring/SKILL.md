@@ -1,6 +1,6 @@
 ---
 name: gameplay-authoring
-description: "Implement and debug Unreal gameplay mechanics, Blueprints and C++ architecture, interactions, collision, input and AI."
+description: "Author Blueprint, AI, StateTree, GAS, Mass, networking, Chaos physics, destruction and vehicles; implement input, interactions and collision."
 ---
 
 # Gameplay authoring
@@ -18,3 +18,19 @@ Read unreal-mcp-workflow and gameplay-testing. Inspect existing gameplay framewo
 - For a mechanic test success, denial, repeat, restart and (if relevant) save/reload; confirm changed state not just log/visual effect. Add test-only probes only if authorized; guard them from Shipping and preserve ordinary player behavior. Use gameplay-testing for PIE ownership and reproducibility. No new procedure in this skill is certified on the target until tested.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## High-level native mechanics
+
+For reusable Blueprint components, interfaces, dispatchers and graph reconciliation; StateTree/Behavior Tree/EQS; GAS/tags; Enhanced Input; data assets, persistence and networking, load [native gameplay recipes](references/native-gameplay-systems.md) selectively. Keep shared discovery, safety, batching and readback policies in unreal-mcp-workflow.
+
+For data-oriented crowds requiring Mass Entity, load [Mass composition](references/native-mass-entity.md) on demand; ordinary gameplay does not require Mass.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before editing reusable Blueprint graphs, AI, GAS, tags, input, data assets, persistence or networking, MUST read | [`references/native-gameplay-systems.md`](references/native-gameplay-systems.md) |
+| Before implementing Chaos rigid bodies, constraints, fracture, Geometry Collections, destruction or vehicles, MUST read | [`references/native-chaos-vehicles.md`](references/native-chaos-vehicles.md) |
+| Before authoring Mass entities, fragments, traits, processors or crowds, MUST read | [`references/native-mass-entity.md`](references/native-mass-entity.md) |

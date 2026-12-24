@@ -1,6 +1,6 @@
 ---
 name: pbr-material-import
-description: "Build and verify Unreal PBR materials from licensed texture maps."
+description: "Build Unreal PBR materials, reusable Material Functions/graphs, instances, Substrate and texture imports; verify rendering."
 ---
 
 # PBR material import
@@ -11,8 +11,16 @@ Inspect actual expression classes, properties and pins; verify graph connections
 
 For detailed architectural shells, texture large surfaces; consider world-aligned functions for differently scaled geometry. Inspect imported FBX material slots and supplied textures before repairing missing materials. Preserve original meshes and UVs. Avoid unrelated shared parent edits; coordinate ownership and prefer scoped instances. Measure shader cost if needed.
 
-## On-demand references
-
-Read [validated recipes](references/validated-recipes.md) for texture import settings, native material APIs, world-aligned functions and FBX repair examples.
 
 For significant reusable lessons, follow skill-maintenance.
+
+For reusable parent Material/MaterialFunction graphs, instances and Substrate routing beyond texture import, load [native material graph workflow](references/native-material-graphs.md). Prefer parameterized shared parents with isolated instance edits; do not migrate existing materials to Substrate without a stated reason and compiled visual comparison.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before creating/editing material functions, shared material graphs, instances or Substrate, MUST read | [`references/native-material-graphs.md`](references/native-material-graphs.md) |
+| Before importing PBR textures or applying native material/FBX repair recipes, MUST read | [`references/validated-recipes.md`](references/validated-recipes.md) |

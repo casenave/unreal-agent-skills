@@ -10,7 +10,13 @@ Apply asset-licensing and reuse the verified asset-discovery shortlist when avai
 - Reuse compatible assets; refuse occupied destinations rather than overwrite. Distinguish reimport from new import. Reconcile registry and receipts after timeout; partial failure is not automatically rolled back.
 - Verify package names, classes, material slots, dependencies and actual rendering. Return actual asset paths, receipts and unresolved issues to the calling specialist; route material or skeletal repair to the relevant specialist. Follow detailed Fab, parallel import and Effekseer procedures when applicable; read effekseer-import for effects.
 
-## On-demand references
-Read the applicable sections of [detailed procedures](references/detailed-workflow.md) before acting; avoid unrelated sections.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol. Do not load unrelated references.
+
+| Task condition | Required reference |
+|---|---|
+| Before downloading, importing or reimporting external assets, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |

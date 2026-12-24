@@ -13,6 +13,11 @@ For this library, the canonical upstream is the configured source repository. Re
 - For repeat failures use authorized history; retain sanitized versioned diagnoses and verified fixes; recheck context.
 - After authorized merge verify sync revision and fresh discovery; report evidence and gaps. For long runs read [bounded checkpoints](references/long-run-checkpoints.md).
 
-## On-demand references
-Read the applicable sections of [detailed procedures](references/detailed-workflow.md) before acting; avoid unrelated sections.
-- [long-run-checkpoints.md](references/long-run-checkpoints.md)
+## Conditional mandatory references
+
+Only matching rows trigger reads.
+
+| Task condition | Required reference |
+|---|---|
+| Before publishing a skill correction or maintaining source/provenance, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before handling multi-phase tasks with checkpoint/resumption risk, MUST read | [`references/long-run-checkpoints.md`](references/long-run-checkpoints.md) |

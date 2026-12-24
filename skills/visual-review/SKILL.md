@@ -14,8 +14,22 @@ Discover native SceneCaptureDiagnosticsSkill and actual schemas. Use ListEditorV
 - Coordinate captures with other agents; do not alter their viewport/session without permission. For large scenes inspect clean captures and isolate geometric defects.
 - Compare packaged frames separately when requested; visual diagnostics do not measure performance.
 
-## On-demand references
-Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
-- [image-transport.md](references/image-transport.md)
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger reads.
+
+| Task condition | Required reference |
+|---|---|
+| Before capturing editor or PIE frames, MUST read | [`references/capture-basics.md`](references/capture-basics.md) |
+| Before using a client-specific image capture transfer, MUST read | [`references/chatgpt-capture.md`](references/chatgpt-capture.md) |
+| Before comparing captured views against concept/reference images, MUST read | [`references/concept-comparison.md`](references/concept-comparison.md) |
+| Before selecting a specialized visual-review procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before batch checking multiple captured images, MUST read | [`references/image-checks.md`](references/image-checks.md) |
+| Before iterating edits using image-based feedback, MUST read | [`references/image-feedback-loop.md`](references/image-feedback-loop.md) |
+| Before transporting large screenshots or recovering image payload failures, MUST read | [`references/image-transport.md`](references/image-transport.md) |
+| Before inspecting visual issues in large generated scenes, MUST read | [`references/large-scene-diagnostics.md`](references/large-scene-diagnostics.md) |
+| Before checking rendered quality against a target build, MUST read | [`references/quality-and-build-parity.md`](references/quality-and-build-parity.md) |
+| Before collecting evidence for visual effects, MUST read | [`references/vfx-evidence.md`](references/vfx-evidence.md) |

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "exemptions": {
+    "skills/art-iteration/references/maintenance.md": "Historical duplicate of the skill-maintenance contribution route; no independent operational procedure.",
+    "skills/gameplay-testing/references/maintenance.md": "Historical duplicate of the skill-maintenance contribution route; no independent operational procedure.",
+    "skills/visual-review/references/maintenance.md": "Historical duplicate of the skill-maintenance contribution route; no independent operational procedure.",
+    "skills/unreal-mcp-workflow/references/native-system-coverage.md": "Informative source/ownership coverage inventory and historical baseline, not an execution procedure."
+  }
+}

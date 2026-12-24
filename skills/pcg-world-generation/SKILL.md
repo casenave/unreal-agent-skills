@@ -1,21 +1,17 @@
 ---
 name: pcg-world-generation
-description: "Generate forests, roads, cities and large procedural Unreal worlds using native PCG examples and primitives."
+description: "Generate Unreal worlds using PCG, Landscape, terrain, rivers and Water System; integrate World Partition, Data Layers, HLOD and biomes."
 ---
 
 # pcg-world-generation
 
-Read procedural-layout and the native PCG generation skill before editing. Discover installed plugins, example assets and live tool schemas. Reuse a matching graph or duplicate the closest example into project content; never edit engine/plugin originals.
+Read procedural-layout and the native PCG generation skill before editing. Discover plugins, examples and live schemas. Reuse a matching graph or duplicate the closest example into project content; never edit engine/plugin originals.
 - Define seed, world bounds in centimeters, road hierarchy, density per square meter and target platform. Start with a small owned validation level.
 - Inspect graph structure and schema; prefer PCG Primitives subgraphs over reinventing native operations. Expose meaningful parameters and verify instance overrides.
 - Duplicate a level only when needed. Save the new level asset before loading it: in UE 5.9 a dirty duplicated map blocked LoadLevel even when the previous map was saved.
 - Spawn graph instances with bounds covering the intended geometry. Check execution sources, execute and inspect returned messages. Stop on generation errors unless explicitly authorized to diagnose.
 - Use pcg-graph-composition for multi-layer worlds and pcg-validation-optimization for acceptance. Keep greybox separate from final art.
-Evidence: UE 5.9 editor benchmark generated a 200 m forest, a 1 km medieval city and a 2 km countryside composition. This establishes editor generation, not runtime streaming, artistic quality or playability.
-
-## Biome Core on non-Landscape surfaces (UE 5.9)
-
-For biome work read the installed Biome Core/refinement skills and [tested non-Landscape recipes and limitations](references/biome-core-on-non-landscape-surfaces-ue-5-9.md) before editing. Prefer owned graph instances for overrides. Verify scaled bounds, nonblocking input volumes, sampling, cache refresh, exclusion data and local-before-core execution. Keep the existing working decoration until the replacement passes.
+Evidence: UE 5.9 editor benchmarks generated forests and settlements; these do not prove runtime streaming, appearance or playability.
 
 ## PCG-first world authoring (required)
 
@@ -27,8 +23,17 @@ PCG is the primary procedural world-building engine, not merely a vegetation sca
 - Authored control inputs (splines, landmarks, volumes) are allowed; distinguish them from final generated output. If native support is missing or unsuitable, document what was investigated and the concrete limitation. Isolate fallback assets, label non-PCG prototypes and obtain user agreement before accepting them as final deliverables.
 - Acceptance requires cleanup and regeneration from saved graphs and declared inputs, no stale/duplicate outputs, verified geometry, spatial constraints and gameplay collision/traversal. Check visuals and target-platform performance separately. Report ownership, inputs, exceptions, measured evidence and unvalidated properties for each layer.
 
-Read [PCG-first contract and T8 evidence](references/pcg-first-world-authoring-required.md) before accepting or migrating a direct-construction prototype.
-
-- Expand by extending the domain, not scaling the existing playable core. Read [tiled extension and seam checks](references/tiled-extension.md) for the observed fallback prototype and graph-based peripheral sampling.
-
 For significant reusable lessons, follow skill-maintenance.
+
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before editing Biome Core on non-Landscape geometry, MUST read | [`references/biome-core-on-non-landscape-surfaces-ue-5-9.md`](references/biome-core-on-non-landscape-surfaces-ue-5-9.md) |
+| Before authoring Landscape terrain, heightmaps, layers, Water Bodies, rivers or water splines, MUST read | [`references/native-terrain-water.md`](references/native-terrain-water.md) |
+| Before configuring World Partition, Data Layers, HLOD or PCG streaming, MUST read | [`references/native-world-partition.md`](references/native-world-partition.md) |
+| Before accepting or migrating a direct-construction world prototype, MUST read | [`references/pcg-first-world-authoring-required.md`](references/pcg-first-world-authoring-required.md) |
+| Before extending a world in tiles or validating peripheral seams, MUST read | [`references/tiled-extension.md`](references/tiled-extension.md) |
