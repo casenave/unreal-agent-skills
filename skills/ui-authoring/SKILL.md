@@ -1,6 +1,6 @@
 ---
 name: ui-authoring
-description: "Author and validate Unreal UMG HUD, menus and diegetic UI, input focus, widget bindings, animations and runtime layout."
+description: "Author Unreal UMG HUD, menus, Common UI, MVVM bindings, widget animations, navigation and input focus; validate runtime layouts."
 ---
 
 # UI authoring

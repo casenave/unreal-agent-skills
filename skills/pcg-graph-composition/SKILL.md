@@ -1,6 +1,6 @@
 ---
 name: pcg-graph-composition
-description: "Compose Unreal PCG graphs with spatial exclusions, explicit data contracts and reusable graph parameters."
+description: "Compose and reconcile native Unreal PCG graphs and subgraphs with spatial constraints, parameter schemas and batched Python orchestration."
 ---
 
 # pcg-graph-composition

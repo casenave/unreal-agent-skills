@@ -1,6 +1,6 @@
 ---
 name: pbr-material-import
-description: "Build and verify Unreal PBR materials from licensed texture maps."
+description: "Build Unreal PBR materials, reusable Material Functions/graphs, instances, Substrate and texture imports; verify rendering."
 ---
 
 # PBR material import

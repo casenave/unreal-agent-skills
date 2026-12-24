@@ -1,6 +1,6 @@
 ---
 name: asset-discovery
-description: "Find commercial-use game assets through Unreal MCP, Fab, Quixel, Poly Haven, ambientCG and CC0 packs."
+description: "Discover reusable Unreal project assets, Epic samples/templates and licensed Fab, Quixel, Poly Haven, ambientCG and CC0 content."
 ---
 
 # Asset discovery
