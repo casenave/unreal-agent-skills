@@ -56,6 +56,14 @@ reproduced with readbacks:
 5. **Gizmos leak into captures**: editor gizmos (e.g. the PlayerStart sprite) appear in
    `CaptureEditorViewport` output even with `bShowUI=False`. Hide the gizmo owner for clean
    reference captures and restore it afterwards; the icon is cosmetic and never ships in game.
+6. **Newly authored assets and registry persistence (verified T08.8, UE 5.9)**: after creating or
+   duplicating assets, `AssetRegistryHelpers.get_asset_registry().get_assets_by_path()` /
+   `EditorAssetLibrary.list_assets()` did not enumerate them until explicit saves; `save_asset`
+   over that incomplete list saved only the map and left dirty content packages. Track the exact
+   owned package paths, call `EditorAssetLibrary.save_loaded_asset`/`save_asset` per path, verify
+   `EditorLoadingAndSavingUtils.get_dirty_content_packages()` / `get_dirty_map_packages()` are
+   empty and files exist on disk, then reload and verify persisted properties. Do not declare an
+   asset falsely absent from the registry before saving it.
 
 ## Mandatory batching policy (proposed regression guard)
 

@@ -24,21 +24,107 @@ def union_seconds(intervals):
 
 def category(op):
     low = op.lower()
-    if low == "execute_python":
+    # Toolset-qualified discovery identifiers end with the invocation name.
+    leaf = low.rsplit(".", 1)[-1]
+    if leaf == "execute_python":
         return "python"
-    if re.search(r"schema|symbol|capabilit|listtools|findassets|search|read_me", low):
+    if re.search(r"schema|symbol|capabilit|listtools|list_toolsets|describe_tool|findassets|search|read_me|^docs$", leaf):
         return "discovery"
-    if re.search(r"validate|audit|test|capture|screenshot", low):
+    if re.search(r"validate|audit|test|capture|screenshot|compile", leaf):
         return "validation"
-    if "save" in low:
+    if "save" in leaf:
         return "save"
-    if re.search(r"generate|regenerate|executegraph", low):
+    if re.search(r"generate|regenerate|executegraph", leaf):
         return "generation"
-    if re.match(r"^(get|list|inspect|is|grep)", low):
+    if re.match(r"^(get|list|inspect|is|grep|read|find|describe|query|has|can)", leaf):
         return "inspection"
-    if re.match(r"^(add|set|connect|disconnect|remove|create|update|delete|spawn|duplicate)", low):
+    if re.match(r"^(add|set|connect|disconnect|remove|create|update|delete|spawn|duplicate|write|edit|move|rename|replace|insert)", leaf):
         return "construction"
     return "other"
+
+
+RUNTIME_FIELDS = ("native_calls", "graph_edits", "generations_completed",
+                  "validations_completed", "saves_completed")
+RUNTIME_PREFIX = "UE_AUDIT_V1 "
+# File/skill/search tool results are documentation or source, never runtime evidence.
+NON_EXECUTION_MARKER_TOOLS = {"read", "readtextfile", "grep", "glob", "search",
+                              "find", "list", "skill", "skills", "webfetch", "websearch"}
+
+
+def runtime_counts(payload):
+    if not isinstance(payload, dict):
+        return None
+    counts = payload.get("counts")
+    if not isinstance(counts, dict) or not all(
+        type(v) is int and v >= 0 and k in RUNTIME_FIELDS for k, v in counts.items()
+    ):
+        return None
+    return counts
+
+
+def runtime_identity(payload):
+    batch_id = payload.get("batch_id")
+    if isinstance(batch_id, str) and batch_id:
+        return ("batch", batch_id)
+    # Legacy markers have no batch identity; identical payloads are ambiguous.
+    return ("legacy", json.dumps(payload, sort_keys=True, separators=(",", ":")))
+
+
+def _decoded_strings(value, depth=0):
+    if isinstance(value, str):
+        yield value
+        if depth >= 4:
+            return
+        stripped = value.strip()
+        if stripped[:1] not in ("{", "[", '"'):
+            return
+        try:
+            parsed = json.loads(stripped)
+        except (ValueError, TypeError):
+            return
+        yield from _decoded_strings(parsed, depth + 1)
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _decoded_strings(item, depth)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _decoded_strings(item, depth)
+
+
+def runtime_markers(text, seen_batches=None, seen_legacy=None):
+    """Yield validated runtime markers from executed tool text, including JSON-embedded results."""
+    if not isinstance(text, str) or RUNTIME_PREFIX not in text:
+        return
+    if seen_batches is None:
+        seen_batches = set()
+    if seen_legacy is None:
+        seen_legacy = set()
+    decoder = json.JSONDecoder()
+    for candidate in _decoded_strings(text):
+        if RUNTIME_PREFIX not in candidate:
+            continue
+        index = 0
+        while True:
+            index = candidate.find(RUNTIME_PREFIX, index)
+            if index < 0:
+                break
+            if candidate[:index].rsplit("\n", 1)[-1].strip():
+                index += len(RUNTIME_PREFIX)
+                continue
+            start = index + len(RUNTIME_PREFIX)
+            try:
+                payload, end = decoder.raw_decode(candidate, start)
+            except ValueError:
+                index = start
+                continue
+            counts = runtime_counts(payload)
+            if counts is not None:
+                identity = runtime_identity(payload)
+                seen = seen_batches if identity[0] == "batch" else seen_legacy
+                if identity not in seen:
+                    seen.add(identity)
+                    yield counts
+            index = max(end, start)
 
 
 def python_source(args):
@@ -80,6 +166,7 @@ def audit(data):
     static_seen = set()
     timeline = []
     runtime = collections.Counter()
+    runtime_batches = set()
     runtime_records = 0
     batch_sizes = []
     seen_references = set()
@@ -96,7 +183,7 @@ def audit(data):
                                errors=collections.Counter(), response_bytes=collections.Counter(), content_bytes=collections.Counter(), retries=0,
                                categories=collections.Counter(), static_repeated=collections.Counter(), python_parsed=0, python_batches=0, python_call_sites=0, python_unparsed=0,
                                repeated_reads=0, generation_calls=0, validation_call_sites=0,
-                               graph_edit_calls=0, missing_nested_metadata=0,
+                               graph_edit_calls=0, missing_nested_metadata=0, failed_contract_probes=0,
                                reference_reads=collections.Counter(),
                                intervals=[], tool_intervals=[])
         g = groups[key]
@@ -140,20 +227,14 @@ def audit(data):
             unreal_calls = [call for call in nested or [] if call.get("tool", "").startswith("unreal-mcp.")]
             if unreal_calls:
                 batch_sizes.append(len(unreal_calls))
-            for item in s.get("content", []):
-                if item.get("type") != "text":
-                    continue
-                for line in item.get("text", "").splitlines():
-                    if not line.startswith("UE_AUDIT_V1 "):
+            legacy_markers = set()
+            if name.lower().split(".")[-1] not in NON_EXECUTION_MARKER_TOOLS:
+                for item in s.get("content", []):
+                    if item.get("type") != "text":
                         continue
-                    try:
-                        counts = json.loads(line[len("UE_AUDIT_V1 "):])["counts"]
-                        if not isinstance(counts, dict) or not all(type(v) is int and v >= 0 and k in ("native_calls", "graph_edits", "generations_completed", "validations_completed", "saves_completed") for k, v in counts.items()):
-                            continue
+                    for counts in runtime_markers(item.get("text", ""), runtime_batches, legacy_markers):
                         runtime.update(counts)
                         runtime_records += 1
-                    except (ValueError, KeyError, TypeError):
-                        continue
             for call in nested or []:
                 if not call.get("tool", "").startswith("unreal-mcp."):
                     continue
@@ -179,6 +260,8 @@ def audit(data):
                 low = op.lower()
                 cat = category(op)
                 g["categories"][cat] += 1
+                if call.get("status") == "error" and cat in ("discovery", "inspection"):
+                    g["failed_contract_probes"] += 1
                 timeline.append({"offset_seconds": (tm.get("ran", msg.get("time", {}).get("created", 0)) - data.get("info", {}).get("time", {}).get("created", 0)) / 1000, "category": cat, "operation": op, "status": call.get("status", "unknown")})
                 if low in ("getnativenodeschema", "get_symbol", "getsymbol") and inp and call.get("status") == "completed":
                     if fingerprint in static_seen:
@@ -228,6 +311,7 @@ def audit(data):
         categories.update(g["categories"])
         static_repeated.update(g["static_repeated"])
     return {"optimization": {"categories": categories, "static_schema_repeat_candidates": static_repeated,
+            "failed_contract_probes": sum(g["failed_contract_probes"] for g in groups.values()),
             "mcp_batch_sizes": batch_sizes, "runtime_counts": runtime, "runtime_records": runtime_records,
             "python_parsed": sum(g["python_parsed"] for g in groups.values()),
             "python_unparsed": sum(g["python_unparsed"] for g in groups.values()),
@@ -252,7 +336,8 @@ def audit(data):
             "Errors count explicit error statuses only, not errors embedded in successful responses.",
             "No per-plan-stage attribution without explicit stage markers.",
             "Timeline timestamps are parent tool timestamps, not individual MCP durations.",
-            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers.",
+            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers validated from executed tool results, including JSON-embedded markers; identified batches deduplicate by batch_id, legacy markers without batch_id deduplicate by payload equality within one tool response so identical distinct legacy batches are indistinguishable, and cumulative re-emission can overcount.",
+            "Read-only file/search/documentation tool results are not treated as runtime evidence; marker-shaped text inside executed tool output is still trusted as self-reported, and JSON decoding is depth-bounded.",
             "Reference counts include only explicit completed direct/MCP file reads with identifiable skill-relative paths, not implied reads or page continuations.",
             "The export does not reliably establish task triggers; no mandatory-reference compliance or missing-required-reference rate is inferred."
         ]}
@@ -260,7 +345,7 @@ def audit(data):
 
 def markdown(report):
     opt = report["optimization"]
-    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", f"- Observed distinct references: {opt['reference_reads']['distinct']}", f"- Repeated reference reads: {opt['reference_reads']['repeated']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Failed contract probes (error status on discovery/inspection): {opt['failed_contract_probes']}", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", f"- Observed distinct references: {opt['reference_reads']['distinct']}", f"- Repeated reference reads: {opt['reference_reads']['repeated']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for model, g in report["models"].items():
         lines.append(f"| {model} | {g['messages']} | {g['mcp_total']} | {g['python_batches']} | {g['graph_edit_calls']} | {g['repeated_reads']} | {g['retries']} | {g['tool_seconds']:.2f} | {g['cost']:.6f} |")
     lines.extend(["", ""])

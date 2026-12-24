@@ -6,9 +6,11 @@ Optimize normal production sessions, not model rankings. T8.7's intermediate exp
 
 - Keep a task-local catalog keyed by engine build, plugin/registry revision, toolset, exact node/class identifier and query arguments. Record verified pins, types, required parameters, defaults and source. Fetch each missing static contract once, preferably in a bounded batch.
 - Reuse the catalog across graph edits and agent handoffs. Persist only non-sensitive verified contracts in an authorized local workspace; never persist credentials or private asset paths in a public catalog. If version or registry identity cannot be verified, limit reuse to the current editor connection.
-- Invalidate on engine/plugin changes, reconnect with unknown registry identity, schema mismatch or binding failure. Never treat graph instance state, assets, actor transforms or generated output as static schema.
+- Invalidate on engine/plugin changes, reconnect with unknown registry identity, schema mismatch or binding failure. On a schema error, invalidate only the affected contract; reuse other verified schemas and symbols. Never treat graph instance state, assets, actor transforms or generated output as static schema.
 - For subgraphs, include asset revision in the key; re-read changed interfaces. Do not query the same native node schema for every instance.
 - Discover Python bindings only when needed; reuse verified symbols and compact signatures rather than repeating broad searches.
+- Distinguish discovery identifiers from invocation names: discovery returns toolset-qualified `Toolset.Tool`; MCP `call_tool` takes `toolset_name` plus bare `tool_name` (qualified as `tool_name` failed in T08.9), while editor Python's internal `call_tool('Toolset.Tool', ...)` accepts the qualified form.
+- Before batching many calls that rely on a newly discovered contract, validate one representative read-only call (argument format, reference format, response semantics); expand to a bounded batch only after it succeeds. Do not repeat the same invalid contract across assets. Return compact diagnostics and stop dependent operations when a shared prerequisite fails; preserve dependency ordering and partial-write recovery. Serialize editor tool calls: parallel calls can be refused with `slow task ... This call made no changes` (T08.9).
 
 ## Native graph construction recipes
 
@@ -25,18 +27,20 @@ Reusable recipes: spline corridor -> spatial exclusion -> sampling -> asset spaw
 
 Return counts, bounded samples, changed identities, failed assertions and next checkpoint. Avoid full graph dumps and repeated screenshots without a visual question. Do not omit necessary visual evidence: if the active model cannot inspect images, use an authorized vision-capable reviewer or mark visual acceptance blocked.
 
-For repeated Python batches, maintain explicit counters at successful native operation boundaries. Emit one line at batch completion (including partial failure when possible):
+For repeated Python batches, maintain explicit counters at successful native operation boundaries (use `execution_metrics.ExecutionMetrics` where available; concatenate/import the reviewed helper). Count completed verified operations, not attempted calls, and emit one marker at batch completion (including partial failure when possible) into the returned result:
 
 ```python
-import json
-counts = dict(native_calls=0, graph_edits=0, generations_completed=0,
-              validations_completed=0, saves_completed=0)
-# Increment after each verified operation, not before it.
-# For asynchronous generation, count only confirmed completion.
-print("UE_AUDIT_V1 " + json.dumps({"counts": counts}, separators=(",", ":")))
+from execution_metrics import ExecutionMetrics
+out = {}
+with ExecutionMetrics() as metrics:
+    # Increment after each verified operation, not before it.
+    # For asynchronous generation, count only confirmed completion.
+    metrics.completed("native_calls")
+    metrics.into(out)  # sets out["audit_marker"] once; no print-only marker
+out  # final expression returned by execute_python
 ```
 
-Count each event once; graph edits may also be native calls, so do not sum categories as a total. A completed validation may fail acceptance; report PASS/FAIL separately. Do not count scheduled work or successful tool transport as completed generation. Ensure the marker reaches the actual textual tool response; if the host wraps logs, verify the exported representation. Use the existing validation_toolkit for relevant checks rather than inventing new loops. Do not save unrelated dirty resources.
+`ExecutionMetrics` markers carry a unique `batch_id` with the counts. `emit(sink)` remains for explicit sinks; `into(result)` attaches the marker to a returned JSON-compatible dict, refuses to overwrite an existing marker field, and marks the batch emitted so context-manager exit cannot double-emit. `ExecutionMetrics` auto-emits on context exit if neither method was called. `execute_batch(..., result=out)` attaches the marker to `out` on completion or partial failure, counting only verified operations. Prefer returning the marker in the tool result over `print`, which goes to editor logs rather than the textual response (T08.8/T08.9). Count each event once; graph edits may also be native calls, so do not sum categories as a total. A completed validation may fail acceptance; report PASS/FAIL separately. Do not count scheduled work or successful tool transport as completed generation. The offline audit validates plain marker lines or markers nested inside JSON/escaped executed tool results (T08.8 markers were JSON-embedded and previously missed; T08.9 emitted no marker), deduplicates identified markers by `batch_id`, treats legacy markers without `batch_id` by payload equality within one tool response (identical distinct legacy batches are ambiguous), and ignores read/file/search/documentation tool results. Use the existing validation_toolkit for relevant checks rather than inventing new loops. Do not save unrelated dirty resources.
 
 ## Offline feedback loop
 
@@ -52,3 +56,7 @@ Check the effective model and endpoint capabilities before capturing a large ima
 Use dedicated graph copies to protect shared source assets. Compose terrain-aligned spline corridors, spatial Difference exclusions, contextual vegetation and collision-aware stone scatter using verified native PCG contracts. Validate multiple seeds, restore the baseline seed and compare digests. Check terrain seams, support, exclusion overlaps and actual PIE traversal, then save only authorized packages and reload to verify persistence. Document intentional exclusions and geometric outliers; do not silently discard failed probes. Keep terrain migration and packaged runtime performance separate from editor acceptance.
 
 The final T8.7 audit recorded 818 MCP calls, 240 discovery calls, 73 static repeat candidates and 112 Python batches. These are baseline observations, not optimization guarantees. The final export reported zero runtime markers despite extensive validation reported by the agent; instrument actual helper calls rather than treating static detection as proof.
+
+## T08.8/T08.9 production lessons
+
+T08.8 (59m31s, 171 MCP calls, 18 Python errors) and T08.9 (38m40s, 286 MCP calls, 15 Python errors) are diagnostic session observations, not controlled benchmarks. T08.9 hit 51 explicit MCP errors including 16 Blueprint DSL `Schema` errors and 16 read errors; 8 reads failed from the qualified-name invocation mistake before the contract was corrected. Lessons: validate one representative call per new contract, reuse exact DSL/reference spelling, verify conditional branches by graph readback, serialize editor calls, and instrument returned results. T08.8 emitted two legacy JSON-embedded runtime records only in its final save batch; T08.9 emitted none because no script called the marker helper. The parser now decodes JSON-embedded markers, and helpers attach markers to results; missing emission remains an agent responsibility outside those helpers. Runtime record sums are self-reported, legacy markers without `batch_id` are ambiguous when identical, and cumulative re-emission can overcount; read-only documentation/source tool results are excluded from runtime evidence.
