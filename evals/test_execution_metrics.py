@@ -20,13 +20,29 @@ class ExecutionMetricsTests(unittest.TestCase):
         self.assertEqual(printed, [])
         marker = result["audit_marker"]
         self.assertTrue(marker.startswith("UE_AUDIT_V1 "))
-        counts = json.loads(marker.split(" ", 1)[1])["counts"]
+        payload = json.loads(marker.split(" ", 1)[1])
+        self.assertEqual(payload["batch_id"], metrics.batch_id)
+        counts = payload["counts"]
         self.assertEqual(counts["native_calls"], 2)
         self.assertEqual(counts["graph_edits"], 1)
         with self.assertRaises(RuntimeError):
             metrics.emit(printed.append)
         with self.assertRaises(RuntimeError):
             metrics.into({})
+
+    def test_batch_ids_are_unique_and_result_does_not_overwrite_marker(self):
+        first, second = ExecutionMetrics(), ExecutionMetrics()
+        self.assertNotEqual(first.batch_id, second.batch_id)
+        self.assertIn('"batch_id":"' + first.batch_id + '"', first.marker())
+        existing = {"audit_marker": "unrelated existing marker"}
+        with self.assertRaises(ValueError):
+            first.into(existing)
+        self.assertEqual(existing["audit_marker"], "unrelated existing marker")
+        self.assertFalse(first.emitted)
+        fresh = {}
+        first.into(fresh)
+        self.assertTrue(first.emitted)
+        self.assertIn(first.batch_id, fresh["audit_marker"])
 
     def test_context_manager_emits_marker_once_without_explicit_emit(self):
         printed = []

@@ -46,6 +46,9 @@ def category(op):
 RUNTIME_FIELDS = ("native_calls", "graph_edits", "generations_completed",
                   "validations_completed", "saves_completed")
 RUNTIME_PREFIX = "UE_AUDIT_V1 "
+# File/skill/search tool results are documentation or source, never runtime evidence.
+NON_EXECUTION_MARKER_TOOLS = {"read", "readtextfile", "grep", "glob", "search",
+                              "find", "list", "skill", "skills", "webfetch", "websearch"}
 
 
 def runtime_counts(payload):
@@ -57,6 +60,14 @@ def runtime_counts(payload):
     ):
         return None
     return counts
+
+
+def runtime_identity(payload):
+    batch_id = payload.get("batch_id")
+    if isinstance(batch_id, str) and batch_id:
+        return ("batch", batch_id)
+    # Legacy markers have no batch identity; identical payloads are ambiguous.
+    return ("legacy", json.dumps(payload, sort_keys=True, separators=(",", ":")))
 
 
 def _decoded_strings(value, depth=0):
@@ -80,12 +91,14 @@ def _decoded_strings(value, depth=0):
             yield from _decoded_strings(item, depth)
 
 
-def runtime_markers(text, seen=None):
-    """Yield validated runtime markers from tool text, including JSON-embedded results."""
+def runtime_markers(text, seen_batches=None, seen_legacy=None):
+    """Yield validated runtime markers from executed tool text, including JSON-embedded results."""
     if not isinstance(text, str) or RUNTIME_PREFIX not in text:
         return
-    if seen is None:
-        seen = set()
+    if seen_batches is None:
+        seen_batches = set()
+    if seen_legacy is None:
+        seen_legacy = set()
     decoder = json.JSONDecoder()
     for candidate in _decoded_strings(text):
         if RUNTIME_PREFIX not in candidate:
@@ -106,9 +119,10 @@ def runtime_markers(text, seen=None):
                 continue
             counts = runtime_counts(payload)
             if counts is not None:
-                key = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-                if key not in seen:
-                    seen.add(key)
+                identity = runtime_identity(payload)
+                seen = seen_batches if identity[0] == "batch" else seen_legacy
+                if identity not in seen:
+                    seen.add(identity)
                     yield counts
             index = max(end, start)
 
@@ -152,6 +166,7 @@ def audit(data):
     static_seen = set()
     timeline = []
     runtime = collections.Counter()
+    runtime_batches = set()
     runtime_records = 0
     batch_sizes = []
     seen_references = set()
@@ -212,13 +227,14 @@ def audit(data):
             unreal_calls = [call for call in nested or [] if call.get("tool", "").startswith("unreal-mcp.")]
             if unreal_calls:
                 batch_sizes.append(len(unreal_calls))
-            marker_seen = set()
-            for item in s.get("content", []):
-                if item.get("type") != "text":
-                    continue
-                for counts in runtime_markers(item.get("text", ""), marker_seen):
-                    runtime.update(counts)
-                    runtime_records += 1
+            legacy_markers = set()
+            if name.lower().split(".")[-1] not in NON_EXECUTION_MARKER_TOOLS:
+                for item in s.get("content", []):
+                    if item.get("type") != "text":
+                        continue
+                    for counts in runtime_markers(item.get("text", ""), runtime_batches, legacy_markers):
+                        runtime.update(counts)
+                        runtime_records += 1
             for call in nested or []:
                 if not call.get("tool", "").startswith("unreal-mcp."):
                     continue
@@ -320,7 +336,8 @@ def audit(data):
             "Errors count explicit error statuses only, not errors embedded in successful responses.",
             "No per-plan-stage attribution without explicit stage markers.",
             "Timeline timestamps are parent tool timestamps, not individual MCP durations.",
-            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers validated from tool results, including JSON-embedded markers; cumulative re-emission can overcount.",
+            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers validated from executed tool results, including JSON-embedded markers; identified batches deduplicate by batch_id, legacy markers without batch_id deduplicate by payload equality within one tool response so identical distinct legacy batches are indistinguishable, and cumulative re-emission can overcount.",
+            "Read-only file/search/documentation tool results are not treated as runtime evidence; marker-shaped text inside executed tool output is still trusted as self-reported, and JSON decoding is depth-bounded.",
             "Reference counts include only explicit completed direct/MCP file reads with identifiable skill-relative paths, not implied reads or page continuations.",
             "The export does not reliably establish task triggers; no mandatory-reference compliance or missing-required-reference rate is inferred."
         ]}

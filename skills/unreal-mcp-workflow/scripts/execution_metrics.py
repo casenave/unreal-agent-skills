@@ -1,11 +1,13 @@
 """Explicit completed-operation counters; no Unreal dependency."""
 import json
+import uuid
 
 class ExecutionMetrics:
     FIELDS = ("native_calls", "graph_edits", "generations_completed",
               "validations_completed", "saves_completed")
 
     def __init__(self):
+        self.batch_id = uuid.uuid4().hex
         self.counts = dict.fromkeys(self.FIELDS, 0)
         self.emitted = False
 
@@ -17,7 +19,8 @@ class ExecutionMetrics:
         self.counts[field] += count
 
     def marker(self):
-        return "UE_AUDIT_V1 " + json.dumps({"counts": self.counts}, separators=(",", ":"))
+        return "UE_AUDIT_V1 " + json.dumps(
+            {"batch_id": self.batch_id, "counts": self.counts}, separators=(",", ":"))
 
     def emit(self, sink=print):
         if self.emitted:
@@ -31,6 +34,8 @@ class ExecutionMetrics:
             raise RuntimeError("Batch already emitted")
         if not isinstance(result, dict):
             raise TypeError("Result must be a dictionary")
+        if key in result:
+            raise ValueError("Result already contains audit marker field: " + key)
         result[key] = self.marker()
         self.emitted = True
         return result
