@@ -94,3 +94,9 @@ function Get-TreeFingerprint([string]$Path) {
         return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','')
     } finally { $sha.Dispose() }
 }
+
+# Generic destination registry. Legacy names are compatibility aliases only.
+$skillDestinations=@{}
+foreach($key in @('OpenCode','Pi')){
+    $skillDestinations[$key]=@{Path=$deployment[$key];Mode='Junction'}
+}
