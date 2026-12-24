@@ -2,7 +2,7 @@ param([string[]]$Targets)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $source=Join-Path (Split-Path $PSScriptRoot -Parent) 'skills'
-if(!$Targets){$Targets=$defaultAdapterIds+@($skillDestinations.Keys | Sort-Object)}
+if(!$Targets){$Targets=$defaultAdapterIds+@($skillDestinations.Keys | Where-Object { $_ -ne "Pi" } | Sort-Object)}
 foreach($t in $Targets){if(!$deploymentAdapters.ContainsKey($t) -and !$skillDestinations.ContainsKey($t)){throw "Unknown destination: $t"}}
 $skills=@(Get-ChildItem $source -Directory)
 if($skills.Count -lt 10){throw 'Missing canonical skills'}
