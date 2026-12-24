@@ -23,3 +23,44 @@ Before importing any material, verify its source revision and license, retain re
 ## Acceptance
 
 Inventory existing skills and map each missing capability to one canonical owner. Extend existing skills before creating overlapping ones. Keep SKILL.md within repository context limits. Validate links and repository CI. Reserve live benchmarks for uncertain, high-leverage capabilities; use small fixtures and targeted checks rather than exhaustive demonstrations.
+
+## Repository inventory (PR 36 baseline)
+
+Scope: all 25 SKILL.md files and the reference filename index at commit `0e1ffc9850178f17444f7b68b17538b49ec81ca2`. This is a documentation inventory, not a claim that every reference or engine capability was exercised. The source register is [docs/upstream-sources.md](../../../docs/upstream-sources.md); use it rather than maintaining another attribution register.
+
+| Existing canonical skill | Documented responsibility | Extension or boundary |
+| --- | --- | --- |
+| unreal-mcp-workflow | Discovery, ownership, batching, recovery | Shared execution rules only |
+| skill-maintenance | Portable changes, provenance, contribution and validation | Upstream review and evidence |
+| game-production | Vertical slice, milestone routing, acceptance | Select native systems; no domain recipes |
+| gameplay-authoring | Blueprint DSL, C++, input, collision, navigation, state | Blueprint composition, AI, GAS, data-driven state, persistence, replication |
+| gameplay-testing | PIE input, state and regression evidence | Behavior checks for all gameplay systems |
+| procedural-layout | Spatial constraints, modular kits, grammar, layout regeneration | Geometry Script and layout contracts |
+| art-iteration | Visual design and correction passes | Route technical changes to domain owner |
+| visual-review | Actual pixels, comparable captures, image transport | Shared visual evidence |
+| pcg-world-generation | Native world layers, biomes, tiled expansion | World-scale generation and streaming integration |
+| pcg-graph-composition | Graph data, exclusions, parameters, ownership | Subgraphs and orchestration (PR 35) |
+| pcg-playability | Generated collision, spawn, nav, traversal | Generated geometry only |
+| pcg-art-direction | Semantic dressing, asset fit, theme | Appearance of generated environments |
+| pcg-validation-optimization | Determinism, generation metrics, toolbox | PCG-specific checks, reuse common probes |
+| asset-discovery | Asset-first search and selection | Existing templates and examples |
+| asset-licensing | Asset rights and external skill/script provenance | Canonical attribution rules |
+| asset-import | Manifest, import/reimport and receipts | Shared ingestion |
+| pbr-material-import | PBR graphs, parameters, instances, texture/FBX repair | General material functions, layers, Substrate |
+| animation-retargeting | Native IK retargeting, runtime animation verification | Keep retargeting distinct from animation graph authoring |
+| niagara-authoring | Emitter/system parameters, compile, runtime and scalability | Reusable modules, emitters and system templates |
+| effekseer-import | Licensed Effekseer integration | Existing effects only; native Niagara preferred for new work |
+| audio-authoring | MetaSounds, events, attenuation, concurrency and playback | Reusable procedural graphs and mixing |
+| ui-authoring | UMG, layouts, bindings, focus and transitions | Common UI and MVVM |
+| cinematic-authoring | Sequencer, binding, tracks, Control Rig and playback | Reusable sequences; coordinate with animation |
+| performance-profiling | Frame time, memory, CPU/GPU, scalability | Runtime performance for all systems |
+| packaging-deployment | Cook/build/stage, standalone and web parity | Target-specific compatibility |
+
+### Coverage gaps to investigate (not verified engine capabilities)
+
+- Highest leverage: Blueprint reusable components/interfaces/dispatchers/functions and safe graph edits; AI authoring beyond path checks (StateTree, Behavior Trees, EQS, Smart Objects); animation graph/state machines, blend spaces, montages and Control Rig; material functions and instances beyond PBR import. Investigate native skills before adding local recipes.
+- Extend existing gameplay-authoring references for GAS/tags, Enhanced Input and Character Movement, Data Assets/Tables, SaveGame, authority/replication and general physics. For AI and animation graph authoring, assess whether distinct on-demand skills are warranted only after upstream comparison; avoid making retargeting or general gameplay skills monolithic.
+- Extend Niagara, UI and audio owners in place; Sequencer already has an owner. World Partition, Data Layers, HLOD and Mass Entity are scale-dependent; assign detailed ownership after checking upstream/native boundaries.
+- Keep generation logic in PCG, gameplay logic in native gameplay systems, and cross-domain verification in the existing testing/visual/performance owners. Preserve all PCG recipes and coordinate with PR 35 rather than duplicating them here.
+
+No external content was copied or live benchmark run during this inventory. The comparative upstream matrix, license review and target verification remain separate tasks.
