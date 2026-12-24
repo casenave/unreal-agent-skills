@@ -22,10 +22,41 @@ def union_seconds(intervals):
     return total / 1000
 
 
+def category(op):
+    low = op.lower()
+    if low == "execute_python":
+        return "python"
+    if re.search(r"schema|symbol|capabilit|listtools|findassets|search|read_me", low):
+        return "discovery"
+    if re.search(r"validate|audit|test|capture|screenshot", low):
+        return "validation"
+    if "save" in low:
+        return "save"
+    if re.search(r"generate|regenerate|executegraph", low):
+        return "generation"
+    if re.match(r"^(get|list|inspect|is|grep)", low):
+        return "inspection"
+    if re.match(r"^(add|set|connect|disconnect|remove|create|update|delete|spawn|duplicate)", low):
+        return "construction"
+    return "other"
+
+
+def python_source(args):
+    script = args.get("script", args.get("code", args.get("content")))
+    if isinstance(script, dict):
+        script = script.get("content", script.get("code"))
+    return script if isinstance(script, str) and script.strip() else None
+
+
 def audit(data):
     groups = {}
     seen = set()
     failed = set()
+    static_seen = set()
+    timeline = []
+    runtime = collections.Counter()
+    runtime_records = 0
+    batch_sizes = []
     for msg in data["messages"]:
         if msg.get("type") != "assistant":
             continue
@@ -35,7 +66,7 @@ def audit(data):
             groups[key] = dict(messages=0, cost=0, tokens=collections.Counter(),
                                tools=collections.Counter(), mcp=collections.Counter(),
                                errors=collections.Counter(), response_bytes=collections.Counter(), content_bytes=collections.Counter(), retries=0,
-                               python_batches=0, python_call_sites=0, python_unparsed=0,
+                               categories=collections.Counter(), static_repeated=collections.Counter(), python_parsed=0, python_batches=0, python_call_sites=0, python_unparsed=0,
                                repeated_reads=0, generation_calls=0, validation_call_sites=0,
                                graph_edit_calls=0, missing_nested_metadata=0,
                                intervals=[], tool_intervals=[])
@@ -69,6 +100,23 @@ def audit(data):
             nested = meta.get("toolCalls")
             if name == "execute" and nested is None:
                 g["missing_nested_metadata"] += 1
+            unreal_calls = [call for call in nested or [] if call.get("tool", "").startswith("unreal-mcp.")]
+            if unreal_calls:
+                batch_sizes.append(len(unreal_calls))
+            for item in s.get("content", []):
+                if item.get("type") != "text":
+                    continue
+                for line in item.get("text", "").splitlines():
+                    if not line.startswith("UE_AUDIT_V1 "):
+                        continue
+                    try:
+                        counts = json.loads(line[len("UE_AUDIT_V1 "):])["counts"]
+                        if not isinstance(counts, dict) or not all(type(v) is int and v >= 0 and k in ("native_calls", "graph_edits", "generations_completed", "validations_completed", "saves_completed") for k, v in counts.items()):
+                            continue
+                        runtime.update(counts)
+                        runtime_records += 1
+                    except (ValueError, KeyError, TypeError):
+                        continue
             for call in nested or []:
                 if not call.get("tool", "").startswith("unreal-mcp."):
                     continue
@@ -85,6 +133,13 @@ def audit(data):
                 if call.get("status") == "error":
                     g["errors"]["mcp:" + op] += 1
                 low = op.lower()
+                cat = category(op)
+                g["categories"][cat] += 1
+                timeline.append({"offset_seconds": (tm.get("ran", msg.get("time", {}).get("created", 0)) - data.get("info", {}).get("time", {}).get("created", 0)) / 1000, "category": cat, "operation": op, "status": call.get("status", "unknown")})
+                if low in ("getnativenodeschema", "get_symbol", "getsymbol") and inp and call.get("status") == "completed":
+                    if fingerprint in static_seen:
+                        g["static_repeated"][op] += 1
+                    static_seen.add(fingerprint)
                 if re.search(r"generate|regenerate|executegraph", low):
                     g["generation_calls"] += 1
                 if re.search(r"addgraphnode|addnode|addsubgraphnode|connectnodepins|disconnectnodepins|removegraphnode|setgraph|setnode|updatenode|creategraph", low):
@@ -99,13 +154,13 @@ def audit(data):
                     seen.clear()
                 if low == "execute_python":
                     g["python_batches"] += 1
-                    script = args.get("script", {})
-                    source = script.get("content", "") if isinstance(script, dict) else script
+                    source = python_source(args)
                     try:
                         tree = ast.parse(source)
                     except (SyntaxError, TypeError, ValueError):
                         g["python_unparsed"] += 1
                         continue
+                    g["python_parsed"] += 1
                     for node in ast.walk(tree):
                         if isinstance(node, ast.Call):
                             fn = node.func
@@ -123,7 +178,16 @@ def audit(data):
         t = g["tokens"]
         denominator = t["input"] + t["cache_read"]
         g["cache_read_fraction"] = t["cache_read"] / denominator if denominator else None
-    return {"models": groups, "session_totals": {
+    categories = collections.Counter()
+    static_repeated = collections.Counter()
+    for g in groups.values():
+        categories.update(g["categories"])
+        static_repeated.update(g["static_repeated"])
+    return {"optimization": {"categories": categories, "static_schema_repeat_candidates": static_repeated,
+            "mcp_batch_sizes": batch_sizes, "runtime_counts": runtime, "runtime_records": runtime_records,
+            "python_parsed": sum(g["python_parsed"] for g in groups.values()),
+            "python_unparsed": sum(g["python_unparsed"] for g in groups.values())},
+        "timeline": timeline, "models": groups, "session_totals": {
         k: data.get("info", {}).get(k) for k in ("cost", "tokens", "outcome")},
         "limitations": [
             "Nested MCP counts use recorded metadata, not JavaScript source estimates.",
@@ -133,18 +197,25 @@ def audit(data):
             "Response bytes are serialized content, including images, not model input tokens.",
             "Timing uses unions of recorded intervals; assistant time is not pure inference.",
             "Errors count explicit error statuses only, not errors embedded in successful responses.",
-            "No per-plan-stage attribution without explicit stage markers."
+            "No per-plan-stage attribution without explicit stage markers.",
+            "Timeline timestamps are parent tool timestamps, not individual MCP durations.",
+            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers."
         ]}
 
 
 def markdown(report):
-    lines = ["# OpenCode session audit", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    opt = report["optimization"]
+    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for model, g in report["models"].items():
         lines.append(f"| {model} | {g['messages']} | {g['mcp_total']} | {g['python_batches']} | {g['graph_edit_calls']} | {g['repeated_reads']} | {g['retries']} | {g['tool_seconds']:.2f} | {g['cost']:.6f} |")
     lines.extend(["", ""])
     lines.extend(["## Details", ""])
     for model, g in report["models"].items():
         lines.extend([f"### {model}", "", f"- Text response bytes: {g['content_bytes'].get('text', 0)}", f"- Image response bytes: {g['content_bytes'].get('image', 0)}", f"- Generation call candidates: {g['generation_calls']}", f"- Validation call sites: {g['validation_call_sites']}", f"- Missing nested metadata: {g['missing_nested_metadata']}", ""])
+    lines.extend(["## Timeline (consecutive operation categories)", ""])
+    for cat, entries in __import__("itertools").groupby(report["timeline"], key=lambda e: e["category"]):
+        events = list(entries)
+        lines.append(f"- {events[0]['offset_seconds']:.1f}s: {cat}, {len(events)} calls")
     lines.extend(["## Limitations", ""] + ["- " + x for x in report["limitations"]])
     return "\n".join(lines)
 
