@@ -1,10 +1,11 @@
-param([ValidateSet('Unreal','OpenCode','Pi','Hermes')][string[]]$Targets=@('Unreal','OpenCode','Pi'),[switch]$Apply)
+param([string[]]$Targets,[switch]$Apply)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
 if (!(Test-Path (Join-Path $source 'visual-review\SKILL.md'))) { throw 'Missing canonical skills' }
-$paths=@{Unreal=$deployment.Unreal;OpenCode=$deployment.OpenCode;Pi=$deployment.Pi}
+if(!$Targets){$Targets=@('Unreal')+@($skillDestinations.Keys | Sort-Object)}
+foreach($t in $Targets){if($t -notin @('Unreal','Hermes') -and !$skillDestinations.ContainsKey($t)){throw "Unknown destination: $t"}}
 foreach($t in $Targets){
  if ($t -eq 'Unreal') { & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -Install -Apply:$Apply; continue }
  if ($t -eq 'Hermes') {
@@ -21,7 +22,7 @@ foreach($t in $Targets){
    if($Apply){ & hermes config set skills.external_dirs $json; if($LASTEXITCODE -ne 0){throw 'Hermes configuration failed'} }
    continue
  }
- $p=Resolve-ClientSkillPath $paths[$t] $source
+ $p=Resolve-ClientSkillPath $skillDestinations[$t].Path $source
  $old=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
  if($old -and ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)){
    if($old.LinkType -eq 'Junction' -and (@($old.Target) -contains $source -or @($old.Target) -contains $deployment.Unreal)){Write-Host "Already linked: $p";continue}
