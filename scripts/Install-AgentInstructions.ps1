@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param([ValidateSet('OpenCode','Pi')][string[]]$Targets=@('OpenCode','Pi'),[switch]$Apply)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root=Split-Path $PSScriptRoot -Parent
 $common=Get-Content -LiteralPath (Join-Path $root 'instructions/common.md') -Raw
 $begin='<!-- unreal-agent-skills:begin -->'
 $end='<!-- unreal-agent-skills:end -->'
-$paths=@{OpenCode=(Join-Path $env:USERPROFILE '.config/opencode/AGENTS.md');Pi=(Join-Path $env:USERPROFILE '.pi/agent/AGENTS.md')}
+$paths=@{OpenCode=$deployment.OpenCodeInstructions;Pi=$deployment.PiInstructions}
 foreach($t in $Targets){
     $p=$paths[$t]
     $adapter=Get-Content -LiteralPath (Join-Path $root ('instructions/'+$t.ToLowerInvariant()+'.md')) -Raw

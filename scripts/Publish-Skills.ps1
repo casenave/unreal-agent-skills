@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param([switch]$Install,[switch]$Apply,[switch]$FromSync,[switch]$CheckOnly,[string]$GitExe='git')
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
-$library=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary'
-$dest=Join-Path $library 'skills'
-$state=Join-Path $env:LOCALAPPDATA 'UnrealAgentSkills'
+$dest=$deployment.Unreal
+$library=Split-Path $dest -Parent
+$state=$deployment.State
 $manifest=Join-Path $state 'deployed-skills.json'
 $lock=$null
 function Get-TreeFingerprint([string]$Path) {
@@ -41,7 +42,7 @@ if (!$FromSync -and ($Apply -or $CheckOnly)) {
 }
 try {
     $branch=& $GitExe -C $root rev-parse --abbrev-ref HEAD
-    if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') { throw 'Publish from clean main only.' }
+    if ($LASTEXITCODE -ne 0 -or $branch -ne $deployment.Branch) { throw 'Publish from clean main only.' }
     $dirty=& $GitExe -C $root status --porcelain --untracked-files=normal
     if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Publish from clean main only.' }
     $revision=& $GitExe -C $root rev-parse HEAD
@@ -84,7 +85,7 @@ try {
     New-Item -ItemType Directory -Force -Path $library,$state | Out-Null
     $id=[Guid]::NewGuid().ToString('N')
     $stage=Join-Path $library "skills.stage-$id"
-    $backup=Join-Path $state "skills-backup-$id"
+    $backup=Join-Path $library "skills-backup-$id"
     $newManifest=Join-Path $state "manifest-$id.json"
     New-Item -ItemType Directory -Path $stage | Out-Null
     $moved=$false

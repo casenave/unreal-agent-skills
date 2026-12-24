@@ -1,13 +1,14 @@
 param([ValidateSet('Unreal','OpenCode','Pi','Hermes')][string[]]$Targets=@('Unreal','OpenCode','Pi'),[switch]$Apply)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
 if (!(Test-Path (Join-Path $source 'visual-review\SKILL.md'))) { throw 'Missing canonical skills' }
-$paths=@{Unreal="$env:LOCALAPPDATA\UnrealAssetLibrary\skills";OpenCode="$env:USERPROFILE\.config\opencode\skills\unreal";Pi="$env:USERPROFILE\.pi\agent\skills\unreal"}
+$paths=@{Unreal=$deployment.Unreal;OpenCode=$deployment.OpenCode;Pi=$deployment.Pi}
 foreach($t in $Targets){
  if ($t -eq 'Unreal') { & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -Install -Apply:$Apply; continue }
  if ($t -eq 'Hermes') {
-   $librarySkills=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills'
+   $librarySkills=$deployment.Unreal
    if (!(Test-Path (Join-Path $librarySkills 'skill-maintenance\SKILL.md'))) {throw 'Publish physical Unreal skills first'}
    if (!(Get-Command hermes -ErrorAction SilentlyContinue)) {throw 'Hermes CLI not found'}
    $raw=(& hermes config get skills.external_dirs | Out-String).Trim()
@@ -21,9 +22,16 @@ foreach($t in $Targets){
    continue
  }
  $p=$paths[$t]
+ if ($t -eq 'OpenCode') {
+   $parent=Get-Item -LiteralPath (Split-Path $p -Parent) -Force -ErrorAction SilentlyContinue
+   if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+     if (@($parent.Target) -notcontains $deployment.Unreal -and @($parent.Target) -notcontains $source) {throw 'Unexpected skills root link; configure OpenCode explicitly.'}
+     $p=$parent.FullName
+   }
+ }
  $old=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
  if($old -and ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)){
-   if($old.LinkType -eq 'Junction' -and @($old.Target) -contains $source){Write-Host "Already linked: $p";continue}
+   if($old.LinkType -eq 'Junction' -and (@($old.Target) -contains $source -or @($old.Target) -contains $deployment.Unreal)){Write-Host "Already linked: $p";continue}
    throw "Existing link requires manual review: $p"
  }
  $backup="$p.backup-$(Get-Date -Format yyyyMMdd-HHmmssfff)"

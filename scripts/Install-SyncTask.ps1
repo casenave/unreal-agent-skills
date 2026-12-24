@@ -5,9 +5,10 @@ param(
     [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root = Split-Path $PSScriptRoot -Parent
 $sync = Join-Path $PSScriptRoot 'Sync.ps1'
-$name = 'UnrealAgentSkills-Sync'
+$name = $deployment.TaskName
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $existing = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
 if ($existing -and @($existing.Actions | Where-Object { $_.Arguments -notlike "*$sync*" }).Count -gt 0) {
@@ -28,7 +29,7 @@ $wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
 $launcher = Join-Path $PSScriptRoot 'Sync-Hidden.vbs'
 if (!(Test-Path -LiteralPath $wscript) -or !(Test-Path -LiteralPath $launcher)) { throw 'Hidden sync launcher unavailable; existing task not changed.' }
 $branch = & $git -C $root rev-parse --abbrev-ref HEAD
-if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') { throw 'Install from the deployment checkout on main.' }
+if ($LASTEXITCODE -ne 0 -or $branch -ne $deployment.Branch) { throw 'Install from the deployment checkout on main.' }
 # The trigger uses a persistent repetition interval (no end duration).
 $arguments = '//B //NoLogo "' + $launcher + '" "' + $ps + '" "' + $sync + '" "' + $git + '"'
 Write-Host "Task: $name | User: $user | Interval: $IntervalMinutes minutes, plus logon"

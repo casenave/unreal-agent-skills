@@ -1,8 +1,9 @@
 [CmdletBinding()]
 param([string]$GitExe = 'git')
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root = Split-Path $PSScriptRoot -Parent
-$state = Join-Path $env:LOCALAPPDATA 'UnrealAgentSkills'
+$state = $deployment.State
 New-Item -ItemType Directory -Force -Path $state | Out-Null
 $log = Join-Path $state 'sync.log'
 $statusFile = Join-Path $state 'sync-status.txt'
@@ -36,7 +37,7 @@ function Invoke-GitChecked {
 }
 function Assert-CleanMain {
     $branch = Invoke-GitChecked -GitArgs @('rev-parse','--abbrev-ref','HEAD')
-    if ($branch -ne 'main') { throw 'Deployment checkout is not on main. No files updated.' }
+    if ($branch -ne $deployment.Branch) { throw 'Deployment checkout is not on main. No files updated.' }
     $dirty = Invoke-GitChecked -GitArgs @('status','--porcelain','--untracked-files=normal')
     if ($dirty) { throw 'Deployment checkout is dirty. Review changes manually. No files updated.' }
 }
@@ -58,10 +59,8 @@ try {
         Move-Item -LiteralPath $log -Destination "$log.previous" -Force
     }
     Assert-CleanMain
-    $origin = Invoke-GitChecked -GitArgs @('remote','get-url','origin')
-    if ($origin -notmatch '^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)casenave/unreal-agent-skills(\.git)?/?$') {
-        throw 'Unexpected origin; refusing automatic sync.'
-    }
+    $origin = Invoke-GitChecked -GitArgs @('remote','get-url',$deployment.Remote)
+    if ($deployment.ExpectedOrigin -and $origin -cne $deployment.ExpectedOrigin) { throw 'Configured origin mismatch.' }
     $env:GIT_TERMINAL_PROMPT = '0'
     $env:GCM_INTERACTIVE = 'Never'
     if ($origin -match '^(git@|ssh://)') {
@@ -69,7 +68,7 @@ try {
         $env:GIT_SSH_COMMAND = 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
     }
     $before = Invoke-GitChecked -GitArgs @('rev-parse','HEAD')
-    Invoke-GitChecked -GitArgs @('fetch','--no-tags','--no-recurse-submodules','origin','main') | Out-Null
+    Invoke-GitChecked -GitArgs @('fetch','--no-tags','--no-recurse-submodules',$deployment.Remote,$deployment.Branch) | Out-Null
     $target = Invoke-GitChecked -GitArgs @('rev-parse','FETCH_HEAD')
     Assert-CleanMain
     $current = Invoke-GitChecked -GitArgs @('rev-parse','HEAD')
