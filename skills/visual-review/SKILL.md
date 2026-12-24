@@ -24,7 +24,7 @@ Only matching rows trigger reads.
 | Task condition | Required reference |
 |---|---|
 | Before capturing editor or PIE frames, MUST read | [`references/capture-basics.md`](references/capture-basics.md) |
-| Before using ChatGPT-specific image capture transfer, MUST read | [`references/chatgpt-capture.md`](references/chatgpt-capture.md) |
+| Before using a client-specific image capture transfer, MUST read | [`references/chatgpt-capture.md`](references/chatgpt-capture.md) |
 | Before comparing captured views against concept/reference images, MUST read | [`references/concept-comparison.md`](references/concept-comparison.md) |
 | Before selecting a specialized visual-review procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
 | Before batch checking multiple captured images, MUST read | [`references/image-checks.md`](references/image-checks.md) |

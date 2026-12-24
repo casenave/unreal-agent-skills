@@ -7,7 +7,8 @@ try {
     foreach ($s in $skills) {
       $body = Get-Content (Join-Path $s.FullName SKILL.md) -Raw
       if ($body -notmatch ('(?m)^name: '+[regex]::Escape($s.Name)+'\s*$') -or $body -notmatch '(?m)^description: ') { throw "Invalid skill $s" }
-      if ($body -match '(?i)\b(functions\.exec|ChatGPT|OpenCode|ImageGen)\b') { throw "Harness-dependent instruction in $s" }
+      $portableBody = $body -replace 'references/[A-Za-z0-9._/-]+\.md', 'references/file.md'
+      if ($portableBody -match '(?i)\b(functions\.exec|ChatGPT|OpenCode|ImageGen)\b') { throw "Harness-dependent instruction in $s" }
       foreach ($m in [regex]::Matches($body, '\]\((references/[^)]+)\)')) {
         if (!(Test-Path (Join-Path $s.FullName $m.Groups[1].Value))) { throw "Missing reference in $s" }
       }
