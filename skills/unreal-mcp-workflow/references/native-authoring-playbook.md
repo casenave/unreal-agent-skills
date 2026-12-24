@@ -20,6 +20,7 @@ Use this as a short routing and evidence contract, not a second copy of the work
 | Niagara stacks/systems | `NiagaraToolsets.NiagaraToolset_System` | niagara-authoring |
 | Gameplay Ability + Tags | `GASToolsets.GameplayAbilityToolset`, `GameplayTagsToolset.GameplayTagsToolset` | gameplay-authoring |
 | UMG / MVVM | `UMGEditor.WidgetBlueprintEditorSubsystem`, `MVVMToolset.MVVMToolset` | ui-authoring |
+| MetaSounds discovery, inspection, graph batching | `MetaSoundToolset.MetaSoundDiscoveryToolset`, `MetaSoundToolset.MetaSoundInspectionToolset`, `MetaSoundToolset.MetaSoundAuthoringToolset` | audio-authoring |
 | Sequencer / Control Rig | `SequencerScripting.MovieSceneSequenceExtensions`, `ControlRigEditor.ControlRigSequencerEditorLibrary` | cinematic-authoring |
 | Data Tables / World Partition | `EditorToolset.DataTableToolset`, `Engine.WorldPartitionBlueprintLibrary` | gameplay-authoring / pcg-world-generation |
 

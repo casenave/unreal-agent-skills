@@ -14,3 +14,7 @@ Read unreal-mcp-workflow and visual-review; discover native Sequencer core, bind
 - Play/scrub in owned context; capture representative actual frames, check framing, clipping, continuity, occlusion, timing and transitions. A created sequence is not proof of correct playback or rendered video. If render authorized inspect actual render settings, output directory and artifact; verify frame count/duration and sample frames when a decoder is available. Preserve source sequence and report unresolved visual or timing gaps.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Native sequence composition
+
+For reusable sequences/subsequences, tagged bindings, event tracks, cameras and Control Rig, load [Sequencer recipes](references/native-sequencer.md) on demand. Keep execution and verification rules in unreal-mcp-workflow.

@@ -17,3 +17,7 @@ Use unreal-mcp-workflow and asset-licensing. Discover native MetaSound fundament
 - Profile voice count and runtime cost under representative load. Verify native playback in packaged build when shipping; avoid external calls and paid assets unless authorized. New graph and audio evaluation recipes require target testing.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Native procedural audio
+
+For reusable patches/sources, presets, graph parameters, gameplay events, spatial playback and mixing, load [MetaSounds recipes](references/native-metasounds.md) only when needed. Use the common native workflow for batching and readback.

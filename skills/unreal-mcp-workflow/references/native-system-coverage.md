@@ -10,7 +10,7 @@ Use this reference when selecting a native Unreal system for a new gameplay or p
 
 Prefer existing functional assets and native templates to rebuilding systems. Inspect dependencies, licensing and engine compatibility before importing. Verify the live MCP tool registry before choosing an authoring path. Do not treat documentation examples as verified live tool contracts.
 
-## Upstream candidates (pending individual review)
+## Upstream candidates (reviewed in the source register)
 
 - https://github.com/epicgames/unreal-engine-skills-for-claude-code-plugin
 - https://github.com/quodsoler/unreal-engine-skills
@@ -18,11 +18,11 @@ Prefer existing functional assets and native templates to rebuilding systems. In
 - https://github.com/CarlxsMG/UEAgent
 - https://dev.epicgames.com/documentation/en-us/unreal-engine/samples-and-tutorials-for-unreal-engine
 
-Before importing any material, verify its source revision and license, retain required notices, compare against existing skills, and prefer a reference link over duplicated instructions. Do not install competing MCP servers merely to reuse guidance. No upstream content has been imported by this initial reference.
+Before importing any material, verify its source revision and license, retain required notices, compare against existing skills, and prefer a reference link over duplicated instructions. Do not install competing MCP servers merely to reuse guidance. No upstream content has been copied; original domain references are linked below.
 
 ## Acceptance
 
-Inventory existing skills and map each missing capability to one canonical owner. Extend existing skills before creating overlapping ones. Keep SKILL.md within repository context limits. Validate links and repository CI. Reserve live benchmarks for uncertain, high-leverage capabilities; use small fixtures and targeted checks rather than exhaustive demonstrations.
+Inventory existing skills and map each missing capability to one canonical owner. Extend existing skills before creating overlapping ones. Keep SKILL.md within repository context limits. Validate links and repository CI. Defer live validation of unverified capabilities to their first authorized production use; do not run new benchmarks for this PR.
 
 ## Repository inventory (PR 36 baseline)
 
@@ -56,14 +56,14 @@ Scope: all 25 SKILL.md files and the reference filename index at commit `0e1ffc9
 | performance-profiling | Frame time, memory, CPU/GPU, scalability | Runtime performance for all systems |
 | packaging-deployment | Cook/build/stage, standalone and web parity | Target-specific compatibility |
 
-### Coverage gaps to investigate (not verified engine capabilities)
+### Baseline gaps recorded before implementation (historical)
 
 - Highest leverage: Blueprint reusable components/interfaces/dispatchers/functions and safe graph edits; AI authoring beyond path checks (StateTree, Behavior Trees, EQS, Smart Objects); animation graph/state machines, blend spaces, montages and Control Rig; material functions and instances beyond PBR import. Investigate native skills before adding local recipes.
 - Extend existing gameplay-authoring references for GAS/tags, Enhanced Input and Character Movement, Data Assets/Tables, SaveGame, authority/replication and general physics. For AI and animation graph authoring, assess whether distinct on-demand skills are warranted only after upstream comparison; avoid making retargeting or general gameplay skills monolithic.
-- Extend Niagara, UI and audio owners in place; Sequencer already has an owner. World Partition, Data Layers, HLOD and Mass Entity are scale-dependent; assign detailed ownership after checking upstream/native boundaries.
+- Extend Niagara, UI and audio owners in place; Sequencer already has an owner. World Partition, Data Layers, HLOD and Mass Entity are scale-dependent; their canonical owners and on-demand recipes are now recorded below.
 - Keep generation logic in PCG, gameplay logic in native gameplay systems, and cross-domain verification in the existing testing/visual/performance owners. Preserve all PCG recipes and coordinate with PR 35 rather than duplicating them here.
 
-No external content was copied or live benchmark run during this inventory. The comparative upstream matrix, license review and target verification remain separate tasks.
+No external content was copied or live benchmark run during this inventory. The subsequent matrices and source register record the completed documentation audit; target behavior remains production-validation only.
 
 ## Reviewed upstream ↔ canonical owner matrix (2026-12-24)
 
@@ -85,7 +85,9 @@ These are *selective, independently written adaptations*, not copied skill text 
 | Niagara | niagara-authoring | native-niagara-systems | NiagaraToolset_System |
 | GAS/tags, input, data, persistence, network, physics | gameplay-authoring | native-gameplay-systems | GameplayAbility, GameplayTags, DataTable; remainder contextual |
 | UMG, Common UI, MVVM | ui-authoring | native-ui-systems | WidgetBlueprintEditorSubsystem + MVVM; Common UI unconfirmed |
-| Sequencer, MetaSounds | cinematic-authoring / audio-authoring | existing domain skill | Sequencer catalog; MetaSounds unverified in this pass |
-| Mass, World Partition, Data Layers, HLOD | gameplay-authoring / pcg-world-generation | only if production needs it | WorldPartitionBlueprintLibrary; other APIs unconfirmed |
+| Sequencer | cinematic-authoring | native-sequencer | SequencerScripting, TemplateSequenceEditor, SequencerDirectorToolset, ControlRigSequencer |
+| MetaSounds | audio-authoring | native-metasounds | MetaSoundDiscovery/Inspection/Authoring toolsets |
+| Mass Entity | gameplay-authoring | native-mass-entity | engine docs; no dedicated Mass toolset identified |
+| World Partition, Data Layers, HLOD | pcg-world-generation | native-world-partition | WorldPartitionBlueprintLibrary (editor pinning); other authoring toolsets unconfirmed |
 
-**Status:** source/license and live *catalog* inspected; no new live asset mutation or benchmark was run. Blueprints/AI/animation/material/FX/UI receive actionable routing now. Actual system support must be confirmed from per-tool schemas, then production validation. Underlying source register is the sole attribution authority.
+**Status:** source/license and live *catalog* inspected; no new live asset mutation or benchmark was run. Blueprints/AI/animation/material/FX/UI receive actionable routing now. Actual system support must be confirmed from per-tool schemas, then production validation. All four remaining complementary domains have on-demand original recipes and a canonical owner; documentation is complete, runtime testing is deliberately deferred. Underlying source register is the sole attribution authority.

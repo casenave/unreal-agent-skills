@@ -11,7 +11,7 @@ Read procedural-layout and the native PCG generation skill before editing. Disco
 - Duplicate a level only when needed. Save the new level asset before loading it: in UE 5.9 a dirty duplicated map blocked LoadLevel even when the previous map was saved.
 - Spawn graph instances with bounds covering the intended geometry. Check execution sources, execute and inspect returned messages. Stop on generation errors unless explicitly authorized to diagnose.
 - Use pcg-graph-composition for multi-layer worlds and pcg-validation-optimization for acceptance. Keep greybox separate from final art.
-Evidence: UE 5.9 editor benchmark generated a 200 m forest, a 1 km medieval city and a 2 km countryside composition. This establishes editor generation, not runtime streaming, artistic quality or playability.
+Evidence: UE 5.9 editor benchmarks generated forests and settlements; these do not prove runtime streaming, appearance or playability.
 
 ## Biome Core on non-Landscape surfaces (UE 5.9)
 
@@ -32,3 +32,6 @@ Read [PCG-first contract and T8 evidence](references/pcg-first-world-authoring-r
 - Expand by extending the domain, not scaling the existing playable core. Read [tiled extension and seam checks](references/tiled-extension.md) for the observed fallback prototype and graph-based peripheral sampling.
 
 For significant reusable lessons, follow skill-maintenance.
+
+
+For World Partition, Data Layers, Level Instances, HLOD and PCG streaming integration, load [large-world architecture](references/native-world-partition.md) only when necessary. Do not assume packaged WASM support.

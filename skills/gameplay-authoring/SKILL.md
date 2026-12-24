@@ -22,3 +22,5 @@ For significant reusable lessons, follow skill-maintenance.
 ## High-level native mechanics
 
 For reusable Blueprint components, interfaces, dispatchers and graph reconciliation; StateTree/Behavior Tree/EQS; GAS/tags; Enhanced Input; data assets, persistence and networking, load [native gameplay recipes](references/native-gameplay-systems.md) selectively. Keep shared discovery, safety, batching and readback policies in unreal-mcp-workflow.
+
+For data-oriented crowds requiring Mass Entity, load [Mass composition](references/native-mass-entity.md) on demand; ordinary gameplay does not require Mass.
