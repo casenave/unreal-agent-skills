@@ -37,6 +37,35 @@ try {
     & "$scripts/Install.ps1" -Targets OpenCode,Pi -Apply
     & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
     if(Test-Path (Join-Path $dest 'unreal')){throw 'Unexpected nested skill directory'}
+    # Exercise non-default branch/remote and a real fast-forward from an isolated Git remote.
+    $remote=(Join-Path $temp 'remote.git').Replace('\','/')
+    & git clone --quiet --bare $checkout $remote
+    if($LASTEXITCODE -ne 0){throw 'Bare remote creation failed'}
+    & git -C $checkout remote add fixture-remote $remote
+    if($LASTEXITCODE -ne 0){throw 'Adding fixture remote failed'}
+    $config.Remote='fixture-remote'
+    $config.ExpectedOrigin=$remote
+    $config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
+    & "$scripts/Sync.ps1"
+    if(!(Test-Path (Join-Path $config.State 'sync-source.json'))){throw 'Sync source not pinned'}
+    $writer=Join-Path $temp 'writer'
+    & git clone --quiet $remote $writer
+    if($LASTEXITCODE -ne 0){throw 'Writer clone failed'}
+    $relative='pcg-validation-optimization/scripts/validation_toolkit.py'
+    Add-Content -LiteralPath (Join-Path $writer "skills/$relative") -Value '# fixture update'
+    & git -C $writer add .
+    & git -C $writer -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm update
+    if($LASTEXITCODE -ne 0){throw 'Writer commit failed'}
+    & git -C $writer push --quiet origin fixture
+    if($LASTEXITCODE -ne 0){throw 'Writer push failed'}
+    & "$scripts/Sync.ps1"
+    & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
+    if(!(Select-String -LiteralPath (Join-Path $dest $relative) -Pattern '# fixture update' -Quiet)){throw 'Sync did not publish update'}
+    $config.ExpectedOrigin='https://example.invalid/wrong.git'
+    $config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
+    Expect-Failure { & "$scripts/Sync.ps1" }
+    $config.ExpectedOrigin=$remote
+    $config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
     $file=Join-Path $dest 'pcg-validation-optimization/scripts/validation_toolkit.py'
     Add-Content -LiteralPath $file -Value '# local edit'
     Expect-Failure { & "$scripts/Test.ps1" -Targets OpenCode }
@@ -45,7 +74,7 @@ try {
     $config.State=$dest
     $config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
     Expect-Failure { & "$scripts/Install.ps1" -Targets Unreal }
-    Write-Host 'OK: preview, physical publication, direct and nested junctions, resources, local edits, path overlap'
+    Write-Host 'OK: preview, physical publication, direct and nested junctions, resources, local edits, path overlap, custom Git remote/branch, fast-forward and invalid origin'
 } finally {
     # Remove fixture junctions without following them (including on Windows PowerShell 5.1).
     foreach($link in @((Join-Path $temp 'profile/.config/opencode/skills'),(Join-Path $temp 'profile/.pi/agent/skills/unreal'))){
