@@ -1,11 +1,11 @@
 ---
 name: pcg-world-generation
-description: "Generate forests, roads, cities and large procedural Unreal worlds using native PCG examples and primitives."
+description: "Generate Unreal worlds using PCG, Landscape, terrain, rivers and Water System; integrate World Partition, Data Layers, HLOD and biomes."
 ---
 
 # pcg-world-generation
 
-Read procedural-layout and the native PCG generation skill before editing. Discover installed plugins, example assets and live tool schemas. Reuse a matching graph or duplicate the closest example into project content; never edit engine/plugin originals.
+Read procedural-layout and the native PCG generation skill before editing. Discover plugins, examples and live schemas. Reuse a matching graph or duplicate the closest example into project content; never edit engine/plugin originals.
 - Define seed, world bounds in centimeters, road hierarchy, density per square meter and target platform. Start with a small owned validation level.
 - Inspect graph structure and schema; prefer PCG Primitives subgraphs over reinventing native operations. Expose meaningful parameters and verify instance overrides.
 - Duplicate a level only when needed. Save the new level asset before loading it: in UE 5.9 a dirty duplicated map blocked LoadLevel even when the previous map was saved.
@@ -33,6 +33,7 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 | Task condition | Required reference |
 |---|---|
 | Before editing Biome Core on non-Landscape geometry, MUST read | [`references/biome-core-on-non-landscape-surfaces-ue-5-9.md`](references/biome-core-on-non-landscape-surfaces-ue-5-9.md) |
+| Before authoring Landscape terrain, heightmaps, layers, Water Bodies, rivers or water splines, MUST read | [`references/native-terrain-water.md`](references/native-terrain-water.md) |
 | Before configuring World Partition, Data Layers, HLOD or PCG streaming, MUST read | [`references/native-world-partition.md`](references/native-world-partition.md) |
 | Before accepting or migrating a direct-construction world prototype, MUST read | [`references/pcg-first-world-authoring-required.md`](references/pcg-first-world-authoring-required.md) |
 | Before extending a world in tiles or validating peripheral seams, MUST read | [`references/tiled-extension.md`](references/tiled-extension.md) |

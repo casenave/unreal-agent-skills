@@ -1,6 +1,6 @@
 ---
 name: gameplay-authoring
-description: "Implement and debug Unreal gameplay mechanics, Blueprints and C++ architecture, interactions, collision, input and AI."
+description: "Author Blueprint, AI, StateTree, GAS, Mass, networking, Chaos physics, destruction and vehicles; implement input, interactions and collision."
 ---
 
 # Gameplay authoring
@@ -32,4 +32,5 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 | Task condition | Required reference |
 |---|---|
 | Before editing reusable Blueprint graphs, AI, GAS, tags, input, data assets, persistence or networking, MUST read | [`references/native-gameplay-systems.md`](references/native-gameplay-systems.md) |
+| Before implementing Chaos rigid bodies, constraints, fracture, Geometry Collections, destruction or vehicles, MUST read | [`references/native-chaos-vehicles.md`](references/native-chaos-vehicles.md) |
 | Before authoring Mass entities, fragments, traits, processors or crowds, MUST read | [`references/native-mass-entity.md`](references/native-mass-entity.md) |

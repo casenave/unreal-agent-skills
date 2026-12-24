@@ -1,6 +1,6 @@
 ---
 name: animation-retargeting
-description: "Transfer licensed skeletal animations to Unreal characters using native IK tools."
+description: "Author Animation Blueprints, state machines, blend spaces, montages, Control Rig and locomotion; retarget skeletal animations with native IK."
 ---
 
 # Animation retargeting

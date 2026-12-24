@@ -1,6 +1,6 @@
 ---
 name: procedural-layout
-description: "Build and diagnose parameterized Unreal PCG layouts, polygon roads and deterministic parcel placement; validate real generated geometry and gameplay."
+description: "Build PCG layouts, Shape Grammar, procedural buildings and Geometry Script parametric meshes; validate roads, parcels and collision."
 ---
 
 # Procedural layouts with PCG

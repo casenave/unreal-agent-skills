@@ -17,12 +17,12 @@ Use for live editor operations. Select the relevant domain skill and native skil
 
 ## Plan, execute, prove
 
-For substantial tasks follow autonomous execution; continue reversible authorized work to acceptance or a genuine blocker.
+For substantial tasks, follow autonomous execution to acceptance or a blocker.
 
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Load Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
 3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. A successful response or compilation does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
-4. Check actual package/class/graph/actor state, compilation diagnostics and runtime tests where applicable; save only the intended resources. Use visual-review for image delivery. If a necessary tool, plugin or permission is absent, give the precise limitation; do not invent API or results.
+4. Read back assets, compilation and runtime; save only scoped resources. Use visual-review for image delivery. If a necessary tool, plugin or permission is absent, give the precise limitation; do not invent API or results.
 
 ## MCP efficiency gate
 
@@ -30,7 +30,7 @@ Follow the efficient MCP execution contract: cache verified schemas, batch nativ
 
 ## Recovery and continuity
 
-Distinguish schema, transport, execution and compilation errors. Retry independent reads at most twice with revised diagnostics. After reconnect check world, logs and registry. Slow-tool timeouts do not prove an editor crash; verify PID/responsiveness. Normalize paths before prefixing roots (duplicate slashes crashed UE 5.9). Never restart, stop PIE, change projects/config or undo another session without authorization. Rebaseline on concurrent changes. Checkpoint scope, world, attempts/completions, save evidence and next step.
+Classify schema, transport, execution and compile failures. Retry independent reads at most twice. On reconnect verify world, logs and registry; timeouts alone do not prove crash. Normalize paths (duplicate slashes crashed UE 5.9). Never restart, stop PIE, switch projects/config or undo another session without permission. Rebaseline concurrent changes; checkpoint scope, world, outcomes, evidence and next step.
 
 For reusable lessons, follow skill-maintenance.
 
@@ -48,6 +48,7 @@ Only matching rows trigger reads.
 | Before using compact tool contracts, MUST read | [`references/compact-tool-workflow.md`](references/compact-tool-workflow.md) |
 | Before loading task-selected shared references, MUST read | [`references/conditional-reference-loading.md`](references/conditional-reference-loading.md) |
 | Before batching or auditing MCP calls, MUST read | [`references/efficient-mcp-execution.md`](references/efficient-mcp-execution.md) |
+| Before implementing unfamiliar complex native systems or replacing native UE behavior with custom code, MUST read | [`references/official-example-crosswalk.md`](references/official-example-crosswalk.md) |
 | Before editing native systems/graphs, MUST read | [`references/native-authoring-playbook.md`](references/native-authoring-playbook.md) |
 | Before batching operations in editor Python, MUST read | [`references/python-batching.md`](references/python-batching.md) |
 | Before routing multi-domain tasks, MUST read | [`references/skill-routing.md`](references/skill-routing.md) |
