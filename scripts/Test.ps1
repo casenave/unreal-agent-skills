@@ -19,6 +19,17 @@ foreach($t in $Targets){
    Write-Host "OK Hermes : $($skills.Count) skills listed; verify enabled status and runtime reads separately"
    continue
  }
+ # Preserve a direct OpenCode skills-root junction; never create a nested link inside it.
+ if ($t -eq 'OpenCode') {
+   $direct=Get-Item -LiteralPath (Split-Path $paths[$t] -Parent) -Force -ErrorAction SilentlyContinue
+   if ($direct -and ($direct.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+     $physical=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills'
+     if ($direct.LinkType -ne 'Junction' -or @($direct.Target) -notcontains $physical) {throw "Unexpected OpenCode skills root link: $($direct.FullName)"}
+     & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -CheckOnly
+     Write-Host "OK OpenCode: direct skills root junction"
+     continue
+   }
+ }
  $p=$paths[$t]
  $link=Get-Item -LiteralPath $p -Force
  $librarySkills=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary\skills'
