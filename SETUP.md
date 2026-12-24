@@ -18,6 +18,8 @@ Select only the targets you use; for example, -Targets Unreal,OpenCode,Pi. Resta
 
 Defaults preserve compatibility with existing Windows installations. To use different locations or a fork, create an ignored `deployment.local.json` beside README.md. See [example and adapter details](integrations/windows/README.md). Each deployment needs disjoint absolute paths, a distinct State directory and task name. Existing direct skills-root and nested junctions to the canonical or physical skills directory are accepted, for OpenCode and Pi; unexpected junctions are rejected. The test hashes the entire tree. Configured remote/branch must refer to a trusted checkout; sync pins the source on first successful use. To change it deliberately, review the old state and use a separate State directory. No changes are needed for existing defaults.
 
+For arbitrary client IDs and paths, use the [generic destination registry](integrations/windows/README.md#generic-destinations-windows). The legacy defaults remain available for existing installations.
+
 ## Using the shared skills
 
 Local clients read the skill directories through their existing discovery paths. A remote MCP client can discover and read SKILL.md with AgentPluginToolset.ListCapabilities/GetCapabilities; auxiliary references may need a separate authorized file read or GitHub fetch. Existing OpenCode/Pi junctions can point to UnrealAssetLibrary/skills, which must be a real directory; only install/test the Unreal physical deployment in that setup. Refresh discovery after synchronization and test the actual image/vision capabilities of the chosen model.

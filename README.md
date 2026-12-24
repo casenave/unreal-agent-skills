@@ -49,6 +49,10 @@ npx skills add casenave/unreal-agent-skills --skill unreal-mcp-workflow
 
 This installs instructions, not Unreal Engine, MCP servers or asset-library utilities. CLI installation has not yet been tested by this project. Verify that your client can also read the installed references.
 
+### Direct installation (any platform)
+
+Clone or download this repository and expose the entire `skills/` directory to your client's documented skill loader, preserving references and scripts. No Windows adapter is required. For arbitrary named Windows destinations, see [generic deployment configuration](integrations/windows/README.md#generic-destinations-windows).
+
 ### Optional Git and Windows shared deployment
 
 ```powershell

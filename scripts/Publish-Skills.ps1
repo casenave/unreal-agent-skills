@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
-$dest=$deployment.Unreal
+$dest=$physicalSkillsPath
 $library=Split-Path $dest -Parent
 $state=$deployment.State
 $manifest=Join-Path $state 'deployed-skills.json'
