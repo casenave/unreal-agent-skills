@@ -41,3 +41,14 @@ Count each event once; graph edits may also be native calls, so do not sum categ
 ## Offline feedback loop
 
 Export the normal OpenCode session locally and run `python tools/audit_agent_session.py SESSION.json --format markdown` from the repository root. No inference or editor connection is required. Keep raw exports private. Review static schema repeat candidates, batch sizes, Python parse coverage, runtime markers and validation evidence. Improve the relevant skill or reusable helper; evaluate during the next real production task. Do not rerun an entire task solely to compare LLMs. Counts are not quality metrics; preserve native PCG semantics, gameplay and acceptance criteria.
+
+
+## Capability-aware visual acceptance
+
+Check the effective model and endpoint capabilities before capturing a large image set. A custom client model alias must declare image input only when supported by the endpoint. Test one actual screenshot and require specific visible observations; a successful transport or a model assertion alone is not artistic acceptance. T8.7 demonstrated that a text-only client declaration can block image reading even when the configured endpoint may accept images. Correct the declaration and retest before introducing a separate reviewer. If vision remains unavailable, delegate to an authorized cloud multimodal reviewer or report acceptance blocked. Do not require local inference.
+
+## T8.7 production lessons
+
+Use dedicated graph copies to protect shared source assets. Compose terrain-aligned spline corridors, spatial Difference exclusions, contextual vegetation and collision-aware stone scatter using verified native PCG contracts. Validate multiple seeds, restore the baseline seed and compare digests. Check terrain seams, support, exclusion overlaps and actual PIE traversal, then save only authorized packages and reload to verify persistence. Document intentional exclusions and geometric outliers; do not silently discard failed probes. Keep terrain migration and packaged runtime performance separate from editor acceptance.
+
+The final T8.7 audit recorded 818 MCP calls, 240 discovery calls, 73 static repeat candidates and 112 Python batches. These are baseline observations, not optimization guarantees. The final export reported zero runtime markers despite extensive validation reported by the agent; instrument actual helper calls rather than treating static detection as proof.
