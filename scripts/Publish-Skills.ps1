@@ -1,38 +1,14 @@
 [CmdletBinding()]
 param([switch]$Install,[switch]$Apply,[switch]$FromSync,[switch]$CheckOnly,[string]$GitExe='git')
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
-$library=Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary'
-$dest=Join-Path $library 'skills'
-$state=Join-Path $env:LOCALAPPDATA 'UnrealAgentSkills'
+$dest=$physicalSkillsPath
+$library=Split-Path $dest -Parent
+$state=$deployment.State
 $manifest=Join-Path $state 'deployed-skills.json'
 $lock=$null
-function Get-TreeFingerprint([string]$Path) {
-    $dir=Get-Item -LiteralPath $Path -Force
-    if (!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw "Expected real directory, not link: $Path"
-    }
-    $pending=New-Object 'System.Collections.Generic.Queue[string]'
-    $pending.Enqueue($dir.FullName)
-    $entries=New-Object 'System.Collections.Generic.List[string]'
-    while ($pending.Count -gt 0) {
-        foreach ($child in Get-ChildItem -LiteralPath ($pending.Dequeue()) -Force) {
-            if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected reparse point: $($child.FullName)" }
-            if ($child.PSIsContainer) { $pending.Enqueue($child.FullName) }
-            else {
-                $rel=$child.FullName.Substring($dir.FullName.Length+1).Replace('\','/')
-                $entries.Add("$rel|$((Get-FileHash -LiteralPath $child.FullName -Algorithm SHA256).Hash)")
-            }
-        }
-    }
-    if ($entries.Count -eq 0) { throw "Empty skill tree: $Path" }
-    $sha=[Security.Cryptography.SHA256]::Create()
-    try {
-        $bytes=[Text.Encoding]::UTF8.GetBytes((($entries | Sort-Object) -join [Environment]::NewLine))
-        return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','')
-    } finally { $sha.Dispose() }
-}
 if (!$Install -and !$CheckOnly -and !(Test-Path -LiteralPath $manifest)) { return }
 if (!$FromSync -and ($Apply -or $CheckOnly)) {
     New-Item -ItemType Directory -Force -Path $state | Out-Null
@@ -41,28 +17,31 @@ if (!$FromSync -and ($Apply -or $CheckOnly)) {
 }
 try {
     $branch=& $GitExe -C $root rev-parse --abbrev-ref HEAD
-    if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') { throw 'Publish from clean main only.' }
+    if ($LASTEXITCODE -ne 0 -or $branch -ne $deployment.Branch) { throw 'Publish from the configured clean deployment branch only.' }
     $dirty=& $GitExe -C $root status --porcelain --untracked-files=normal
-    if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Publish from clean main only.' }
+    if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Publish from the configured clean deployment branch only.' }
     $revision=& $GitExe -C $root rev-parse HEAD
     if ($LASTEXITCODE -ne 0) { throw 'Cannot identify source revision.' }
     $wanted=Get-TreeFingerprint $source
     $lib=Get-Item -LiteralPath $library -Force -ErrorAction SilentlyContinue
     if ($lib -and (!$lib.PSIsContainer -or ($lib.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
-        throw 'UnrealAssetLibrary itself must be a real directory.'
+        throw 'Deployment parent must be a real directory.'
     }
     $old=Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
     $managed=Test-Path -LiteralPath $manifest
     $record=$null
     if ($managed) {
         $record=Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+        if (($record.source -and $record.source -ne $source) -or ($record.destination -and $record.destination -ne $dest)) {
+            throw 'Manifest belongs to another deployment. Use a separate State directory.'
+        }
         if (!$old) { throw 'Managed skills directory is missing. Inspect before reinstalling.' }
         $actual=Get-TreeFingerprint $dest
         if ($actual -ne $record.fingerprint) { throw 'Deployed skills have local changes. Preserve and reconcile before publishing.' }
         if ($actual -eq $wanted) {
             if ($CheckOnly) { Write-Host "OK: real Unreal skills match $revision"; return }
-            if (($Apply -or $FromSync) -and $record.revision -ne $revision) {
-                @{fingerprint=$wanted;revision=$revision} | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding UTF8
+            if (($Apply -or $FromSync) -and ($record.revision -ne $revision -or !$record.source -or !$record.destination)) {
+                @{fingerprint=$wanted;revision=$revision;source=$source;destination=$dest} | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding UTF8
             }
             return
         }
@@ -84,7 +63,7 @@ try {
     New-Item -ItemType Directory -Force -Path $library,$state | Out-Null
     $id=[Guid]::NewGuid().ToString('N')
     $stage=Join-Path $library "skills.stage-$id"
-    $backup=Join-Path $state "skills-backup-$id"
+    $backup=Join-Path $library "skills-backup-$id"
     $newManifest=Join-Path $state "manifest-$id.json"
     New-Item -ItemType Directory -Path $stage | Out-Null
     $moved=$false
@@ -95,7 +74,7 @@ try {
         }
         if ((Get-TreeFingerprint $stage) -ne $wanted) { throw 'Staged copy mismatch.' }
         if ((Get-TreeFingerprint $source) -ne $wanted) { throw 'Source changed during staging.' }
-        @{fingerprint=$wanted;revision=$revision} | ConvertTo-Json | Set-Content -LiteralPath $newManifest -Encoding UTF8
+        @{fingerprint=$wanted;revision=$revision;source=$source;destination=$dest} | ConvertTo-Json | Set-Content -LiteralPath $newManifest -Encoding UTF8
         if ($old) {
             if ($managed -and (Get-TreeFingerprint $dest) -ne $record.fingerprint) { throw 'Deployed skills changed during staging.' }
             [IO.Directory]::Move($dest,$backup)

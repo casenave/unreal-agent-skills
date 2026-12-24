@@ -24,4 +24,4 @@ See [ChatGPT capture recipe](chatgpt-capture.md). This is an optional client-spe
 
 ## Reading references remotely
 
-These references are relative to the visual-review skill directory. Read through the local file loader if accessible; otherwise fetch the matching revision from the private canonical repository `casenave/unreal-agent-skills` using an available GitHub connector, or read the specific file on the Unreal host through an authorized MCP file/shell tool. GetCapabilities may expose only SKILL.md, not supplementary files. If the reference cannot be reached, keep the core workflow, and report any transport limitation instead of guessing.
+These references are relative to the visual-review skill directory. Read through the local file loader if accessible; otherwise fetch the matching revision from the configured source repository using an available GitHub connector, or read the specific file on the Unreal host through an authorized MCP file/shell tool. GetCapabilities may expose only SKILL.md, not supplementary files. If the reference cannot be reached, keep the core workflow, and report any transport limitation instead of guessing.

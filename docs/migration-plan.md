@@ -16,7 +16,7 @@ The 11 existing skill directories and all their auxiliary references are retaine
 ## Rollout and rollback
 
 1. Review PR diff and structurally validate; run the live evaluations only on an explicitly authorized isolated scratch project, not the current shared level. Do not enable hosted CI without maintainer approval. Merge only with explicit maintainer authorization.
-2. Existing sync on both PCs fetches main every five minutes during an eligible user session and publishes the skills tree if clean/managed. Check task status, sync-status.txt, current Git commit and Publish-Skills.ps1 -CheckOnly. Do not override local edits.
+2. If installed, optional Windows sync fetches the configured deployment branch at its configured interval and publishes the skills tree if clean/managed. Check task status, sync-status.txt, current Git commit and Publish-Skills.ps1 -CheckOnly. Do not override local edits.
 3. Fresh sessions: verify all shared IDs and read a new SKILL.md plus its linked reference in each harness, including remote MCP. Existing sessions may cache skills. Verify actual input and image transport separately. Keep bootstrap instructions concise; do not replace unrelated instructions.
 4. If rollout fails, inspect the logs and fingerprint; never reset or overwrite a deployed checkout. Revert the relevant commit by normal reviewed PR on main, then allow ordinary synchronization. Preserve backups and investigate conflicts before deletion.
 

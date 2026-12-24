@@ -10,7 +10,7 @@ A shared library of **25 skills** for building playable games, sourcing and impo
 Use the same skills with local or cloud models and any agent that can load skill instructions and access the required tools. No specific model provider or agent framework is required. See [compatibility](docs/compatibility.md) for tested configurations and limitations.
 
 > [!WARNING]
-> **Sign in to Fab and Quixel Bridge first** so the agent can search their asset catalogs.
+> **Sign in to Fab and Quixel Bridge first when using these catalogs** so the agent can search their assets.
 >
 > **Asset-first, not modeling-first.** Before creating complex assets, search the Unreal project, local cache and relevant external catalogs for suitable, legally usable resources. Reuse, adapt and assemble existing assets first, then verify the actual in-engine result.
 >
@@ -49,7 +49,11 @@ npx skills add casenave/unreal-agent-skills --skill unreal-mcp-workflow
 
 This installs instructions, not Unreal Engine, MCP servers or asset-library utilities. CLI installation has not yet been tested by this project. Verify that your client can also read the installed references.
 
-### Git and Windows shared deployment
+### Direct installation (any platform)
+
+Clone or download this repository and expose the entire `skills/` directory to your client's documented skill loader, preserving references and scripts. No Windows adapter is required. For arbitrary named Windows destinations, see [generic deployment configuration](integrations/windows/README.md#generic-destinations-windows).
+
+### Optional Git and Windows shared deployment
 
 ```powershell
 git clone https://github.com/casenave/unreal-agent-skills.git
