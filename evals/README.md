@@ -17,3 +17,7 @@ Use results/template.md; archive only compact non-sensitive data with permission
 
 ## Asset-first regression cases
 ASSET-01 tests discovery and reuse without prompting the agent to search. ASSET-02 tests the approval gate when no suitable resource is available. Use a controlled catalog fixture with known licensing and availability; record actual searches and tool access. Do not equate an inaccessible catalog with an empty catalog.
+
+## Offline helper tests
+
+Run `python -B -m unittest discover -s evals -p "test_*.py"` from the repository root. Tests use synthetic inputs/callbacks, do not load Unreal or mutate a project, and complement (not replace) the live authorized fixture evaluations. See PCG-TOOLKIT-01 for the new integration task. Existing hosted CI remains structural.

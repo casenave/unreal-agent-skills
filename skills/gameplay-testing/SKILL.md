@@ -14,4 +14,6 @@ Inspect worlds and existing PIE state. Never stop or interfere with a user's ses
 ## On-demand references
 Use the [procedure index](references/detailed-workflow.md) to load only the files needed before acting.
 
+- For repeated behavior-only movement checks, use the validation-toolkit reference in pcg-validation-optimization: exact owned PIE world, real per-tick movement, grounded samples, timeout/stall checks and return crossing. Test actual input mappings separately.
+
 For significant reusable lessons, follow skill-maintenance.

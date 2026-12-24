@@ -92,9 +92,18 @@ These illustrate intended workflows, not completed demonstrations. See the [eval
 
 For live editor work, start with [unreal-mcp-workflow](skills/unreal-mcp-workflow/SKILL.md); for complete games, use [game-production](skills/game-production/SKILL.md).
 
+## Reusable script toolbox
+
+Skills include small, reviewed Python helpers alongside optional references, published by the existing skill sync. Reuse these instead of rewriting per-task validation loops. No new plugin or dependencies are required.
+
+- [Procedural validation toolkit](skills/pcg-validation-optimization/references/validation-toolkit.md): [script](skills/pcg-validation-optimization/scripts/validation_toolkit.py) — mesh/physics collision, terrain seams, instance support/AABBs, serial seed audits with restoration, owned PIE traversal, targeted saves. Explicit inputs and callbacks, no unsolicited editor changes.
+- [Frame-time analysis](skills/performance-profiling/references/compact-analysis.md): deterministic summary of authorized CSV profiling data.
+
+Run the offline unit suite from repository root: `python -B -m unittest discover -s evals -p "test_*.py"`. Offline tests do not establish live Unreal compatibility. Current collision adapter smoke test and remaining runtime gaps are documented with the toolbox.
+
 ## Validation and compatibility
 
-Structural CI checks skill metadata, reference links, context budgets, evaluation definitions and PowerShell syntax. The [14 behavioral evaluation scenarios](evals/README.md) define reproducible acceptance tests; they are not a claim that all workflows have passed in Unreal.
+Structural CI checks skill metadata, reference links, context budgets, evaluation definitions and PowerShell syntax. The [behavioral evaluation scenarios](evals/README.md) define reproducible acceptance tests; they are not a claim that all workflows have passed in Unreal.
 
 See [compatibility](docs/compatibility.md), [upstream sources](docs/upstream-sources.md) and [contribution guidance](skills/skill-maintenance/SKILL.md). Some workflows require separately installed host-side asset-library utilities; inspect prerequisites before executing.
 

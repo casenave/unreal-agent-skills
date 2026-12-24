@@ -20,4 +20,6 @@ Use the [procedure index](references/detailed-workflow.md) to load only the file
 - [geometry-script-kit-authoring.md](references/geometry-script-kit-authoring.md)
 - [navmesh-verification.md](references/navmesh-verification.md)
 
+- For buildable parcels and downstream decoration, use pcg-graph-composition's parcel reference: native subdivision, safe inset sampling, actual footprint and entrance constraints, multi-seed audits.
+
 For significant reusable lessons, follow skill-maintenance.

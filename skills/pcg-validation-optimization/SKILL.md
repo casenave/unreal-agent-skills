@@ -12,4 +12,6 @@ Read procedural-layout, visual-review, gameplay-testing and performance-profilin
 - Save and verify dirty state; reconcile ambiguous writes before retrying. Record blocked or unrun tests.
 Evidence: a city baseline took 79.7 s with two generation errors; a debug extrusion variant took 11.45 s without reported errors. This is not a valid quality-equivalent speedup. Forest exclusion tests passed center-position checks; visual and collision acceptance were incomplete. Native Windows and WASM performance require separate measurement.
 
+- Use the [reusable validation toolbox](references/validation-toolkit.md) for compact collision/BVH, seam, overlap, support, multi-seed, PIE movement and targeted-save checks. Verify callback contracts, batch bounded tests, retain restoration and actual runtime evidence.
+
 For significant reusable lessons, follow skill-maintenance.
