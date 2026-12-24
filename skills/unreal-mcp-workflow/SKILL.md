@@ -18,7 +18,7 @@ Use for live editor work, not general documentation questions. This is the commo
 
 ## Plan, execute, prove
 
-For substantial tasks use [autonomous execution](references/autonomous-execution.md). Continue authorized reversible work until acceptance or a genuine blocker; do not stop at a plan or successful tool call. Ask only for consequential unresolved decisions or required permissions.
+For substantial tasks follow [autonomous execution](references/autonomous-execution.md); continue reversible authorized work to acceptance or a genuine blocker.
 
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point for the authorized scope; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Read Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
@@ -33,7 +33,7 @@ Use [efficient MCP execution](references/efficient-mcp-execution.md): cache veri
 
 Consult known issues before retries; distinguish schema, transport, execution, compilation and ambiguous output. Retry independent reads at most twice with changed diagnostics. After reconnect check world, logs and registry. Confirm editor PID/responsiveness before treating slow-task errors as crashes. Normalize paths before prefixing roots (doubled slashes can crash UE 5.9). Never restart, stop PIE, switch projects or change configuration without authorization. Verify native alternatives first. Checkpoint objective, world/version, attempted/completed operations, saves, evidence, acceptance status and next step. Rebaseline after concurrent changes.
 
-For significant reusable lessons, follow skill-maintenance.
+For reusable lessons, follow skill-maintenance.
 
 ## Native-system authoring route
 
