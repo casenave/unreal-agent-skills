@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Read-only OpenCode v2 session audit. No transcript content in reports."""
+import argparse
+import ast
+import collections
+import hashlib
+import json
+import re
+from pathlib import Path
+
+
+def size(value):
+    return len(json.dumps(value, ensure_ascii=False).encode("utf-8"))
+
+
+def union_seconds(intervals):
+    end = total = 0
+    for a, b in sorted(intervals):
+        if b >= a:
+            total += max(0, b - max(a, end))
+            end = max(end, b)
+    return total / 1000
+
+
+def audit(data):
+    groups = {}
+    seen = set()
+    for msg in data["messages"]:
+        if msg.get("type") != "assistant":
+            continue
+        model = msg.get("model", {})
+        key = "/".join(model.get(k, "?") for k in ("providerID", "id", "variant"))
+        if key not in groups:
+            groups[key] = dict(messages=0, cost=0, tokens=collections.Counter(),
+                               tools=collections.Counter(), mcp=collections.Counter(),
+                               errors=collections.Counter(), response_bytes=collections.Counter(),
+                               python_batches=0, python_call_sites=0, python_unparsed=0,
+                               repeated_reads=0, generation_calls=0, validation_call_sites=0,
+                               graph_edit_calls=0, missing_nested_metadata=0,
+                               intervals=[], tool_intervals=[])
+        g = groups[key]
+        g["messages"] += 1
+        g["cost"] += msg.get("cost") or 0
+        t = msg.get("tokens") or {}
+        for k in ("input", "output", "reasoning"):
+            g["tokens"][k] += t.get(k, 0)
+        for k in ("read", "write"):
+            g["tokens"]["cache_" + k] += (t.get("cache") or {}).get(k, 0)
+        tm = msg.get("time", {})
+        if "created" in tm and "completed" in tm:
+            g["intervals"].append((tm["created"], tm["completed"]))
+        for part in msg.get("content", []):
+            if part.get("type") != "tool":
+                continue
+            name = part.get("name", "?")
+            s = part.get("state", {})
+            g["tools"][name] += 1
+            g["response_bytes"][name] += size(s.get("content", []))
+            if s.get("status") == "error":
+                g["errors"][name] += 1
+            tm = part.get("time", {})
+            if "ran" in tm and "completed" in tm:
+                g["tool_intervals"].append((tm["ran"], tm["completed"]))
+            meta = s.get("metadata") or {}
+            nested = meta.get("toolCalls")
+            if name == "execute" and nested is None:
+                g["missing_nested_metadata"] += 1
+            for call in nested or []:
+                if not call.get("tool", "").startswith("unreal-mcp."):
+                    continue
+                inp = call.get("input") or {}
+                op = inp.get("tool_name", call["tool"])
+                args = inp.get("arguments") or {}
+                g["mcp"][op] += 1
+                if call.get("status") == "error":
+                    g["errors"]["mcp:" + op] += 1
+                low = op.lower()
+                if re.search(r"generate|regenerate|executegraph", low):
+                    g["generation_calls"] += 1
+                if re.search(r"addgraphnode|connectnodepins|removegraphnode|setgraph|setnode", low):
+                    g["graph_edit_calls"] += 1
+                # Conservative: only known read prefixes; invalidate on any other call.
+                if re.match(r"^(get|list|search|grep|inspect|is)", low):
+                    digest = hashlib.sha256(json.dumps(inp, sort_keys=True).encode()).digest()
+                    if digest in seen:
+                        g["repeated_reads"] += 1
+                    seen.add(digest)
+                else:
+                    seen.clear()
+                if low == "execute_python":
+                    g["python_batches"] += 1
+                    script = args.get("script", {})
+                    source = script.get("content", "") if isinstance(script, dict) else script
+                    try:
+                        tree = ast.parse(source)
+                    except (SyntaxError, TypeError, ValueError):
+                        g["python_unparsed"] += 1
+                        continue
+                    for node in ast.walk(tree):
+                        if isinstance(node, ast.Call):
+                            fn = node.func
+                            if isinstance(fn, ast.Attribute):
+                                g["python_call_sites"] += 1
+                                if re.search(r"generate|regenerate", fn.attr, re.I):
+                                    g["generation_calls"] += 1
+                            label = getattr(fn, "id", getattr(fn, "attr", ""))
+                            if re.match(r"^(audit_|validate_|test_pie_|save_validated_)", label):
+                                g["validation_call_sites"] += 1
+    for g in groups.values():
+        g["assistant_seconds"] = union_seconds(g.pop("intervals"))
+        g["tool_seconds"] = union_seconds(g.pop("tool_intervals"))
+        g["mcp_total"] = sum(g["mcp"].values())
+        t = g["tokens"]
+        denominator = t["input"] + t["cache_read"]
+        g["cache_read_fraction"] = t["cache_read"] / denominator if denominator else None
+    return {"models": groups, "session_totals": {
+        k: data.get("info", {}).get(k) for k in ("cost", "tokens", "outcome")},
+        "limitations": [
+            "Nested MCP counts use recorded metadata, not JavaScript source estimates.",
+            "Python call sites are static counts, not executed operations; loops and branches differ.",
+            "Generation counts combine named MCP calls and Python call sites; not completed cycles.",
+            "Repeated reads are candidates only; any other MCP call invalidates the read cache.",
+            "Response bytes are serialized content, including images, not model input tokens.",
+            "Timing uses unions of recorded intervals; assistant time is not pure inference.",
+            "Errors count explicit error statuses only, not errors embedded in successful responses.",
+            "No per-plan-stage attribution without explicit stage markers."
+        ]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("session", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    with args.session.open(encoding="utf-8-sig") as f:
+        report = audit(json.load(f))
+    result = json.dumps(report, indent=2, ensure_ascii=False)
+    if args.output:
+        args.output.write_text(result + "\n", encoding="utf-8")
+    else:
+        print(result)
+
+
+if __name__ == "__main__":
+    main()
