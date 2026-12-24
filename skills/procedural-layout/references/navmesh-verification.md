@@ -56,16 +56,26 @@ level; adapt coordinates and agent margins to the scene.
   navmesh summary and rerun at least one far path; confirm bounds, tile counts and
   path lengths match expectations or rebuild navigation.
 
-## 5. Rebuild capability may not be available via MCP (UE 5.9, observed 2026-12-20)
+## 5. Rebuild capability and Python-created/resized bounds (UE 5.9)
 
 - `NavMeshToolset` in the UE 5.9 MCP registry exposed queries only (FindPath,
   ProjectPointToNavMesh, DescribeNavMesh, GetTileInfo, RaycastNavMesh, bounds/area/info
   readers) - no build or rebuild tool, and console-command search for nav/recast/path
-  returned no entries. Rebuilding after geometry changes (e.g. cutting a door opening
-  into a wall) could not be triggered remotely in that registry.
-- Record the rebuild as BLOCKED and ask the user to run Build > Build Paths in the
+  returned no entries in the 2026-12-20 inspection. For geometry changes (e.g. cutting a
+  door opening into a wall) not covered by the bounds call below, no remote rebuild was
+  established: record it as BLOCKED and ask the user to run Build > Build Paths in the
   editor; until then mark traversal through the new opening NOT TESTED, not failed.
   Rerun the section 3 path checks after the manual rebuild.
+- **Bounds volume created/resized from Python (verified T08.9):** after spawning or
+  scaling a `NavMeshBoundsVolume` in editor Python, tiles did not build until
+  `unreal.NavigationSystemV1.get_navigation_system(world).on_navigation_bounds_updated(volume)`
+  was called. Before the call, `DescribeNavMesh` showed invalid `navmeshBounds` and
+  `ProjectPointToNavMesh` returned false. After the call, projection succeeded, bounds
+  became valid and tiles built (468 total, 192 active in that session). Verify in order:
+  `DescribeNavMesh` bounds/tiles, `ProjectPointToNavMesh` samples, complete `FindPath`,
+  runtime PIE projection/movement, then save the map and verify projection and paths after
+  level reload. Do not assume this call rebuilds arbitrary changed geometry beyond bounds
+  updates without a fresh check.
 - `FindPath`'s input schema requires `areaCostOverrides`, `excludedAreaClasses` and
   `navData`; pass empty arrays for the first two and a navigation-data reference for
   `navData`. `ListNavData` is the candidate source but its response may need defensive

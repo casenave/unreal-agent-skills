@@ -620,6 +620,6 @@ async def run_native_graph(call_tool, graph_path, nodes, edges, contracts, *,
         report["completed_operations"] = completed[-10:]
         report["completed_operation_count"] = len(completed)
     report["elapsed_seconds"] = round(time.monotonic() - start, 3)
-    # Print is editor log only; put the marker in the actual final tool result.
-    metrics.emit(lambda marker: report.update(audit_marker=marker))
+    # Print is editor log only; attach the marker to the returned tool result.
+    metrics.into(report)
     return report

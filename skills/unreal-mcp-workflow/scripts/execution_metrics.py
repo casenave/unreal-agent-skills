@@ -16,11 +16,24 @@ class ExecutionMetrics:
             raise ValueError("Invalid counter")
         self.counts[field] += count
 
+    def marker(self):
+        return "UE_AUDIT_V1 " + json.dumps({"counts": self.counts}, separators=(",", ":"))
+
     def emit(self, sink=print):
         if self.emitted:
             raise RuntimeError("Batch already emitted")
-        sink("UE_AUDIT_V1 " + json.dumps({"counts": self.counts}, separators=(",", ":")))
+        sink(self.marker())
         self.emitted = True
+
+    def into(self, result, key="audit_marker"):
+        """Attach one marker to a returned result dict instead of print-only logs."""
+        if self.emitted:
+            raise RuntimeError("Batch already emitted")
+        if not isinstance(result, dict):
+            raise TypeError("Result must be a dictionary")
+        result[key] = self.marker()
+        self.emitted = True
+        return result
 
     def __enter__(self):
         return self

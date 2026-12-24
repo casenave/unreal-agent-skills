@@ -1,5 +1,6 @@
+import json
 import unittest
-from audit_agent_session import audit, markdown, union_seconds
+from audit_agent_session import audit, category, markdown, union_seconds
 
 
 class AuditTests(unittest.TestCase):
@@ -57,6 +58,52 @@ class AuditTests(unittest.TestCase):
         report = audit({"messages": [{"type": "assistant", "content": [
             {"type": "tool", "name": "execute", "state": {}}]}]})
         self.assertEqual(next(iter(report["models"].values()))["missing_nested_metadata"], 1)
+
+    def test_json_embedded_runtime_marker_and_ignored_documentation(self):
+        marker = ('UE_AUDIT_V1 {"counts":{"native_calls":3,"graph_edits":1,'
+                  '"generations_completed":0,"validations_completed":2,"saves_completed":0}}')
+        payload = json.dumps({"returnValue": json.dumps({"audit_marker": marker, "copy": marker})})
+        docs = ('print("UE_AUDIT_V1 " + json.dumps({"counts": counts}))\n'
+                'UE_AUDIT_V1 {"counts": counts}')
+        report = audit({"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {"metadata": {"toolCalls": []},
+             "content": [{"type": "text", "text": payload}, {"type": "text", "text": docs}]}}]}]})
+        opt = report["optimization"]
+        self.assertEqual(opt["runtime_records"], 1)
+        self.assertEqual(opt["runtime_counts"]["native_calls"], 3)
+        self.assertEqual(opt["runtime_counts"]["validations_completed"], 2)
+
+    def test_plain_runtime_marker_line(self):
+        text = ('noise\nUE_AUDIT_V1 {"counts":{"saves_completed":2}}\n')
+        report = audit({"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {"metadata": {"toolCalls": []},
+             "content": [{"type": "text", "text": text}]}}]}]})
+        self.assertEqual(report["optimization"]["runtime_records"], 1)
+        self.assertEqual(report["optimization"]["runtime_counts"]["saves_completed"], 2)
+
+    def test_non_pcg_classification_and_failed_probes(self):
+        self.assertEqual(category("BlueprintToolsets.BlueprintDslToolset.Read"), "inspection")
+        self.assertEqual(category("BlueprintToolsets.BlueprintDslToolset.Write"), "construction")
+        self.assertEqual(category("Docs"), "discovery")
+        self.assertEqual(category("Schema"), "discovery")
+        self.assertEqual(category("BlueprintToolsets.BlueprintToolset.CompileBlueprint"), "validation")
+        self.assertEqual(category("state_tree_toolset.state_tree.StateTreeToolset.add_task"), "construction")
+
+        def call(name, status):
+            return {"tool": "unreal-mcp.call_tool", "status": status,
+                    "input": {"toolset_name": "BlueprintToolsets.BlueprintDslToolset",
+                              "tool_name": name, "arguments": {}}}
+        report = audit({"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {"metadata": {"toolCalls": [
+                call("Schema", "error"), call("Read", "error"),
+                call("Write", "error"), call("Docs", "completed"),
+            ]}, "content": []}}]}]})
+        g = next(iter(report["models"].values()))
+        self.assertEqual(g["categories"]["discovery"], 2)
+        self.assertEqual(g["categories"]["inspection"], 1)
+        self.assertEqual(g["categories"]["construction"], 1)
+        self.assertEqual(g["failed_contract_probes"], 2)
+        self.assertEqual(report["optimization"]["failed_contract_probes"], 2)
 
 
 if __name__ == "__main__":
