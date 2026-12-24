@@ -20,6 +20,10 @@ Prefer existing functional assets and native templates to rebuilding systems. In
 
 Before importing any material, verify its source revision and license, retain required notices, compare against existing skills, and prefer a reference link over duplicated instructions. Do not install competing MCP servers merely to reuse guidance. No upstream content has been copied; original domain references are linked below.
 
+## Official examples and before-reimplementation gate
+
+For complex native mechanisms or unfamiliar systems, **MUST** consult task-matched rows in the [official example crosswalk](official-example-crosswalk.md) *before implementing custom Python/C++ substitutes*. Inspect matching project/engine example assets first and document concrete limitations. This is a conditional reference, not a blanket read. Documentation is not an executable MCP contract.
+
 ## Acceptance
 
 Inventory existing skills and map each missing capability to one canonical owner. Extend existing skills before creating overlapping ones. Keep SKILL.md within repository context limits. Validate links and repository CI. Defer live validation of unverified capabilities to their first authorized production use; do not run new benchmarks for this PR.

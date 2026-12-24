@@ -2,6 +2,7 @@
 
 Use this as a short routing and evidence contract, not a second copy of the workflow skill. Source: direct read-only inspection of connected UE 5.9 MCP catalog on 2026-12-24; **tool presence is confirmed, authoring behavior is not**. The project-specific native skills remain the first source for detailed recipes; describe precise input schemas only when a call is needed.
 
+0. Before complex native system implementation or a Python/C++ substitute, MUST consult [official example crosswalk](official-example-crosswalk.md) and task-matched engine templates/examples. Skip for routine edits.
 1. Choose system: Blueprint composition rather than per-instance scripting; StateTree/BT/EQS for agent behavior; AnimBlueprint for locomotion; Material/MaterialFunction and instances for looks; Niagara for effects; GAS for ability state; UMG/MVVM for presentation. Check asset-discovery and reuse before creating anything.
 2. Check authoritative toolset/skill and engine version. Discover relevant tool names, then the **current** schema; keep a compact schema cache for the session. Native reflection is the contract, not the C++ 5.8 examples from Quod Soler or APIs of another MCP implementation.
 3. Inspect the intended asset and dependencies, ownership, graph/stack layout, and warnings; establish an explicit scoped asset manifest and readback. Separate game-state authority from cosmetic effects.
@@ -23,6 +24,8 @@ Use this as a short routing and evidence contract, not a second copy of the work
 | MetaSounds discovery, inspection, graph batching | `MetaSoundToolset.MetaSoundDiscoveryToolset`, `MetaSoundToolset.MetaSoundInspectionToolset`, `MetaSoundToolset.MetaSoundAuthoringToolset` | audio-authoring |
 | Sequencer / Control Rig | `SequencerScripting.MovieSceneSequenceExtensions`, `ControlRigEditor.ControlRigSequencerEditorLibrary` | cinematic-authoring |
 | Data Tables / World Partition | `EditorToolset.DataTableToolset`, `Engine.WorldPartitionBlueprintLibrary` | gameplay-authoring / pcg-world-generation |
+
+Focused complementary UE 5.9 catalog inspection (2026-12-24): `DataflowEditor.DataflowScriptingSubsystem`, `DataflowAgent.DataflowAgentToolset`, `ChaosClothAssetToolset.ChaosClothAssetToolset` and `PhysicsToolsets.PhysicsAssetToolset` are exposed. These do **not** establish authoring of Geometry Script, Landscape, Water Bodies, Geometry Collections or Chaos Vehicles through dedicated MCP tools; investigate project plugins, reflection and schemas at first production use.
 
 No specific native toolset for Smart Objects, Navigation authoring, Common UI or Substrate is asserted here. Check engine/project skills, reflection, plugins and native data assets. Absence of a dedicated toolset does **not** prove missing engine support.
 

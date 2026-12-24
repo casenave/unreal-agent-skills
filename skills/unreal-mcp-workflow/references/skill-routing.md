@@ -6,6 +6,8 @@ Use this routing guide only for multi-domain tasks or uncertain routing. For sim
 |---|---|---|
 | Source and integrate an asset | asset-discovery → asset-licensing → asset-import (if acquisition/import needed) | Candidate, license, source/hash, actual imported path and class |
 | Material or skeletal adaptation | pbr-material-import or animation-retargeting after asset selection | Verified graph/skeleton, saved asset, rendered or temporal evidence |
+| Landscape/river/water/terrain | pcg-world-generation → native-terrain-water; procedural-layout for Geometry Script | Native owner, splines/layers, graph contracts, compatibility and collision evidence |
+| Physics/destruction/vehicles | gameplay-authoring → native-chaos-vehicles; niagara-authoring for visual effects | Native asset/constraint/vehicle setup, physics and gameplay tests |
 | Environment or concept | art-iteration + asset-discovery; procedural-layout for parametric or relation-constrained layout | Scoped actors/assets, reference camera, actual before/after captures |
 | Gameplay mechanic | gameplay-authoring → gameplay-testing | State contract, real input, expected/observed state delta |
 | HUD, sound, effects | ui-authoring, audio-authoring, niagara-authoring or effekseer-import as needed | Trigger/binding, runtime behavior, actual visual/audio evidence |
