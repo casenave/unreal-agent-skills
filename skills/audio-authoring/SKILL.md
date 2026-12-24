@@ -7,7 +7,7 @@ description: "Design and implement Unreal audio, imported sound assets, MetaSoun
 
 ## Workflow
 
-Use asset-discovery for existing licensed recordings, music, ambience and sound effects before custom production; compare audible quality, loopability and license. Use native MetaSounds for playback, variation or genuinely procedural sound, not as a substitute for suitable recordings.
+Use asset-discovery for existing licensed recordings, music, ambience and sound effects before custom production; compare audible quality, loopability and license. Prefer quality recorded samples for realistic environmental audio; do not synthesize artificial WAV placeholders unless explicitly requested or justified by the artistic direction. Use native MetaSounds for playback, variation or genuinely procedural sound, not as a substitute for suitable recordings.
 
 Use unreal-mcp-workflow and asset-licensing. Discover native MetaSound fundamentals, workflows, recipes, trigger topology, presets and performance skills and available authoring/inspection/discovery toolsets. MetaSounds is procedural graph authoring, not catalog search or generative AI; never imply an unapproved service was used.
 
