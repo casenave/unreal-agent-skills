@@ -161,10 +161,13 @@ class NativeAdapterTests(unittest.TestCase):
         self.assertEqual(r["status"], "verified")
         self.assertEqual(next(n["position"] for n in self.editor.graph["nodes"] if n["name"] == "Source"), "(-200, 300)")
 
-    def test_existing_mismatch_blocked(self):
+    def test_existing_mismatch_with_new_edge_blocked_for_pin_safety(self):
         self.editor.graph["nodes"].append(node("Source", "Source", {"count": 5}))
-        self.assertEqual(self.run_batch()["status"], "blocked")
+        result = self.run_batch()
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("pin interface", result["error"])
         self.assertNotIn("AddNode", self.editor.calls)
+        self.assertNotIn("UpdateNode", self.editor.calls)
 
 
 if __name__ == "__main__":

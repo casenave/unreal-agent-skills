@@ -15,8 +15,8 @@ Optimize normal production sessions, not model rankings. T8.7's intermediate exp
 Use a compact declarative manifest: owned graph, stable node keys, verified native classes/subgraphs, parameter values, typed pin edges, expected outputs and validation criteria. These are planning fields, not assumed Unreal API names.
 
 1. Inspect existing graph once; resolve unique missing contracts and asset references.
-2. Compute the diff against stable node identities. Preserve unrelated nodes and edges.
-3. Apply bounded dependency-ordered batches: add nodes, configure parameters, connect pins, read back final topology. Prefer verified editor Python bindings; otherwise batch native MCP calls in the client. Never substitute manual placement for available PCG operations.
+2. Compute the diff against stable node identities. Preserve unrelated nodes and edges unless an explicit managed scope or explicit removal authorizes deletion; dry-run exposes destructive changes.
+3. Apply bounded dependency-ordered batches: disconnect obsolete edges, remove explicitly unwanted nodes, update existing parameters (changed keys only), add nodes, connect pins, reposition nodes, read back final topology. Split parameter updates from new connections on the same node because pins may change; never silently treat omission as reset or asset replacement. Prefer verified editor Python bindings; otherwise batch native MCP calls in the client. Never substitute manual placement for available PCG operations.
 4. Generate only after a coherent graph change, with explicit cleanup and dependency ordering. Verify actual output, exclusions, collision, visual quality and persistence before targeted save.
 
 Reusable recipes: spline corridor -> spatial exclusion -> sampling -> asset spawning; terrain projection -> slope/height filtering -> density/mesh selection; shared parcel/road masks -> contextual vegetation. Resolve actual native node names and pins against the catalog; these recipes do not assert specific APIs.
