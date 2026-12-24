@@ -5,7 +5,7 @@ description: "Compose Unreal PCG graphs with spatial exclusions, explicit data c
 
 # pcg-graph-composition
 
-Read procedural-layout and native PCG skills. Inspect GetGraphSchema before adding subgraphs and GetNativeNodeSchema before adding native nodes; discover actual signatures.
+Read procedural-layout and native PCG skills. Resolve GetGraphSchema/GetNativeNodeSchema contracts before adding nodes; reuse verified static contracts rather than querying per node. See [efficient MCP execution](../unreal-mcp-workflow/references/efficient-mcp-execution.md).
 - Establish shared coordinate space, seed, bounds, elevation and semantic regions. Generate road/parcel footprints before vegetation; subtract exclusions before sampling.
 - Prefer explicit data flow: Create_Spline_Shape -> Compose_Areas_Exclusion -> Fill_Areas_Randomly -> Spawn_Assets. Keep ground mesh generation on its own branch.
 - Use named attributes and verify domains and pin cardinality. Connect exposed parameters to their actual parameter pins, not PrimaryInput. Inspect asset-array schema and verify object references.
