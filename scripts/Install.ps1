@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
 if (!(Test-Path (Join-Path $source 'visual-review\SKILL.md'))) { throw 'Missing canonical skills' }
-if(!$Targets){$Targets=$defaultAdapterIds+@($skillDestinations.Keys | Sort-Object)}
+if(!$Targets){$Targets=$defaultAdapterIds+@($skillDestinations.Keys | Where-Object { $_ -ne "Pi" } | Sort-Object)}
 foreach($t in $Targets){if(!$deploymentAdapters.ContainsKey($t) -and !$skillDestinations.ContainsKey($t)){throw "Unknown destination: $t"}}
 foreach($t in $Targets){
  if ($deploymentAdapters.ContainsKey($t)) { & ($deploymentAdapters[$t].Install) $PSScriptRoot $deployment ([bool]$Apply) $null; continue }
