@@ -18,7 +18,7 @@ All distances in cm and coordinates in world space. Reports have status, counts 
 | test_pie_traversal | live position, grounded, movement and target callbacks | Actual tick movement in owned PIE, not key binding acceptance |
 | save_validated_assets | reports + world/PIE/dirty/save callbacks, exact package allowlist, confirm | Explicit targeted save gate |
 
-The two UE adapters below and audit_mesh_collision were smoke tested together on a translated DynamicMeshActor, 121/121 comparisons within 1 cm, no dirty packages. Other packaged functions are offline-tested, not yet live Unreal-tested; the earlier workflow was observed independently.
+The two UE adapters below and audit_mesh_collision were smoke tested together on a translated DynamicMeshActor: 121/121 comparisons within 1 cm. The packaged seam helper passed 788 triplets (2,364 traces, 40 cm threshold) and instance support helper passed 3,475 pivot-contact probes (5 cm threshold). These terrain-only checks explicitly ignored the identified peripheral vegetation owner; no dirty packages. Other packaged functions are offline-tested, not yet live Unreal-tested; the earlier workflow was observed independently.
 
 ## Geometry and physical collision
 
@@ -86,4 +86,4 @@ Save gate requires explicit caller confirmation, PASS reports, current world mat
 ## Test status
 
 From repo root: `python -B -m unittest discover -s evals -p 'test_*.py'`.
-No Unreal requirement; fakes exercise failures, restoration, bounded behavior, and save refusal. They do not prove editor APIs work across versions. The live smoke test used only read-only BVH and trace operations (121 probes; no dirty assets), no regeneration, PIE or save. See evals/tasks/pcg-toolkit-01.md for authorized scratch-level behavioral test.
+No Unreal requirement; fakes exercise failures, restoration, bounded behavior, and save refusal. They do not prove editor APIs work across versions. The live smoke tests used only read-only BVH and trace operations (121 geometry/physics probes, 788 seam triplets, 3,475 instance-contact probes; no dirty assets), no regeneration, PIE or save. See evals/tasks/pcg-toolkit-01.md for authorized scratch-level behavioral test.

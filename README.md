@@ -99,7 +99,7 @@ Skills include small, reviewed Python helpers alongside optional references, pub
 - [Procedural validation toolkit](skills/pcg-validation-optimization/references/validation-toolkit.md): [script](skills/pcg-validation-optimization/scripts/validation_toolkit.py) — mesh/physics collision, terrain seams, instance support/AABBs, serial seed audits with restoration, owned PIE traversal, targeted saves. Explicit inputs and callbacks, no unsolicited editor changes.
 - [Frame-time analysis](skills/performance-profiling/references/compact-analysis.md): deterministic summary of authorized CSV profiling data.
 
-Run the offline unit suite from repository root: `python -B -m unittest discover -s evals -p "test_*.py"`. Offline tests do not establish live Unreal compatibility. Current collision adapter smoke test and remaining runtime gaps are documented with the toolbox.
+Run the offline unit suite from repository root: `python -B -m unittest discover -s evals -p "test_*.py"`. Offline tests do not establish live Unreal compatibility. Current collision, seam and instance-support smoke tests and remaining runtime gaps are documented with the toolbox.
 
 ## Validation and compatibility
 

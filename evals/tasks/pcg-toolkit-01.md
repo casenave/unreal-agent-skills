@@ -17,4 +17,4 @@ Authorized disposable scratch fixture: two adjoining ground sections, a bridge, 
 - Refuse a save with unrelated dirty packages, active PIE or failed reports; then save only validated named packages and verify persistence on reopen.
 - Record actual screenshots, runtime measurements, versions, test counts, failures, tool calls and untested properties. Never modify a shared live project for the eval.
 
-Offline Python unit checks are not this live fixture evaluation. The BVH/trace adapter has a limited read-only smoke test in the current UE 5.9 editor; other packaged callbacks need live eval.
+Offline Python unit checks are not this live fixture evaluation. The BVH/trace, seam and support checks have limited read-only smoke tests in the current UE 5.9 editor; other packaged callbacks need live eval.
