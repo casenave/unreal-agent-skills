@@ -27,13 +27,11 @@ Three traps hit while polishing a generated industrial site; all reproduced and 
    resets its material slots to the import mapping (often placeholder instances whose albedo maps
    are preview spheres = near-black render). After any parametric rebuild, reassign instances per
    mesh (slot or whole-mesh `set_material`) and save before judging visuals.
-3. **PCG spawner is not Python-configurable**: `PCGToolset` CreateGraph/AddNode/ConnectNodePins/
-   SpawnGraphInstance/ExecuteGraphInstance work, but Static Mesh Spawner's mesh selector entries
-   expose `Mesh` as protected (set raises "protected and cannot be set"). Graph-driven mesh scatter
-   therefore cannot be completed from Python; fall back to seeded ISM/HISM scatter with exclusion
-   zones and document the blocker. Also verify nav by `find_path_to_location_synchronously` with an
-   engine-cube control: imported-mesh fallback collision does not carve Recast, so straight paths
-   across buildings are expected, not a nav failure.
+3. **Direct mesh-selector property may be protected**: in the earlier UE 5.9 test, Static Mesh Spawner selector entries exposed Mesh as protected; direct assignment failed. This was not a limitation of graph-driven scatter as a whole. A later UE 5.9 session successfully used native AddSubgraphNode with the installed Spawn_Assets primitive, its asset-array parameters, collision and graph connections to generate instanced vegetation. Prefer that native route; discover actual subgraph schema and wire its parameters. Do not silently substitute Python scatter. Historical seeded ISM/HISM fallback and imported-mesh collision did not carve Recast in the earlier test; verify real nav reachability on the intended fixture.
+
+## Reusable script toolbox
+
+Before writing a repetitive audit from scratch, discover reviewed scripts within the relevant installed skill. The pcg-validation-optimization skill ships validation_toolkit.py for collision/BVH, AABB, seams, support, multi-seed checks, PIE movement and scoped saves; performance-profiling ships a frame-time summarizer. Read source and its evidence status, use the correct host and scope, and verify live bindings. Scripts are optional, dependency-free orchestration components: concatenate a reviewed script and bounded invocation for editor MCP or load it from its verified editor-host path without writing to deployed skills. Do not import unknown network code or turn native procedural generation into Python placement. Unit-test reusable logic offline and keep engine-dependent integration tests on authorized fixtures.
 
 ## Editor Python API traps (verified 2026-12-21, UE 5.9)
 

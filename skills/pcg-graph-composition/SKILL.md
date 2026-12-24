@@ -29,4 +29,6 @@ Before each procedural addition or edit, inspect the owning graph, its inputs, o
 - Confirm cleanup completed before regeneration; execute dependencies upstream/local before downstream/core. Inspect actual node data, spawned geometry, counts, exclusions, collision and persistence; repeat generation with identical inputs and check for stale or duplicate output. Empty execution messages do not prove success. Do not manually delete invalid instances to pass acceptance.
 - Direct construction is an exception: document native alternatives and concrete limitation, obtain agreement before treating it as final, and isolate non-PCG output. Authored control inputs are legitimate when consumed by graphs.
 
+- For structured environments, derive safe buildable parcels from road/park exclusions, subdivide, inset, sample within (not necessarily centroid), and use actual building bounds as downstream decoration masks. Read [parcel and contextual decoration](references/parcel-and-contextual-decoration.md).
+
 For significant reusable lessons, follow skill-maintenance.

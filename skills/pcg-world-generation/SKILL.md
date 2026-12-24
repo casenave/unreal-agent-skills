@@ -29,4 +29,6 @@ PCG is the primary procedural world-building engine, not merely a vegetation sca
 
 Read [PCG-first contract and T8 evidence](references/pcg-first-world-authoring-required.md) before accepting or migrating a direct-construction prototype.
 
+- Expand by extending the domain, not scaling the existing playable core. Read [tiled extension and seam checks](references/tiled-extension.md) for the observed fallback prototype and graph-based peripheral sampling.
+
 For significant reusable lessons, follow skill-maintenance.
