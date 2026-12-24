@@ -25,6 +25,10 @@ For substantial tasks use [autonomous execution](references/autonomous-execution
 3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. An empty successful response, a true status, or a compiled asset does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
 4. Check actual package/class/graph/actor state, compilation diagnostics and runtime tests where applicable; save only the intended resources. Use visual-review for image delivery. If a necessary tool, plugin or permission is absent, give the precise limitation; do not invent API or results.
 
+## MCP efficiency gate
+
+Use [efficient MCP execution](references/efficient-mcp-execution.md): cache verified static schemas, batch native operations, return compact evidence and instrument repeated Python work. Audit normal session exports offline; do not spend inference credits on redundant benchmark runs. Never trade validation or native PCG semantics for fewer calls.
+
 ## Recovery and continuity
 
 Consult known issues before retries; distinguish schema, transport, execution, compilation and ambiguous output. Retry independent reads at most twice with a changed diagnostic strategy; check current world, logs and registry after reconnect. Transient "slow task" errors or one failed health check are not crashes: confirm the editor process is alive (PID, responding) and re-run only the failed step before concluding worse (UE 5.9). Normalize tool-returned paths before prefixing a project root; a doubled slash hard-crashed the editor via a UObjectGlobals assert (UE 5.9). Do not restart the editor, terminate PIE, switch projects, or change configuration without authorization. If a native alternative exists, verify it first. Track a checkpoint: objective, world, version, attempted/completed operations, saved changes, measured outputs, PASS/FAIL/NOT TESTED/BLOCKED, exact next step. Re-establish the baseline after concurrent changes. See skill-maintenance for upstream contributions.
