@@ -1,14 +1,15 @@
 # Optional Windows integration configuration; core skills need no deployment.
 $deployment=@{
  State=(Join-Path $env:LOCALAPPDATA 'UnrealAgentSkills')
- Unreal=(Join-Path $env:LOCALAPPDATA 'UnrealAssetLibrary/skills')
- OpenCode=(Join-Path $env:USERPROFILE '.config/opencode/skills/unreal')
- Pi=(Join-Path $env:USERPROFILE '.pi/agent/skills/unreal')
- OpenCodeInstructions=(Join-Path $env:USERPROFILE '.config/opencode/AGENTS.md')
- PiInstructions=(Join-Path $env:USERPROFILE '.pi/agent/AGENTS.md')
  Remote='origin'; Branch='main'; ExpectedOrigin=''; TaskName='UnrealAgentSkills-Sync'
 }
-$config=Join-Path (Split-Path $PSScriptRoot -Parent) 'deployment.local.json'
+$repoRoot=Split-Path $PSScriptRoot -Parent
+$integrationRoot=Join-Path $repoRoot 'integrations/windows'
+. (Join-Path $integrationRoot 'LegacyDefaults.ps1')
+foreach($key in $legacyDefaults.Keys){$deployment[$key]=$legacyDefaults[$key]}
+$pathKeys=@('State',$physicalPathKey)+$legacyLinkIds+$legacyInstructionKeys
+$config=Join-Path $repoRoot 'deployment.local.json'
+$overrides=$null
 if(Test-Path -LiteralPath $config){
  $overrides=Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
  foreach($property in $overrides.PSObject.Properties){
@@ -17,7 +18,7 @@ if(Test-Path -LiteralPath $config){
   $deployment[$property.Name]=$property.Value
  }
 }
-foreach($key in @('State','Unreal','OpenCode','Pi','OpenCodeInstructions','PiInstructions')){
+foreach($key in $pathKeys){
  if($deployment[$key] -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+\\)'){throw "Absolute path required: $key"}
  $deployment[$key]=[IO.Path]::GetFullPath($deployment[$key]).TrimEnd('\','/')
 }
@@ -36,15 +37,14 @@ function Assert-RealAncestors([string]$Path) {
         $cursor=Split-Path $cursor -Parent
     }
 }
-$repoRoot=Split-Path $PSScriptRoot -Parent
-foreach($key in @('State','Unreal','OpenCode','Pi','OpenCodeInstructions','PiInstructions')){
+foreach($key in $pathKeys){
     $path=$deployment[$key]
     if(!$path -or $path -match '^[A-Za-z]:$|^\\\\[^\\]+\\[^\\]+$' -or
        (Test-Within $path $repoRoot) -or (Test-Within $repoRoot $path)){
         throw "Unsafe deployment path: $key"
     }
 }
-$keys=@('State','Unreal','OpenCode','Pi','OpenCodeInstructions','PiInstructions')
+$keys=$pathKeys
 for($i=0;$i -lt $keys.Count;$i++){
     for($j=$i+1;$j -lt $keys.Count;$j++){
         $a=$deployment[$keys[$i]]; $b=$deployment[$keys[$j]]
@@ -52,7 +52,7 @@ for($i=0;$i -lt $keys.Count;$i++){
     }
 }
 Assert-RealAncestors $deployment.State
-Assert-RealAncestors (Split-Path $deployment.Unreal -Parent)
+Assert-RealAncestors (Split-Path $deployment[$physicalPathKey] -Parent)
 if($deployment.Remote -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
    $deployment.Branch -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$' -or
    $deployment.Branch -match '\.\.|//|/$|\.lock$' -or
@@ -62,7 +62,7 @@ function Resolve-ClientSkillPath([string]$Path,[string]$Source) {
     $parent=Get-Item -LiteralPath (Split-Path $Path -Parent) -Force -ErrorAction SilentlyContinue
     if($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)){
         if($parent.LinkType -ne 'Junction' -or
-           (@($parent.Target) -notcontains $deployment.Unreal -and @($parent.Target) -notcontains $Source)){
+           (@($parent.Target) -notcontains $deployment[$physicalPathKey] -and @($parent.Target) -notcontains $Source)){
             throw "Unexpected skills root link: $($parent.FullName)"
         }
         $Path=$parent.FullName
@@ -98,7 +98,7 @@ function Get-TreeFingerprint([string]$Path) {
 
 # Generic destination registry. Legacy names are compatibility aliases only.
 $skillDestinations=@{}
-foreach($key in @('OpenCode','Pi')){
+foreach($key in $legacyLinkIds){
     $skillDestinations[$key]=@{Path=$deployment[$key];Mode='Junction'}
 }
 
@@ -109,11 +109,12 @@ if($overrides -and $overrides.PSObject.Properties['Destinations']){
     foreach($entry in $overrides.Destinations.PSObject.Properties){
         $id=$entry.Name
         $value=$entry.Value
-        if($id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or $id -in @('Unreal','Hermes') -or $skillDestinations.ContainsKey($id)){throw "Invalid destination ID: $id"}
+        if($id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or $id -in $adapterIds -or $skillDestinations.ContainsKey($id)){throw "Invalid destination ID: $id"}
         if($value -isnot [pscustomobject] -or $value.Mode -ne 'Junction' -or $value.Path -isnot [string] -or $value.Path -notmatch '^[A-Za-z]:[\\/]'){throw "Invalid destination: $id"}
         $path=[IO.Path]::GetFullPath($value.Path).TrimEnd('\','/')
         if($path -match '^[A-Za-z]:$' -or (Test-Within $path $repoRoot) -or (Test-Within $repoRoot $path)){throw "Unsafe destination: $id"}
-        $protected=@($deployment.State,$deployment.Unreal,$deployment.OpenCodeInstructions,$deployment.PiInstructions)
+        $protected=@($deployment.State,$deployment[$physicalPathKey])
+        $protected+=@($legacyInstructionKeys | ForEach-Object {$deployment[$_]})
         $protected+=@($skillDestinations.Values | ForEach-Object {$_.Path})
         foreach($other in $protected){
             if((Test-Within $path $other) -or (Test-Within $other $path)){throw "Overlapping destination: $id"}
@@ -121,3 +122,6 @@ if($overrides -and $overrides.PSObject.Properties['Destinations']){
         $skillDestinations[$id]=@{Path=$path;Mode='Junction'}
     }
 }
+
+$physicalSkillsPath=$deployment[$physicalPathKey]
+. (Join-Path $integrationRoot 'LegacyAdapters.ps1')

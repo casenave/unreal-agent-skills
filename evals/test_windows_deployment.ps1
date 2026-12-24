@@ -12,7 +12,7 @@ function Expect-Failure([scriptblock]$Action) {
 }
 try {
     New-Item -ItemType Directory -Path $checkout -Force | Out-Null
-    foreach($name in @('scripts','skills','.gitignore')){
+    foreach($name in @('scripts','skills','integrations','instructions','.gitignore')){
         Copy-Item -LiteralPath (Join-Path $root $name) -Destination $checkout -Recurse
     }
     & git -C $checkout init -q -b fixture
@@ -37,6 +37,15 @@ try {
     & "$scripts/Install.ps1" -Targets OpenCode,Pi -Apply
     & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
     if(Test-Path (Join-Path $dest 'unreal')){throw 'Unexpected nested skill directory'}
+    # Explicit, arbitrary destination ID uses the generic path without an installed harness.
+    $custom=Join-Path $temp 'custom/skills'
+    $config.Destinations=@{'custom-agent'=@{Path=$custom;Mode='Junction'}}
+    $config | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $configPath -Encoding UTF8
+    & "$scripts/Install.ps1" -Targets custom-agent -Apply
+    & "$scripts/Test.ps1" -Targets custom-agent
+    Expect-Failure { & "$scripts/Test.ps1" -Targets unknown-agent }
+    $config.Remove('Destinations')
+    $config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
     # Exercise non-default branch/remote and a real fast-forward from an isolated Git remote.
     $remote=(Join-Path $temp 'remote.git').Replace('\','/')
     & git clone --quiet --bare $checkout $remote
@@ -77,7 +86,7 @@ try {
     Write-Host 'OK: preview, physical publication, direct and nested junctions, resources, local edits, path overlap, custom Git remote/branch, fast-forward and invalid origin'
 } finally {
     # Remove fixture junctions without following them (including on Windows PowerShell 5.1).
-    foreach($link in @((Join-Path $temp 'profile/.config/opencode/skills'),(Join-Path $temp 'profile/.pi/agent/skills/unreal'))){
+    foreach($link in @((Join-Path $temp 'profile/.config/opencode/skills'),(Join-Path $temp 'profile/.pi/agent/skills/unreal'),(Join-Path $temp 'custom/skills'))){
         $item=Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
         if($item -and $item.LinkType -eq 'Junction'){[IO.Directory]::Delete($item.FullName)}
     }

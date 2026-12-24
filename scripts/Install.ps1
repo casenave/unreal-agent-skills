@@ -4,28 +4,14 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $source=Join-Path $root 'skills'
 if (!(Test-Path (Join-Path $source 'visual-review\SKILL.md'))) { throw 'Missing canonical skills' }
-if(!$Targets){$Targets=@('Unreal')+@($skillDestinations.Keys | Sort-Object)}
-foreach($t in $Targets){if($t -notin @('Unreal','Hermes') -and !$skillDestinations.ContainsKey($t)){throw "Unknown destination: $t"}}
+if(!$Targets){$Targets=$defaultAdapterIds+@($skillDestinations.Keys | Sort-Object)}
+foreach($t in $Targets){if(!$deploymentAdapters.ContainsKey($t) -and !$skillDestinations.ContainsKey($t)){throw "Unknown destination: $t"}}
 foreach($t in $Targets){
- if ($t -eq 'Unreal') { & (Join-Path $PSScriptRoot 'Publish-Skills.ps1') -Install -Apply:$Apply; continue }
- if ($t -eq 'Hermes') {
-   $librarySkills=$deployment.Unreal
-   if (!(Test-Path (Join-Path $librarySkills 'skill-maintenance\SKILL.md'))) {throw 'Publish physical Unreal skills first'}
-   if (!(Get-Command hermes -ErrorAction SilentlyContinue)) {throw 'Hermes CLI not found'}
-   $raw=(& hermes config get skills.external_dirs | Out-String).Trim()
-   if($LASTEXITCODE -ne 0 -or !$raw.StartsWith('[')){throw 'Cannot read Hermes external_dirs; review manually'}
-   $dirs=@(ConvertFrom-Json -InputObject $raw | Where-Object {$_ -ne $null})
-   $target=$librarySkills.Replace('\','/')
-   if(@($dirs | Where-Object { $_.Replace('\','/').TrimEnd('/') -eq $target.TrimEnd('/') }).Count -gt 0){Write-Host 'Hermes already configured';continue}
-   $json=ConvertTo-Json -InputObject @($dirs + $target) -Compress
-   Write-Host "Hermes external_dirs: $json"
-   if($Apply){ & hermes config set skills.external_dirs $json; if($LASTEXITCODE -ne 0){throw 'Hermes configuration failed'} }
-   continue
- }
+ if ($deploymentAdapters.ContainsKey($t)) { & ($deploymentAdapters[$t].Install) $PSScriptRoot $deployment ([bool]$Apply) $null; continue }
  $p=Resolve-ClientSkillPath $skillDestinations[$t].Path $source
  $old=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
  if($old -and ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)){
-   if($old.LinkType -eq 'Junction' -and (@($old.Target) -contains $source -or @($old.Target) -contains $deployment.Unreal)){Write-Host "Already linked: $p";continue}
+   if($old.LinkType -eq 'Junction' -and (@($old.Target) -contains $source -or @($old.Target) -contains $physicalSkillsPath)){Write-Host "Already linked: $p";continue}
    throw "Existing link requires manual review: $p"
  }
  $backup="$p.backup-$(Get-Date -Format yyyyMMdd-HHmmssfff)"

@@ -12,7 +12,7 @@ try {
         if (!(Test-Path (Join-Path $s.FullName $m.Groups[1].Value))) { throw "Missing reference in $s" }
       }
     }
-    Get-ChildItem scripts/*.ps1 | ForEach-Object {
+    Get-ChildItem -Path scripts,integrations -Filter *.ps1 -Recurse | ForEach-Object {
       $tokens=$null; $errors=$null
       [System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors) | Out-Null
       if ($errors) { throw ($errors | Out-String) }
