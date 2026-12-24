@@ -1,8 +1,9 @@
-param([ValidateSet('Unreal','OpenCode','Pi','Hermes')][string[]]$Targets=@('Unreal','OpenCode','Pi'))
+param([string[]]$Targets)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'DeploymentConfig.ps1')
 $source=Join-Path (Split-Path $PSScriptRoot -Parent) 'skills'
-$paths=@{Unreal=$deployment.Unreal;OpenCode=$deployment.OpenCode;Pi=$deployment.Pi}
+if(!$Targets){$Targets=@('Unreal')+@($skillDestinations.Keys | Sort-Object)}
+foreach($t in $Targets){if($t -notin @('Unreal','Hermes') -and !$skillDestinations.ContainsKey($t)){throw "Unknown destination: $t"}}
 $skills=@(Get-ChildItem $source -Directory)
 if($skills.Count -lt 10){throw 'Missing canonical skills'}
 foreach($t in $Targets){
@@ -20,7 +21,7 @@ foreach($t in $Targets){
    Write-Host "OK Hermes : $($skills.Count) skills listed; verify enabled status and runtime reads separately"
    continue
  }
- $p=Resolve-ClientSkillPath $paths[$t] $source
+ $p=Resolve-ClientSkillPath $skillDestinations[$t].Path $source
  $link=Get-Item -LiteralPath $p -Force
  $librarySkills=$deployment.Unreal
  if($link.LinkType -ne 'Junction' -or (@($link.Target) -notcontains $source -and @($link.Target) -notcontains $librarySkills)){throw "Wrong junction: $p"}
