@@ -25,6 +25,7 @@ def union_seconds(intervals):
 def audit(data):
     groups = {}
     seen = set()
+    failed = set()
     for msg in data["messages"]:
         if msg.get("type") != "assistant":
             continue
@@ -33,7 +34,7 @@ def audit(data):
         if key not in groups:
             groups[key] = dict(messages=0, cost=0, tokens=collections.Counter(),
                                tools=collections.Counter(), mcp=collections.Counter(),
-                               errors=collections.Counter(), response_bytes=collections.Counter(),
+                               errors=collections.Counter(), response_bytes=collections.Counter(), content_bytes=collections.Counter(), retries=0,
                                python_batches=0, python_call_sites=0, python_unparsed=0,
                                repeated_reads=0, generation_calls=0, validation_call_sites=0,
                                graph_edit_calls=0, missing_nested_metadata=0,
@@ -56,6 +57,9 @@ def audit(data):
             s = part.get("state", {})
             g["tools"][name] += 1
             g["response_bytes"][name] += size(s.get("content", []))
+            for item in s.get("content", []):
+                kind = "image" if item.get("mime", "").startswith("image/") else item.get("type", "other")
+                g["content_bytes"][kind] += size(item)
             if s.get("status") == "error":
                 g["errors"][name] += 1
             tm = part.get("time", {})
@@ -69,15 +73,21 @@ def audit(data):
                 if not call.get("tool", "").startswith("unreal-mcp."):
                     continue
                 inp = call.get("input") or {}
-                op = inp.get("tool_name", call["tool"])
+                op = inp.get("tool_name") or call["tool"]
                 args = inp.get("arguments") or {}
                 g["mcp"][op] += 1
+                fingerprint = hashlib.sha256(json.dumps(inp, sort_keys=True).encode()).digest()
+                if fingerprint in failed:
+                    g["retries"] += 1
+                    failed.discard(fingerprint)
+                if call.get("status") == "error":
+                    failed.add(fingerprint)
                 if call.get("status") == "error":
                     g["errors"]["mcp:" + op] += 1
                 low = op.lower()
                 if re.search(r"generate|regenerate|executegraph", low):
                     g["generation_calls"] += 1
-                if re.search(r"addgraphnode|connectnodepins|removegraphnode|setgraph|setnode", low):
+                if re.search(r"addgraphnode|addnode|addsubgraphnode|connectnodepins|disconnectnodepins|removegraphnode|setgraph|setnode|updatenode|creategraph", low):
                     g["graph_edit_calls"] += 1
                 # Conservative: only known read prefixes; invalidate on any other call.
                 if re.match(r"^(get|list|search|grep|inspect|is)", low):
@@ -127,14 +137,27 @@ def audit(data):
         ]}
 
 
+def markdown(report):
+    lines = ["# OpenCode session audit", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for model, g in report["models"].items():
+        lines.append(f"| {model} | {g['messages']} | {g['mcp_total']} | {g['python_batches']} | {g['graph_edit_calls']} | {g['repeated_reads']} | {g['retries']} | {g['tool_seconds']:.2f} | {g['cost']:.6f} |")
+    lines.extend(["", ""])
+    lines.extend(["## Details", ""])
+    for model, g in report["models"].items():
+        lines.extend([f"### {model}", "", f"- Text response bytes: {g['content_bytes'].get('text', 0)}", f"- Image response bytes: {g['content_bytes'].get('image', 0)}", f"- Generation call candidates: {g['generation_calls']}", f"- Validation call sites: {g['validation_call_sites']}", f"- Missing nested metadata: {g['missing_nested_metadata']}", ""])
+    lines.extend(["## Limitations", ""] + ["- " + x for x in report["limitations"]])
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("session", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args()
     with args.session.open(encoding="utf-8-sig") as f:
         report = audit(json.load(f))
-    result = json.dumps(report, indent=2, ensure_ascii=False)
+    result = markdown(report) if args.format == "markdown" else json.dumps(report, indent=2, ensure_ascii=False)
     if args.output:
         args.output.write_text(result + "\n", encoding="utf-8")
     else:
