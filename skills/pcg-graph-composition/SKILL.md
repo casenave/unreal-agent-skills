@@ -5,7 +5,7 @@ description: "Compose Unreal PCG graphs with spatial exclusions, explicit data c
 
 # pcg-graph-composition
 
-Read procedural-layout and native PCG skills. Inspect GetGraphSchema before adding subgraphs and GetNativeNodeSchema before adding native nodes; discover actual signatures.
+Read procedural-layout and native PCG skills. Resolve GetGraphSchema/GetNativeNodeSchema contracts before adding nodes and reuse them. See [efficient MCP execution](../unreal-mcp-workflow/references/efficient-mcp-execution.md).
 - Establish shared coordinate space, seed, bounds, elevation and semantic regions. Generate road/parcel footprints before vegetation; subtract exclusions before sampling.
 - Prefer explicit data flow: Create_Spline_Shape -> Compose_Areas_Exclusion -> Fill_Areas_Randomly -> Spawn_Assets. Keep ground mesh generation on its own branch.
 - Use named attributes and verify domains and pin cardinality. Connect exposed parameters to their actual parameter pins, not PrimaryInput. Inspect asset-array schema and verify object references.
@@ -16,9 +16,10 @@ Evidence: a 60 m clearing and 15 m road excluded tree centers in a 200 m forest.
 
 ## Low-round-trip execution with Unreal Python
 
-Python is an orchestration layer for native PCG, not a replacement generator. For repeated work, group schema-aware graph operations, parameter edits, asset reads and validation in bounded editor Python batches. Read [batching and measured examples](references/low-round-trip-execution-with-unreal-python.md) before batch writes.
+Python orchestrates native PCG, not replacement generation. Batch graph edits, reads and validation. Read [batching and measured examples](references/low-round-trip-execution-with-unreal-python.md) before writes.
 - Discover actual schemas and Python bindings once, then reuse them. Compose native calls in dependency order; use compact summaries, not full graph dumps. Assert ownership and world before writes; re-read state after ambiguous results. Keep scripts resumable and target under 60 seconds; yield to the editor during long loops.
 - Batch node additions with parameters, connections and inspection; do not loop through external MCP calls per generated actor or point. Keep generation and expensive captures separate when necessary.
+- Reconcile nodes/subgraphs via [batch adapter](scripts/pcg_native_adapter.py)/planner: patch preserves unspecified content; managed_scope needs explicit scope, never deletes outside it. Updates, moves, removals/edges need dry-run review, digest, scope check and readback; resets/type replacement rejected. See [details](references/low-round-trip-execution-with-unreal-python.md).
 
 ## Graph ownership and regeneration contract
 

@@ -1,6 +1,6 @@
 ## Graph ownership and regeneration contract
 
-Before each world edit, identify the owning graph and its input/output contract. Modify that graph or its instance parameters first; use native subgraphs and supported interop nodes before custom construction. Python batches schema-aware graph operations, not direct creation of final world geometry. Do not use reduced MCP round trips as justification for bypassing PCG.
+Before each world edit, identify the owning graph and its input/output contract. Modify that graph or its instance parameters first; use native subgraphs and supported interop nodes before custom construction. Prefer declarative patch reconciliation for minimal changes; use managed_scope only for an explicitly identified subset, and never infer deletion of omitted out-of-scope nodes or edges. Dry-run and review destructive changes before applying against the reviewed digest, then verify independent readback. Python batches schema-aware graph operations, not direct creation of final world geometry. Do not use reduced MCP round trips as justification for bypassing PCG.
 
 Expose shared terrain, water corridor, crossing and exclusion inputs so downstream graphs consume the same spatial constraints. Prefer graph-derived exclusions over duplicating geometry as manually maintained boxes where supported. Explicit authored control inputs are allowed; generated outputs must be reproducible. Direct actor/mesh fallback requires a documented technical limitation and explicit agreement, and is not evidence of PCG generation.
 
