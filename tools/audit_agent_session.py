@@ -48,6 +48,31 @@ def python_source(args):
     return script if isinstance(script, str) and script.strip() else None
 
 
+
+def observed_reference(name, inp):
+    """Return sanitized skill/reference identity for an explicit, successful read only."""
+    if not isinstance(inp, dict):
+        return None, False
+    lower = name.lower().split(".")[-1]
+    if lower not in ("read", "readtextfile"):
+        return None, False
+    args = inp.get("arguments") if isinstance(inp.get("arguments"), dict) else inp
+    if not isinstance(args, dict):
+        return None, False
+    path = args.get("path") or args.get("filePath")
+    if not isinstance(path, str):
+        return None, False
+    match = re.search(
+        r"(?:^|/)skills/(?:unreal/)?([a-z0-9-]+)/references/([a-z0-9_.-]+\.md)$",
+        path.replace("\\\\", "/").replace("\\", "/").lower(),
+    )
+    if not match:
+        return None, False
+    # A continuation page or explicit offset isn't a redundant re-read.
+    continuation = bool(args.get("continuationCursor")) or (args.get("firstLine", 1) != 1) or bool(args.get("offset"))
+    return f"{match.group(1)}/references/{match.group(2)}", not continuation
+
+
 def audit(data):
     groups = {}
     seen = set()
@@ -57,6 +82,9 @@ def audit(data):
     runtime = collections.Counter()
     runtime_records = 0
     batch_sizes = []
+    seen_references = set()
+    reference_reads = collections.Counter()
+    repeated_reference_reads = 0
     for msg in data["messages"]:
         if msg.get("type") != "assistant":
             continue
@@ -69,6 +97,7 @@ def audit(data):
                                categories=collections.Counter(), static_repeated=collections.Counter(), python_parsed=0, python_batches=0, python_call_sites=0, python_unparsed=0,
                                repeated_reads=0, generation_calls=0, validation_call_sites=0,
                                graph_edit_calls=0, missing_nested_metadata=0,
+                               reference_reads=collections.Counter(),
                                intervals=[], tool_intervals=[])
         g = groups[key]
         g["messages"] += 1
@@ -86,6 +115,14 @@ def audit(data):
                 continue
             name = part.get("name", "?")
             s = part.get("state", {})
+            # Direct OpenCode file reads: count only completed reads of named reference files.
+            direct_input = s.get("input") or part.get("input") or {}
+            ref_key, first_page = observed_reference(name, direct_input)
+            if s.get("status") == "completed" and ref_key and first_page:
+                repeated_reference_reads += ref_key in seen_references
+                seen_references.add(ref_key)
+                reference_reads[ref_key] += 1
+                g["reference_reads"][ref_key] += 1
             g["tools"][name] += 1
             g["response_bytes"][name] += size(s.get("content", []))
             for item in s.get("content", []):
@@ -120,6 +157,13 @@ def audit(data):
             for call in nested or []:
                 if not call.get("tool", "").startswith("unreal-mcp."):
                     continue
+                inp = call.get("input") or {}
+                ref_key, first_page = observed_reference(inp.get("tool_name", ""), inp.get("arguments") or {})
+                if call.get("status") == "completed" and ref_key and first_page:
+                    repeated_reference_reads += ref_key in seen_references
+                    seen_references.add(ref_key)
+                    reference_reads[ref_key] += 1
+                    g["reference_reads"][ref_key] += 1
                 inp = call.get("input") or {}
                 op = inp.get("tool_name") or call["tool"]
                 args = inp.get("arguments") or {}
@@ -186,7 +230,16 @@ def audit(data):
     return {"optimization": {"categories": categories, "static_schema_repeat_candidates": static_repeated,
             "mcp_batch_sizes": batch_sizes, "runtime_counts": runtime, "runtime_records": runtime_records,
             "python_parsed": sum(g["python_parsed"] for g in groups.values()),
-            "python_unparsed": sum(g["python_unparsed"] for g in groups.values())},
+            "python_unparsed": sum(g["python_unparsed"] for g in groups.values()),
+            "reference_reads": {
+                "distinct": len(reference_reads),
+                "total": sum(reference_reads.values()),
+                "repeated": repeated_reference_reads,
+                "by_skill": {skill: dict(sorted((path.split("/")[-1], count)
+                    for path, count in reference_reads.items()
+                    if path.startswith(skill + "/")))
+                    for skill in sorted({p.split("/")[0] for p in reference_reads})},
+            }},
         "timeline": timeline, "models": groups, "session_totals": {
         k: data.get("info", {}).get(k) for k in ("cost", "tokens", "outcome")},
         "limitations": [
@@ -199,17 +252,24 @@ def audit(data):
             "Errors count explicit error statuses only, not errors embedded in successful responses.",
             "No per-plan-stage attribution without explicit stage markers.",
             "Timeline timestamps are parent tool timestamps, not individual MCP durations.",
-            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers."
+            "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers.",
+            "Reference counts include only explicit completed direct/MCP file reads with identifiable skill-relative paths, not implied reads or page continuations.",
+            "The export does not reliably establish task triggers; no mandatory-reference compliance or missing-required-reference rate is inferred."
         ]}
 
 
 def markdown(report):
     opt = report["optimization"]
-    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", f"- Observed distinct references: {opt['reference_reads']['distinct']}", f"- Repeated reference reads: {opt['reference_reads']['repeated']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for model, g in report["models"].items():
         lines.append(f"| {model} | {g['messages']} | {g['mcp_total']} | {g['python_batches']} | {g['graph_edit_calls']} | {g['repeated_reads']} | {g['retries']} | {g['tool_seconds']:.2f} | {g['cost']:.6f} |")
     lines.extend(["", ""])
-    lines.extend(["## Details", ""])
+    lines.extend(["## References explicitly read (observed only)", ""])
+    for skill, refs in opt["reference_reads"]["by_skill"].items():
+        lines.append(f"- {skill}: " + ", ".join(f"{name} ({count})" for name, count in refs.items()))
+    if not opt["reference_reads"]["by_skill"]:
+        lines.append("- No identifiable completed reference reads recorded")
+    lines.extend(["", "## Details", ""])
     for model, g in report["models"].items():
         lines.extend([f"### {model}", "", f"- Text response bytes: {g['content_bytes'].get('text', 0)}", f"- Image response bytes: {g['content_bytes'].get('image', 0)}", f"- Generation call candidates: {g['generation_calls']}", f"- Validation call sites: {g['validation_call_sites']}", f"- Missing nested metadata: {g['missing_nested_metadata']}", ""])
     lines.extend(["## Timeline (consecutive operation categories)", ""])
