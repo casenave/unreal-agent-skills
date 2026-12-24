@@ -12,6 +12,7 @@ $config=Join-Path (Split-Path $PSScriptRoot -Parent) 'deployment.local.json'
 if(Test-Path -LiteralPath $config){
  $overrides=Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
  foreach($property in $overrides.PSObject.Properties){
+  if($property.Name -eq 'Destinations'){continue}
   if(!$deployment.ContainsKey($property.Name) -or $property.Value -isnot [string] -or !$property.Value.Trim()){throw "Invalid deployment setting: $($property.Name)"}
   $deployment[$property.Name]=$property.Value
  }
@@ -99,4 +100,24 @@ function Get-TreeFingerprint([string]$Path) {
 $skillDestinations=@{}
 foreach($key in @('OpenCode','Pi')){
     $skillDestinations[$key]=@{Path=$deployment[$key];Mode='Junction'}
+}
+
+# Explicit destinations replace the legacy registry when supplied.
+if($overrides -and $overrides.PSObject.Properties['Destinations']){
+    if($overrides.Destinations -isnot [pscustomobject]){throw 'Destinations must be a JSON object.'}
+    $skillDestinations=@{}
+    foreach($entry in $overrides.Destinations.PSObject.Properties){
+        $id=$entry.Name
+        $value=$entry.Value
+        if($id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or $id -in @('Unreal','Hermes') -or $skillDestinations.ContainsKey($id)){throw "Invalid destination ID: $id"}
+        if($value -isnot [pscustomobject] -or $value.Mode -ne 'Junction' -or $value.Path -isnot [string] -or $value.Path -notmatch '^[A-Za-z]:[\\/]'){throw "Invalid destination: $id"}
+        $path=[IO.Path]::GetFullPath($value.Path).TrimEnd('\','/')
+        if($path -match '^[A-Za-z]:$' -or (Test-Within $path $repoRoot) -or (Test-Within $repoRoot $path)){throw "Unsafe destination: $id"}
+        $protected=@($deployment.State,$deployment.Unreal,$deployment.OpenCodeInstructions,$deployment.PiInstructions)
+        $protected+=@($skillDestinations.Values | ForEach-Object {$_.Path})
+        foreach($other in $protected){
+            if((Test-Within $path $other) -or (Test-Within $other $path)){throw "Overlapping destination: $id"}
+        }
+        $skillDestinations[$id]=@{Path=$path;Mode='Junction'}
+    }
 }
