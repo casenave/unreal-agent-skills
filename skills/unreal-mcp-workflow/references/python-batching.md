@@ -61,9 +61,11 @@ reproduced with readbacks:
    `EditorAssetLibrary.list_assets()` did not enumerate them until explicit saves; `save_asset`
    over that incomplete list saved only the map and left dirty content packages. Track the exact
    owned package paths, call `EditorAssetLibrary.save_loaded_asset`/`save_asset` per path, verify
-   `EditorLoadingAndSavingUtils.get_dirty_content_packages()` / `get_dirty_map_packages()` are
-   empty and files exist on disk, then reload and verify persisted properties. Do not declare an
-   asset falsely absent from the registry before saving it.
+   the owned saved packages are no longer dirty and files exist on disk, then reload and verify
+   persisted properties. Preserve and report legitimate pre-existing dirty shared packages
+   instead of requiring globally empty dirty sets or blindly clearing their flags; Map Check
+   and package reload can themselves dirty referenced assets/maps. Do not declare an asset
+   falsely absent from the registry before saving it.
 
 ## Mandatory batching policy (proposed regression guard)
 

@@ -10,5 +10,11 @@ Real PIE stills and native MP4 recording are available (see visual-review). For 
 ## Continuous improvement
 If this workflow reveals a reproducible improvement, obsolete instruction or avoidable failure, read the `skill-maintenance` skill and follow its evidence and contribution protocol. Do not edit the deployed checkout directly.
 
+## Representative retargeting validation (T08.11, UE 5.9)
+
+- Retarget one representative clip before processing multiple animation clips. Verify target skeleton compatibility, root motion policy, scale, reference pose, loop continuity and actual locomotion (idle/walk/run transitions) in the target Animation Blueprint, not only the retargeter preview.
+- Reuse a compatible shared skeleton and Animation Blueprint across characters when verified; create an owned variant only for genuine per-character differences. Validate one representative character end-to-end before batch integration.
+- Missing optional bone warnings can be non-fatal when the target skeleton legitimately omits those bones; distinguish them from real defects such as missing required chains, wrong reference pose, scale/root-motion mismatch, broken poses or foot sliding. Inspect actual sampled poses and PIE behavior rather than treating warning count alone as proof.
+
 ## Animation quality gate
 Read the current native Control Rig/Sequencer and animation graph skills when applicable. Test a freshly spawned character in its target animation Blueprint, not only the retargeter preview. Check skeleton hierarchy, retarget pose, root motion policy, loop continuity, foot locking and pose at several sampled times; test transitions and montage events in actual gameplay. Distinguish an engine-verified pose from a visual impression. Do not copy a third-party animation without verifying its license.
