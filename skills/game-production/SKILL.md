@@ -20,3 +20,11 @@ Load unreal-mcp-workflow, then use its skill-routing guide for the next mileston
 Default to a bounded initial slice and choose a correction budget based on scope, available resources, user preferences and observed progress. A pass is a real attempted change plus replay, not an arbitrary number of tool calls. Continue if useful and authorized; stop on lack of progress or resources with a resumable checkpoint. For longer projects break milestones into independently verifiable pieces. Keep evidence of actual gameplay, unresolved problems and next actions. Apply unreal-mcp-workflow's autonomous execution loop: track acceptance per milestone, prioritize remaining defects, continue unblocked work and distinguish verified completion from partial delivery.
 
 For significant reusable lessons, follow skill-maintenance.
+
+## Conditional mandatory references
+
+Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+
+| Task condition | Required reference |
+|---|---|
+| Before starting or extending a game slice or creating its architecture inventory, MUST read | [`references/maintainable-game-architecture.md`](references/maintainable-game-architecture.md) |

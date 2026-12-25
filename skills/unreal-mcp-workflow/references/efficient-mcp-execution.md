@@ -70,3 +70,28 @@ Raw-session audit of `ses_d53254a24ffeluHlbr2ULRGNtn` (521 messages) distinguish
 **Safe recovery contract:** on `slow task`, serialize calls, inspect editor/PIE state and wait for the pending editor action to finish; do not retry an uncertain write blindly. On Blueprint DSL `unknown-node-type`, request a narrow `Schema`/`FindNodeReferences`/native `Docs` read of the exact symbol; on `else-not-last`, `parse-failed`, or missing graph, validate DSL structure and create the graph before the next write, then read back the generated branches. Before using a Python reflected method, inspect its live symbol and argument types, not only C++ docs; prefer a representative read-only probe over a batch of untested calls. Verify `execute_python(script={language, content})` and the distinction between external versus internal tool names. Do not copy literal project paths or unverified engine API spellings into generic executable recipes.
 
 **Instrumentation follow-up:** the offline analyzer now reports nested/direct explicit failures separately and redacts raw error contents, but cannot attribute every script-internal operation or detect all semantic failures with status `completed`. A future bounded instrumentation pass should emit unique batch IDs and per-operation error summaries at the **point of execution** (not AST counts), without logging private payloads. Treat the observed 23 exploratory / 42 avoidable MCP split as a reviewer heuristic, not a fully reproducible ground-truth label.
+
+## T08.12e/f — measured iteration and context observations (OpenCode 2.6.7, UE 5.9)
+
+Source: read-only extraction from the local OpenCode session database (this client version had no export subcommand) into the JSON schema accepted by `tools/audit_agent_session.py`; raw exports stayed private. These are two diagnostic production sessions, not controlled benchmarks.
+
+| Metric | T08.12e (`ses_d523fb58fffeypiopjbqN6pvwy`) | T08.12f (`ses_d520476c5ffeoPE6gBRRxehaKc`) |
+|---|---:|---:|
+| Assistant messages / wall time | 115 / 49.7 min | 232 / 88.7 min |
+| Outer tool parts | 153 (102 `execute`, 18 `shell`, 27 `read`, 4 `grep`, 2 `skill`) | 312 (225 `execute`, 47 `shell`, 37 `read`, 2 `grep`, 1 `glob`) |
+| Nested Unreal MCP calls | 122 (69 `execute_python`) | 230 (149 `execute_python`) |
+| Explicit nested MCP errors | 6 (`execute_python` 4, `read_me` 1, `describe_toolsets` 1) | 13 (`execute_python` 12, `Snapshot` 1) |
+| Identical request retry candidates | 0 | 1 (`execute_python`) |
+| Outer `execute` parts carrying 1 / 2 / 4 nested MCP calls | 82 / 18 / 1 | 218 / 6 / 0 |
+| Python batches parsed / unparsed | 69 / 0 | 149 / 0 |
+| Runtime marker records / self-reported `native_calls` | 41 / 262 (`saves_completed` 3) | 18 / 110 (`graph_edits` 28, `saves_completed` 12) |
+| Context tokens first → max (`input + cache_read`) | 10,749 → 389,440 | 10,832 → 831,559 |
+| Recorded compaction / >40% context drops | 0 / 0 | 0 / 0 |
+| Session cost (USD) | 0.0596 | 0.1801 |
+
+Facts and boundaries:
+
+- Direct tool parts reported 0 explicit errors while nested metadata reported 6 and 13; the layers overlap and must never be added. All 69/149 Python batches parsed and static schema-repeat candidates and repeated reference reads were 0, but that does not mean internal operations were cheap or successful.
+- `execute` was mostly a transport wrapper for one nested call, not evidence of batching. Runtime markers covered only 41 records for 69 Python batches and 18 for 149; self-reported `native_calls` (262/110) cannot be equated with nested call counts or AST call sites. Count verified operations at the point of execution, not outer calls.
+- Context grew almost monotonically to 389k/832k tokens with no recorded compaction or >40% drop (`time_compacting` null, no compaction message); text response bytes were 878 KB / 1.67 MB and image bytes 1.78 MB / 14.19 MB. Wall time includes assistant/tool waits (tool interval unions about 354 s / 363 s); per-phase durations are not identifiable without explicit stage markers. T08.12f's session cost exceeds the sum of assistant message costs by $0.001073 (~0.6%), so keep the discrepancy visible.
+- Actionable inferences (not claimed future gains): batch independent reads/assertions inside one outer call and report aggregate counts; return compact digests/examples plus paths to full diagnostics; limit bulk images and repeated reads; emit one `batch_id` marker per instrumented batch at execution time; validate one live signature before repeating; add compact phase markers if per-phase timing is needed. Before/after evaluation at constant model/harness/fixture should compare calls, executed operations with marker coverage, errors/retries, max context, compactions, wall/tool time and cost, without treating call count as quality.

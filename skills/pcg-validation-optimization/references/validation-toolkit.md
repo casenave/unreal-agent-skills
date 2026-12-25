@@ -44,6 +44,8 @@ Example seam report: `audit_terrain_seams([(x, y, "x"), ...], terrain_trace, max
 
 For instances, derive actual world AABBs from mesh local bounds transformed by each instance/actor transform (all 8 corners for rotation/scale). Use `audit_instance_overlaps(buildings, roads_or_props, clearance_cm=50)`; broad-phase positives need narrow-phase review and intended-contact classification. Test canopy, door/entrance and swept pawn constraints separately. If pair/sample budget exceeded, split coherently including cross-boundary pairs; don't omit failed samples.
 
+Observed T08.12f reused this same `audit_instance_overlaps` primitive for a parametric enclosure: generated fence AABBs versus actual building mesh-component AABBs (not actor bounds, which include hidden PCG billboard components) with the configured clearance found 0 intersections and 159.2 cm minimum clearance; house-inside and gate-opening checks remained separate assertions. Existing primitives were sufficient; no new executable helper or Python geometry replacement was added for this recipe.
+
 ## Repeatable PCG generation
 
 Read graph ownership, regeneration and native parameters. Use existing native PCG tools: inspect GetGraphInstanceParams/GetGraphSchema, then SetGraphInstanceParams, ExecuteGraphInstance (await completion and inspect diagnostics), ResetGraphInstanceParams only if it restores exact original overrides. Snapshot override presence as well as value; a default and a same-valued explicit override are not equivalent. Supply caller-owned async callbacks using discovered signatures. Do not pass mutable references as snapshot.

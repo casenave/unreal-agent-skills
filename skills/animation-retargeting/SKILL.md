@@ -11,6 +11,8 @@ Test one representative animation before bulk retargeting. Verify retarget statu
 
 Test a freshly spawned character in its target animation Blueprint, not only the retargeter preview. Check hierarchy, root motion policy, loop continuity, foot locking, transitions and montage events in actual gameplay. Discover native Control Rig/Sequencer and animation graph skills when applicable. Inspect actual temporal frames using visual-review; a thumbnail or recording alone does not establish movement quality. Do not overwrite existing animations or rigs.
 
+For Interchange skeletal-mesh/outfit reimports, exposed bone-region filtering, modular poke-through and preservation of shared skeleton/material slots, read asset-import's [skeletal reimport integrity](../asset-import/references/skeletal-reimport-integrity.md).
+
 For significant reusable lessons, follow skill-maintenance.
 
 For animation state machines, blend spaces, montages and Control Rig authoring (not IK retargeting), load [animation graph workflow](references/native-animation-graphs.md); keep retargeting in this skill and route Sequencer-specific Control Rig keyframing to cinematic-authoring.
