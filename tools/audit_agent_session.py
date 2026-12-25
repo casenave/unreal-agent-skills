@@ -164,6 +164,9 @@ def _classify_failure(value):
     """Return a coarse failure signature without disclosing private traces."""
     message = str(value).lower()[:3000]
     signatures = (
+        ("dsl_unknown_node_type", r"\[?unknown-node-type\]?"),
+        ("dsl_else_not_last", r"\[?else-not-last\]?"),
+        ("dsl_parse_failed", r"\[?parse-failed\]?"),
         ("missing_tool_or_api", r"tool .{0,180} not found|unknown tool|attributeerror|has no attribute|cannot find.{0,50}(class|function|node)"),
         ("signature_or_reference", r"unexpected keyword|missing.{0,80}required|invalid (argument|parameter|reference|pin|type)|not a reference|typeerror|schema validation|no native class"),
         ("python_syntax", r"syntaxerror|indentationerror|nameerror|unboundlocalerror"),
@@ -180,12 +183,39 @@ def _classify_failure(value):
 
 
 def _recorded_error(part):
-    state = part.get("state") or {}
+    state = part.get("state")
+    if not isinstance(state, dict):
+        state = {}
     if state.get("status") == "error":
         return state.get("error") or state.get("message") or state.get("content") or ""
     if part.get("status") == "error":
         return part.get("error") or ""
     return None
+
+
+def _call_fingerprint(call):
+    """Hash complete nested call identity, including outer tool and toolset."""
+    inp = call.get("input")
+    inp = inp if isinstance(inp, dict) else {}
+    identity = {
+        "tool": call.get("tool"),
+        "toolset": call.get("toolset_name") or inp.get("toolset_name"),
+        "tool_name": call.get("tool_name") or inp.get("tool_name"),
+        "arguments": inp.get("arguments"),
+        "input": inp,
+    }
+    return hashlib.sha256(
+        json.dumps(identity, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _part_text(state):
+    content = state.get("content")
+    if not isinstance(content, list):
+        return ""
+    return "\n".join(
+        str(item.get("text") or "") for item in content
+        if isinstance(item, dict) and item.get("type") == "text"
+    )
 
 
 def failure_diagnostics(data):
@@ -200,38 +230,47 @@ def failure_diagnostics(data):
     failed_inputs = set()
     retries = collections.Counter()
     missing_metadata = 0
-    for msg in data.get("messages", []):
-        if msg.get("type") != "assistant":
+    messages = data.get("messages") if isinstance(data, dict) else None
+    for msg in messages if isinstance(messages, list) else []:
+        if not isinstance(msg, dict) or msg.get("type") != "assistant":
             continue
-        for part in msg.get("content", []):
-            if part.get("type") != "tool":
+        content = msg.get("content")
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict) or part.get("type") != "tool":
                 continue
+            state = part.get("state")
+            if not isinstance(state, dict):
+                state = {}
             name = str(part.get("name", "?"))[:128]
             attempts["direct"] += 1
             err = _recorded_error(part)
             if err is not None:
                 sources["direct"][name] += 1
                 causes["direct"][_classify_failure(err)] += 1
-            meta = (part.get("state") or {}).get("metadata") or {}
+            meta = state.get("metadata")
+            meta = meta if isinstance(meta, dict) else {}
             nested = meta.get("toolCalls")
-            if name == "execute" and nested is None:
+            if name == "execute" and not isinstance(nested, list):
                 missing_metadata += 1
-            for call in nested or []:
+            fallback_text = _part_text(state)
+            for call in nested if isinstance(nested, list) else []:
+                if not isinstance(call, dict):
+                    continue
                 if not str(call.get("tool", "")).startswith("unreal-mcp."):
                     continue
                 attempts["nested_mcp"] += 1
-                inp = call.get("input") or {}
+                inp = call.get("input")
+                inp = inp if isinstance(inp, dict) else {}
                 op = str(inp.get("tool_name") or call.get("tool") or "?")[:128]
-                fingerprint = hashlib.sha256(
-                    json.dumps(inp, sort_keys=True, default=str).encode()).hexdigest()
+                fingerprint = _call_fingerprint(call)
                 if fingerprint in failed_inputs:
                     retries[op] += 1
                     failed_inputs.remove(fingerprint)
                 if call.get("status") == "error":
                     failed_inputs.add(fingerprint)
                     sources["nested_mcp"][op] += 1
-                    causes["nested_mcp"][_classify_failure(
-                        call.get("error") or call.get("message") or "")] += 1
+                    detail = call.get("error") or call.get("message") or fallback_text
+                    causes["nested_mcp"][_classify_failure(detail)] += 1
     return {
         "attempts": attempts,
         "failure_counts": {k: sum(v.values()) for k, v in sources.items()},
@@ -242,6 +281,7 @@ def failure_diagnostics(data):
         "limitations": [
             "Direct tool parts and nested Unreal MCP overlap; never add as unique invocations.",
             "A parent error can contain nested errors; counts are not root-cause counts.",
+            "Nested error signatures can come from parent tool text when per-call error detail is absent; multi-call batches may share that text.",
             "Semantic errors in nominally successful responses are not detected.",
             "Classification is heuristic and requires manual verification of anonymized examples.",
             "Editor Python internal await call_tool calls are not observed here.",
@@ -264,8 +304,9 @@ def audit(data):
     seen_references = set()
     reference_reads = collections.Counter()
     repeated_reference_reads = 0
-    for msg in data["messages"]:
-        if msg.get("type") != "assistant":
+    messages = data.get("messages") if isinstance(data, dict) else None
+    for msg in messages if isinstance(messages, list) else []:
+        if not isinstance(msg, dict) or msg.get("type") != "assistant":
             continue
         model = msg.get("model", {})
         key = "/".join(model.get(k, "?") for k in ("providerID", "id", "variant"))
@@ -289,11 +330,14 @@ def audit(data):
         tm = msg.get("time", {})
         if "created" in tm and "completed" in tm:
             g["intervals"].append((tm["created"], tm["completed"]))
-        for part in msg.get("content", []):
-            if part.get("type") != "tool":
+        content = msg.get("content")
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict) or part.get("type") != "tool":
                 continue
             name = part.get("name", "?")
-            s = part.get("state", {})
+            s = part.get("state")
+            if not isinstance(s, dict):
+                s = {}
             # Direct OpenCode file reads: count only completed reads of named reference files.
             direct_input = s.get("input") or part.get("input") or {}
             ref_key, first_page = observed_reference(name, direct_input)
@@ -312,11 +356,13 @@ def audit(data):
             tm = part.get("time", {})
             if "ran" in tm and "completed" in tm:
                 g["tool_intervals"].append((tm["ran"], tm["completed"]))
-            meta = s.get("metadata") or {}
+            meta = s.get("metadata")
+            meta = meta if isinstance(meta, dict) else {}
             nested = meta.get("toolCalls")
-            if name == "execute" and nested is None:
+            if name == "execute" and not isinstance(nested, list):
                 g["missing_nested_metadata"] += 1
-            unreal_calls = [call for call in nested or [] if call.get("tool", "").startswith("unreal-mcp.")]
+            nested = nested if isinstance(nested, list) else []
+            unreal_calls = [call for call in nested if isinstance(call, dict) and str(call.get("tool", "")).startswith("unreal-mcp.")]
             if unreal_calls:
                 batch_sizes.append(len(unreal_calls))
             legacy_markers = set()
@@ -327,21 +373,22 @@ def audit(data):
                     for counts in runtime_markers(item.get("text", ""), runtime_batches, legacy_markers):
                         runtime.update(counts)
                         runtime_records += 1
-            for call in nested or []:
-                if not call.get("tool", "").startswith("unreal-mcp."):
+            for call in nested:
+                if not isinstance(call, dict) or not str(call.get("tool", "")).startswith("unreal-mcp."):
                     continue
-                inp = call.get("input") or {}
-                ref_key, first_page = observed_reference(inp.get("tool_name", ""), inp.get("arguments") or {})
+                inp = call.get("input")
+                inp = inp if isinstance(inp, dict) else {}
+                args = inp.get("arguments") if isinstance(inp.get("arguments"), dict) else {}
+                ref_key, first_page = observed_reference(inp.get("tool_name", ""), args)
                 if call.get("status") == "completed" and ref_key and first_page:
                     repeated_reference_reads += ref_key in seen_references
                     seen_references.add(ref_key)
                     reference_reads[ref_key] += 1
                     g["reference_reads"][ref_key] += 1
-                inp = call.get("input") or {}
                 op = inp.get("tool_name") or call["tool"]
-                args = inp.get("arguments") or {}
+                args = inp.get("arguments") if isinstance(inp.get("arguments"), dict) else {}
                 g["mcp"][op] += 1
-                fingerprint = hashlib.sha256(json.dumps(inp, sort_keys=True).encode()).digest()
+                fingerprint = _call_fingerprint(call)
                 if fingerprint in failed:
                     g["retries"] += 1
                     failed.discard(fingerprint)
