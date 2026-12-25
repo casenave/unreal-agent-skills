@@ -150,5 +150,40 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(report["optimization"]["failed_contract_probes"], 2)
 
 
+    def test_explicit_error_layers_are_not_summed(self):
+        nested = [
+            {"tool": "unreal-mcp.call_tool", "status": "error",
+             "input": {"tool_name": "Read", "arguments": {"assetPath": "private"}},
+             "error": "Tool 'BlueprintToolsets.BlueprintDslToolset.Read' not found"},
+            {"tool": "unreal-mcp.call_tool", "status": "completed",
+             "input": {"tool_name": "Read", "arguments": {"assetPath": "private"}}},
+        ]
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"},
+            "content": [{"type": "tool", "name": "execute",
+                "state": {"status": "error", "error": "Timeout on private host",
+                          "metadata": {"toolCalls": nested}, "content": []}}]}]}
+        from audit_agent_session import failure_diagnostics
+        diag = failure_diagnostics(data)
+        self.assertEqual(diag["attempts"], {"direct": 1, "nested_mcp": 2})
+        self.assertEqual(diag["failure_counts"], {"direct": 1, "nested_mcp": 1})
+        self.assertEqual(diag["failure_cause_categories"]["direct"]["transport_timeout_or_contention"], 1)
+        self.assertEqual(diag["failure_cause_categories"]["nested_mcp"]["missing_tool_or_api"], 1)
+        self.assertEqual(diag["identical_request_retry_candidates"]["Read"], 1)
+        rendered = markdown(audit(data))
+        self.assertNotIn("private", rendered)
+        self.assertNotIn("Timeout on", rendered)
+        self.assertNotIn("assetPath", json.dumps(diag))
+
+    def test_status_completed_with_error_text_not_classified(self):
+        from audit_agent_session import failure_diagnostics
+        data = {"messages": [{"type": "assistant", "content": [
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "content": [
+                    {"type": "text", "text": "Traceback TypeError: invalid arguments"}]}}]}]}
+        diag = failure_diagnostics(data)
+        self.assertEqual(diag["failure_counts"]["direct"], 0)
+        self.assertEqual(diag["missing_nested_metadata"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
