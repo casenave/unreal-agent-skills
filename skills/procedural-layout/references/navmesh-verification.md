@@ -80,3 +80,9 @@ level; adapt coordinates and agent margins to the scene.
   `navData`; pass empty arrays for the first two and a navigation-data reference for
   `navData`. `ListNavData` is the candidate source but its response may need defensive
   parsing (JSON string vs object).
+
+## 6. Dynamic gate navigation validation (T08.12e/f, UE 5.9 observed)
+
+- When a gate changes connectivity at runtime, inspect nav data `runtimeGeneration` and verify `Dynamic` persists after save/reload; collision/opening state alone does not prove navmesh update.
+- Test closed then open with `FindPath` (partial paths disabled) from both sides plus actual pawn/AI movement, before and after reload. Observed: closed paths failed and the pawn stopped; real lever `E` opened doors, paths succeeded both ways with AI traversing out and back; re-closing restored failed paths.
+- Treat a NavLink or other bypass as a separately designed native solution with its own validation; never add it merely to make a path query pass. Record PASS/FAIL/BLOCKED and path/motion evidence.

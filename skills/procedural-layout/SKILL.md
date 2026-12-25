@@ -23,6 +23,7 @@ Only matching rows trigger reads.
 | Task condition | Required reference |
 |---|---|
 | Before placing organic layouts with semantic relations or exclusions, MUST read | [`references/constraint-placement.md`](references/constraint-placement.md) |
+| Before building a regenerable spline enclosure excluding building footprints, MUST read | [`references/spline-enclosure.md`](references/spline-enclosure.md) |
 | Before selecting an indexed procedural-layout procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
 | Before diagnosing missing attributes or invalid generated geometry, MUST read | [`references/diagnostics.md`](references/diagnostics.md) |
 | Before inspecting or repairing PCG output provenance, MUST read | [`references/generated-provenance.md`](references/generated-provenance.md) |

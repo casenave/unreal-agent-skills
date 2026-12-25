@@ -44,6 +44,26 @@ Example seam report: `audit_terrain_seams([(x, y, "x"), ...], terrain_trace, max
 
 For instances, derive actual world AABBs from mesh local bounds transformed by each instance/actor transform (all 8 corners for rotation/scale). Use `audit_instance_overlaps(buildings, roads_or_props, clearance_cm=50)`; broad-phase positives need narrow-phase review and intended-contact classification. Test canopy, door/entrance and swept pawn constraints separately. If pair/sample budget exceeded, split coherently including cross-boundary pairs; don't omit failed samples.
 
+Observed T08.12f reused this same `audit_instance_overlaps` primitive for a parametric enclosure: generated fence AABBs versus actual building mesh-component AABBs (not actor bounds, which include hidden PCG billboard components) with the configured clearance found 0 intersections and 159.2 cm minimum clearance; house-inside and gate-opening checks remained separate assertions. Across T08.12e/f the existing primitives covered overlap screening, PCG seed/idempotence runs, PIE traversal and scoped saves; no new executable helper or Python geometry replacement was demonstrated as missing.
+
+## Batching real calls (T08.12e/f observed)
+
+Layers: **external call** = client tool part (`execute`, `shell`, `read`); **MCP call** = one Unreal MCP invocation (`execute_python`, `call_tool`); **native operation** = verified Unreal binding/internal call inside editor Python. In T08.12e/f, 82/102 and 218/225 outer `execute` parts carried one Unreal MCP call (69/149 `execute_python`), and metadata showed 122/230 nested Unreal MCP calls and 6/13 explicit nested errors. Outer calls measured transport, not work; repeated compressible sequences were independent read/assertion rounds, not missing primitives.
+
+Batch independent operations with existing primitives (resolve live symbols first; invocation shape, not a new helper):
+
+```python
+report = audit_instance_overlaps(fence_boxes, building_boxes, clearance_cm=clearance)
+result = {"instances": len(fence_boxes), "overlap": report,
+          "houses_inside": inside_count, "gate_open": gate_check}
+result  # counts + bounded examples, not all records
+```
+
+- **Geometry/scene:** collect owned bounds/transforms/digests then call relevant `audit_*` in the same batch; return counts and bounded failures.
+- **PCG:** call `validate_pcg_seeds` or one bounded idempotence loop with native callbacks; return its report and one marker.
+- **Interaction states:** keep input/frame steps sequential (baseline → input/frame → post-state); merge quest, widget, save hash/bytes and dirty-set readbacks in the post-state batch.
+Return digests/bounded examples and a local diagnostics path; count verified native ops with `ExecutionMetrics` separately from MCP/external calls.
+
 ## Repeatable PCG generation
 
 Read graph ownership, regeneration and native parameters. Use existing native PCG tools: inspect GetGraphInstanceParams/GetGraphSchema, then SetGraphInstanceParams, ExecuteGraphInstance (await completion and inspect diagnostics), ResetGraphInstanceParams only if it restores exact original overrides. Snapshot override presence as well as value; a default and a same-valued explicit override are not equivalent. Supply caller-owned async callbacks using discovered signatures. Do not pass mutable references as snapshot.
