@@ -159,6 +159,98 @@ def observed_reference(name, inp):
     return f"{match.group(1)}/references/{match.group(2)}", not continuation
 
 
+
+def _classify_failure(value):
+    """Return a coarse failure signature without disclosing private traces."""
+    message = str(value).lower()[:3000]
+    signatures = (
+        ("missing_tool_or_api", r"tool .{0,180} not found|unknown tool|attributeerror|has no attribute|cannot find.{0,50}(class|function|node)"),
+        ("signature_or_reference", r"unexpected keyword|missing.{0,80}required|invalid (argument|parameter|reference|pin|type)|not a reference|typeerror|schema validation|no native class"),
+        ("python_syntax", r"syntaxerror|indentationerror|nameerror|unboundlocalerror"),
+        ("blueprint_compile_or_dsl", r"compile.{0,80}(failed|error)|fn-graph-missing|blueprint.{0,50}error|dsl.{0,50}(error|invalid)"),
+        ("pcg_or_graph", r"pcg.{0,80}(error|failed)|graph.{0,80}(error|failed)|pin.{0,40}not found"),
+        ("transport_timeout_or_contention", r"timeout|timed out|connection (refused|closed|reset)|slow task|transport error"),
+        ("permission_or_filesystem", r"permission denied|access denied|filenotfounderror|path not found|no such file"),
+        ("powershell", r"powershell|cmdlet|parameterbindingexception"),
+    )
+    for name, pattern in signatures:
+        if re.search(pattern, message):
+            return name
+    return "unclassified"
+
+
+def _recorded_error(part):
+    state = part.get("state") or {}
+    if state.get("status") == "error":
+        return state.get("error") or state.get("message") or state.get("content") or ""
+    if part.get("status") == "error":
+        return part.get("error") or ""
+    return None
+
+
+def failure_diagnostics(data):
+    """Diagnose explicit errors, separating direct tool parts and nested MCP.
+
+    Treat these as overlapping telemetry layers, not a sum of unique attempts.
+    Neither raw errors nor arguments are retained in the output.
+    """
+    sources = {"direct": collections.Counter(), "nested_mcp": collections.Counter()}
+    causes = {"direct": collections.Counter(), "nested_mcp": collections.Counter()}
+    attempts = {"direct": 0, "nested_mcp": 0}
+    failed_inputs = set()
+    retries = collections.Counter()
+    missing_metadata = 0
+    for msg in data.get("messages", []):
+        if msg.get("type") != "assistant":
+            continue
+        for part in msg.get("content", []):
+            if part.get("type") != "tool":
+                continue
+            name = str(part.get("name", "?"))[:128]
+            attempts["direct"] += 1
+            err = _recorded_error(part)
+            if err is not None:
+                sources["direct"][name] += 1
+                causes["direct"][_classify_failure(err)] += 1
+            meta = (part.get("state") or {}).get("metadata") or {}
+            nested = meta.get("toolCalls")
+            if name == "execute" and nested is None:
+                missing_metadata += 1
+            for call in nested or []:
+                if not str(call.get("tool", "")).startswith("unreal-mcp."):
+                    continue
+                attempts["nested_mcp"] += 1
+                inp = call.get("input") or {}
+                op = str(inp.get("tool_name") or call.get("tool") or "?")[:128]
+                fingerprint = hashlib.sha256(
+                    json.dumps(inp, sort_keys=True, default=str).encode()).hexdigest()
+                if fingerprint in failed_inputs:
+                    retries[op] += 1
+                    failed_inputs.remove(fingerprint)
+                if call.get("status") == "error":
+                    failed_inputs.add(fingerprint)
+                    sources["nested_mcp"][op] += 1
+                    causes["nested_mcp"][_classify_failure(
+                        call.get("error") or call.get("message") or "")] += 1
+    return {
+        "attempts": attempts,
+        "failure_counts": {k: sum(v.values()) for k, v in sources.items()},
+        "failures_by_operation": {k: dict(v.most_common()) for k, v in sources.items()},
+        "failure_cause_categories": {k: dict(v.most_common()) for k, v in causes.items()},
+        "identical_request_retry_candidates": dict(retries.most_common()),
+        "missing_nested_metadata": missing_metadata,
+        "limitations": [
+            "Direct tool parts and nested Unreal MCP overlap; never add as unique invocations.",
+            "A parent error can contain nested errors; counts are not root-cause counts.",
+            "Semantic errors in nominally successful responses are not detected.",
+            "Classification is heuristic and requires manual verification of anonymized examples.",
+            "Editor Python internal await call_tool calls are not observed here.",
+            "Identical failed requests can be legitimate probes or recoveries.",
+            "Error messages and private script arguments are intentionally excluded.",
+        ],
+    }
+
+
 def audit(data):
     groups = {}
     seen = set()
@@ -310,7 +402,7 @@ def audit(data):
     for g in groups.values():
         categories.update(g["categories"])
         static_repeated.update(g["static_repeated"])
-    return {"optimization": {"categories": categories, "static_schema_repeat_candidates": static_repeated,
+    return {"failure_diagnostics": failure_diagnostics(data), "optimization": {"categories": categories, "static_schema_repeat_candidates": static_repeated,
             "failed_contract_probes": sum(g["failed_contract_probes"] for g in groups.values()),
             "mcp_batch_sizes": batch_sizes, "runtime_counts": runtime, "runtime_records": runtime_records,
             "python_parsed": sum(g["python_parsed"] for g in groups.values()),
@@ -345,11 +437,18 @@ def audit(data):
 
 def markdown(report):
     opt = report["optimization"]
+    diag = report["failure_diagnostics"]
     lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Failed contract probes (error status on discovery/inspection): {opt['failed_contract_probes']}", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", f"- Observed distinct references: {opt['reference_reads']['distinct']}", f"- Repeated reference reads: {opt['reference_reads']['repeated']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for model, g in report["models"].items():
         lines.append(f"| {model} | {g['messages']} | {g['mcp_total']} | {g['python_batches']} | {g['graph_edit_calls']} | {g['repeated_reads']} | {g['retries']} | {g['tool_seconds']:.2f} | {g['cost']:.6f} |")
-    lines.extend(["", ""])
-    lines.extend(["## References explicitly read (observed only)", ""])
+    lines.extend(["", "## Explicit recorded tool failures (overlapping layers)", "",
+                  f"- Direct tool parts: {diag['attempts']['direct']} attempts; {diag['failure_counts']['direct']} explicit errors",
+                  f"- Nested Unreal MCP: {diag['attempts']['nested_mcp']} attempts; {diag['failure_counts']['nested_mcp']} explicit errors",
+                  "- Do not add these layers or interpret unclassified errors as successful calls.", ""])
+    for layer, ops in diag["failures_by_operation"].items():
+        if ops:
+            lines.append(f"- {layer} failures: " + ", ".join(f"{name} ({n})" for name, n in list(ops.items())[:12]))
+    lines.extend(["", "## References explicitly read (observed only)", ""])
     for skill, refs in opt["reference_reads"]["by_skill"].items():
         lines.append(f"- {skill}: " + ", ".join(f"{name} ({count})" for name, count in refs.items()))
     if not opt["reference_reads"]["by_skill"]:
