@@ -20,6 +20,10 @@ Three failure modes observed while validating a generated industrial site; each 
 3. Asynchronous primitive registration: actors or ISM components spawned moments earlier can be
    absent from the first capture frame. Re-capture after one idle pass (or after any subsequent
    editor action) before concluding an actor does not render.
+
+## Fixed-pose regression captures (R, T08.11)
+For focused material or visual regression checks, capture fixed-pose before/after views. Keep camera pose, viewport settings, FOV, aspect, exposure, time-dependent effects and other relevant rendering conditions comparable; change one condition deliberately if investigating it. PIE screenshots can contain HUD overlays and dynamic actors: distinguish those from controlled visual comparisons, and pair screenshots with structural and semantic validation (mesh/material identity, bounds, counts or other state evidence) rather than relying on pixels alone.
+
 When repositioning the editor camera for captures, UnrealEditorSubsystem.set_level_viewport_camera_info
 takes a Rotator in (roll, pitch, yaw) order; compute yaw/pitch from the camera-to-target vector so
 the subject stays framed, and keep the pose change temporary when the user's view matters.

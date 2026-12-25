@@ -83,6 +83,14 @@ Use one waypoint/segment per call; reverse each critical crossing. Read actual c
 
 Save gate requires explicit caller confirmation, PASS reports, current world match, no active PIE and exact authorized dirty package allowlist. Resolve actual dirty map/content packages from EditorLoadingAndSavingUtils; callback should save a named asset or verified current level only (not SaveAll), check return status and re-read dirty sets. Use immutable expected world/allowlist from preflight, not a new allowlist built from dirty packages after the test. Refuse unrelated dirty assets. Reports must apply to current graph/map state; run required visual and gameplay checks, not just synthetic PASS. A save is not transactional across packages: on partial failure inspect the saved subset, retain evidence, do not roll back unrelated packages. Reopen when authorized and repeat critical checks.
 
+## PCG material usage and packaging readiness (T08.11, UE 5.9)
+
+Observed Map Check warning: `Material was missing the usage flag InstancedStaticMeshes. If the material asset is not re-saved, it may not render correctly when run outside the editor.` Map Check or editor rendering can automatically enable the usage flag in memory and dirty a shared material package without an explicit authoring operation. An in-memory True flag does not establish that the flag is persisted on disk.
+
+Before packaging, inspect relevant ISM/HISM material usage requirements, verify persisted usage flags, check material compilation and Map Check warnings, and validate actual packaged rendering when available. Correct shared-material cases only through owned material/graph duplicates and native PCG regeneration as described in pcg-graph-composition's graph ownership contract; never modify protected shared assets without authorization or treat manual generated-ISM patching as the persistent fix.
+
+The save gate above assumes the authorized dirty set is exactly the packages to save (it refuses any other dirty package and requires none remaining). When legitimate pre-existing shared dirty packages must remain, do not clear their flags to satisfy it: verify owned package saves against baseline dirty sets and disk hashes, and report preserved dirty packages. Record baseline dirty packages and disk hashes before inspection or mutation because Map Check and package reload can dirty referenced assets/maps; rely on persisted hashes and reloaded state, not only in-memory dirty flags.
+
 ## Test status
 
 From repo root: `python -B -m unittest discover -s evals -p 'test_*.py'`.

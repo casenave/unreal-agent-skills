@@ -20,6 +20,12 @@ Apply this principle to audio, characters, animations, meshes, materials and VFX
 | Audio | OpenGameArt, Freesound, Sonniss, Fab, Pixabay, Kenney |
 | UI and icons | Kenney, Game-icons.net, OpenGameArt, itch.io, Fab |
 
+## Coherent character and animation packs (checked 2026-12-25)
+
+- [Modular Character Outfits – Fantasy](https://quaternius.itch.io/modular-character-outfits-fantasy) ([publisher page](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html)): modular humanoid fantasy outfits (12 outfits/62 parts in the full Source edition; Standard is a free subset), FBX/glTF, rigged for retargeting and compatible with Quaternius Universal Base Characters and Universal Animation Library. Publisher and itch listing display CC0 at check; Standard and paid Source editions differ in content and source files.
+- [Universal Animation Library](https://opengameart.org/content/universal-animation-library) ([publisher page](https://quaternius.com/packs/universalanimationlibrary.html)): 120+ humanoid animations in the full library (Standard is a 45-animation free subset; Pro/Source include the full library), with root-motion and no-root-motion exports. Publisher and itch listing display CC0 at check; current Unreal export is GLB, not FBX.
+- Verify the actual pack, edition and bundled license at acquisition; do not extend one listing's license to every Quaternius pack, edition or future revision. Check skeleton naming, reference pose, scale, root motion and rig compatibility before mixing packs. For integration, read asset-import and animation-retargeting.
+
 ## Search and selection
 1. Define role, style, scale, gameplay constraints and performance budget; batch needs into an inventory.
 2. Inspect project registry, local library and cache, then relevant external catalogs. Compare multiple candidates when useful. Record access limitations; do not claim a search was performed when tools are absent.
