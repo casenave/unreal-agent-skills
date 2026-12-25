@@ -34,4 +34,4 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 | Before editing reusable Blueprint graphs, AI, GAS, tags, input, data assets, persistence or networking, MUST read | [`references/native-gameplay-systems.md`](references/native-gameplay-systems.md) |
 | Before implementing Chaos rigid bodies, constraints, fracture, Geometry Collections, destruction or vehicles, MUST read | [`references/native-chaos-vehicles.md`](references/native-chaos-vehicles.md) |
 | Before authoring Mass entities, fragments, traits, processors or crowds, MUST read | [`references/native-mass-entity.md`](references/native-mass-entity.md) |
-| Before implementing or fixing quest progression, legacy SaveGame migration, dynamic minimap markers or moving-NPC interaction, MUST read | [`references/quest-save-resilience.md`](references/quest-save-resilience.md) |
+| Before implementing/fixing quests, legacy SaveGame migration, dynamic minimap or moving-NPC interaction, MUST read | [`references/quest-save-resilience.md`](references/quest-save-resilience.md) |

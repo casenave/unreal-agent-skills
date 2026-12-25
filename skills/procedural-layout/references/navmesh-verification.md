@@ -83,6 +83,6 @@ level; adapt coordinates and agent margins to the scene.
 
 ## 6. Dynamic gate navigation validation (T08.12e/f, UE 5.9 observed)
 
-- Inspect the nav data's `runtimeGeneration` and verify `Dynamic` persists after save and map reload when a gate must change connectivity at runtime. Changing collision/opening state alone does not prove the navmesh updated.
-- Test closed then open with `FindPath` (partial paths disabled) from both sides plus actual player/AI movement; in the observed village, closed paths failed and the pawn stopped at the gate, while a real lever `E` opened the doors and paths succeeded both ways with AI traversing outside and returning. Re-closing restored failed paths. Test before and after reload.
-- Treat a NavLink or any bypass as a separately designed native solution requiring its own validation; do not add it merely to make a path query pass. Record PASS/FAIL/BLOCKED and exact path/motion evidence.
+- When a gate changes connectivity at runtime, inspect nav data `runtimeGeneration` and verify `Dynamic` persists after save/reload; collision/opening state alone does not prove navmesh update.
+- Test closed then open with `FindPath` (partial paths disabled) from both sides plus actual pawn/AI movement, before and after reload. Observed: closed paths failed and the pawn stopped; real lever `E` opened doors, paths succeeded both ways with AI traversing out and back; re-closing restored failed paths.
+- Treat a NavLink or other bypass as a separately designed native solution with its own validation; never add it merely to make a path query pass. Record PASS/FAIL/BLOCKED and path/motion evidence.

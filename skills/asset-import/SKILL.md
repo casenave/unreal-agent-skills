@@ -20,4 +20,4 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 | Task condition | Required reference |
 |---|---|
 | Before downloading, importing or reimporting external assets, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
-| Before reimporting merged skeletal meshes/outfits via Interchange or filtering exposed skin regions, MUST read | [`references/skeletal-reimport-integrity.md`](references/skeletal-reimport-integrity.md) |
+| Before reimporting merged skeletal outfits via Interchange or filtering exposed skin regions, MUST read | [`references/skeletal-reimport-integrity.md`](references/skeletal-reimport-integrity.md) |

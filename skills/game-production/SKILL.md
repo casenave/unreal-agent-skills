@@ -23,8 +23,8 @@ For significant reusable lessons, follow skill-maintenance.
 
 ## Conditional mandatory references
 
-Only matching rows trigger a read; follow the shared unreal-mcp-workflow protocol.
+Only matching rows trigger reads.
 
 | Task condition | Required reference |
 |---|---|
-| Before starting or extending a game slice or creating its architecture inventory, MUST read | [`references/maintainable-game-architecture.md`](references/maintainable-game-architecture.md) |
+| Before starting/extending a slice or creating its architecture inventory, MUST read | [`references/maintainable-game-architecture.md`](references/maintainable-game-architecture.md) |
