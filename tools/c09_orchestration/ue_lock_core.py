@@ -173,6 +173,9 @@ class Mcp:
         if params is not None:
             msg["params"] = params
         raw_rec = self._raw(msg, notification)
+        # MCP servers may acknowledge notifications with HTTP 202 and an empty body.
+        if notification and raw_rec["status"] in (202, 204) and not raw_rec["raw"].strip():
+            return {}
         rpc = parse_rpc(raw_rec["raw"])
         if rpc is None:
             raise McpError("MALFORMED_RPC_RESPONSE", f"status={raw_rec['status']} malformed JSON/SSE", ambiguous=True,
@@ -205,9 +208,19 @@ class Mcp:
         result = rpc.get("result")
         if not isinstance(result, dict):
             raise McpError("MISSING_RESULT", "tools/call result missing or not an object", ambiguous=True)
-        if "isError" not in result or not isinstance(result.get("isError"), bool):
-            raise McpError("MISSING_IS_ERROR", "tools/call result missing boolean isError", ambiguous=True)
         content_list = result.get("content")
+        if "isError" not in result:
+            structured = result.get("structuredContent")
+            # MCP leaves isError optional (default false); UE 5.9 omits it on success
+            # while returning structuredContent. Keep fail-closed for bare envelopes.
+            if not (isinstance(structured, dict) and "returnValue" in structured
+                    and isinstance(content_list, list) and content_list):
+                raise McpError("MISSING_IS_ERROR", "tools/call result missing boolean isError", ambiguous=True)
+            is_error_flag = False
+        else:
+            if not isinstance(result.get("isError"), bool):
+                raise McpError("MISSING_IS_ERROR", "tools/call result missing boolean isError", ambiguous=True)
+            is_error_flag = result["isError"]
         if not isinstance(content_list, list) or not content_list:
             raise McpError("MISSING_CONTENT", "tools/call result content missing", ambiguous=True)
         texts = [c.get("text") for c in content_list if isinstance(c, dict) and c.get("type") == "text"]
@@ -223,7 +236,7 @@ class Mcp:
         if not isinstance(parsed, dict) or "returnValue" not in parsed:
             raise McpError("MISSING_RETURN_VALUE", "tool content JSON has no returnValue", ambiguous=True)
         rv = parsed["returnValue"]
-        is_error = bool(result["isError"])
+        is_error = bool(is_error_flag)
         nested = _nest_errors(rv)
         if nested and not is_error:
             is_error = True
