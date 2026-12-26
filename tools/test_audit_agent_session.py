@@ -269,6 +269,185 @@ class AuditTests(unittest.TestCase):
             self.assertNotIn(secret, rendered)
             self.assertNotIn(secret, json.dumps(diag))
 
+    def test_completed_structured_marker_errors_and_deduplicated_payload(self):
+        marker = "UE_AUDIT_V1 " + json.dumps({
+            "batch_id": "batch-err", "counts": {"native_reads": 2},
+            "errors": ["FindNodeReferences: unrecognized parameter [private]",
+                       "GetNodeTypePins: input param graph is required [private]"]})
+        duplicated = json.dumps({"first": marker, "nested": {"copy": marker}})
+        calls = [{"tool": "unreal-mcp.call_tool", "status": "completed",
+                  "input": {"tool_name": "execute_python", "arguments": {"script": "x = 1"}}}]
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": calls},
+                "content": [{"type": "text", "text": duplicated}]}}]}]}
+        report = audit(data)
+        diag = report["failure_diagnostics"]
+        internal = diag["internal_errors"]
+        self.assertEqual(diag["failure_counts"]["nested_mcp"], 0)
+        self.assertEqual(internal["entries"], 2)
+        self.assertEqual(internal["affected_marker_payloads"], 1)
+        self.assertEqual(internal["affected_observed_calls"], 1)
+        self.assertEqual(internal["by_operation_hint"],
+                         {"GetNodeTypePins": 1, "FindNodeReferences": 1})
+        marker_diag = report["optimization"]["runtime_marker_diagnostics"]
+        self.assertEqual(marker_diag["payloads_total"], 1)
+        self.assertEqual(marker_diag["conforming_payloads"], 0)
+        self.assertEqual(marker_diag["nonconforming_payloads"], 1)
+        self.assertEqual(marker_diag["rejection_reasons"], {"unknown_count_fields": 1})
+        self.assertEqual(marker_diag["rejected_count_fields"], {"native_reads": 1})
+        self.assertEqual(report["optimization"]["runtime_records"], 0)
+        rendered = markdown(report)
+        self.assertIn("Structured internal errors", rendered)
+        self.assertNotIn("private", rendered)
+        self.assertNotIn("FindNodeReferences: unrecognized", rendered)
+
+    def test_explicit_error_plus_duplicate_payload_stays_separate(self):
+        marker = "UE_AUDIT_V1 " + json.dumps({
+            "batch_id": "batch-both", "counts": {"native_calls": 1},
+            "errors": ["CompileBlueprint: pending kill or garbage"]})
+        duplicated = json.dumps({"marker": marker, "copy": marker})
+        calls = [
+            {"tool": "unreal-mcp.call_tool", "status": "error",
+             "input": {"tool_name": "execute_python", "arguments": {}},
+             "error": "Tool 'X' not found"},
+            {"tool": "unreal-mcp.call_tool", "status": "completed",
+             "input": {"tool_name": "execute_python", "arguments": {"script": "x = 1"}}},
+        ]
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": calls},
+                "content": [{"type": "text", "text": duplicated}]}}]}]}
+        report = audit(data)
+        diag = report["failure_diagnostics"]
+        self.assertEqual(diag["attempts"], {"direct": 1, "nested_mcp": 2})
+        self.assertEqual(diag["failure_counts"], {"direct": 0, "nested_mcp": 1})
+        self.assertEqual(diag["internal_errors"]["entries"], 1)
+        self.assertEqual(diag["internal_errors"]["affected_marker_payloads"], 1)
+        self.assertEqual(diag["internal_errors"]["affected_observed_calls"], 1)
+        self.assertEqual(report["optimization"]["runtime_records"], 1)
+        self.assertEqual(report["optimization"]["runtime_counts"]["native_calls"], 1)
+
+    def test_multiple_distinct_errors_conforming_and_empty_success_text(self):
+        def part(marker, calls):
+            return {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": calls},
+                "content": [{"type": "text", "text": marker}]}}
+        calls = [{"tool": "unreal-mcp.call_tool", "status": "completed",
+                  "input": {"tool_name": "execute_python", "arguments": {"script": "ok"}}}]
+        first = "UE_AUDIT_V1 " + json.dumps({
+            "batch_id": "b1", "counts": {"native_calls": 3},
+            "errors": ["Apply failed: [parse-failed] bad", "Edit: not a reference",
+                       "Edit: unexpected keyword argument"]})
+        second = "UE_AUDIT_V1 " + json.dumps({
+            "batch_id": "b2", "counts": {"native_calls": 1}, "errors": []})
+        success_text = "errors: []\nError: none, success=true"
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            part(first, calls), part(second, calls),
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": calls},
+                "content": [{"type": "text", "text": success_text}]}}]}]}
+        report = audit(data)
+        internal = report["failure_diagnostics"]["internal_errors"]
+        self.assertEqual(internal["entries"], 3)
+        self.assertEqual(internal["affected_marker_payloads"], 1)
+        self.assertEqual(internal["by_operation_hint"]["Edit"], 2)
+        self.assertEqual(internal["cause_categories"]["dsl_parse_failed"], 1)
+        self.assertEqual(internal["entries_by_marker_conformity"],
+                         {"conforming_marker": 3, "nonconforming_marker": 0})
+        marker_diag = report["optimization"]["runtime_marker_diagnostics"]
+        self.assertEqual(marker_diag["payloads_total"], 2)
+        self.assertEqual(marker_diag["conforming_payloads"], 2)
+        self.assertEqual(marker_diag["python_batches_with_marker_payload"], 2)
+        self.assertEqual(marker_diag["python_batches_without_marker_payload"], 1)
+
+    def test_malformed_nonconforming_absent_and_unsupported_marker_shapes(self):
+        def execute(text, calls=None):
+            return {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": calls or []},
+                "content": [{"type": "text", "text": text}]}}
+        call = [{"tool": "unreal-mcp.call_tool", "status": "completed",
+                 "input": {"tool_name": "execute_python", "arguments": {"script": "x=1"}}}]
+        texts = [
+            "UE_AUDIT_V1 {broken json",
+            "UE_AUDIT_V1 " + json.dumps({"batch_id": "bad-fields",
+                                          "counts": {"native_reads": 2}}),
+            "UE_AUDIT_V1 " + json.dumps({"batch_id": "bad-values",
+                                          "counts": {"native_calls": True, "saves_completed": -1}}),
+            "UE_AUDIT_V1 " + json.dumps({"batch_id": "bad-shape",
+                                          "counts": {"native_calls": 1}, "errors": "boom"}),
+            "no marker in completed payload",
+        ]
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            execute(t, call) for t in texts]}]}
+        report = audit(data)
+        marker = report["optimization"]["runtime_marker_diagnostics"]
+        self.assertEqual(marker["malformed_candidates"], 1)
+        self.assertEqual(marker["payloads_total"], 3)
+        self.assertEqual(marker["nonconforming_payloads"], 2)
+        self.assertEqual(marker["conforming_payloads"], 1)
+        self.assertEqual(marker["rejection_reasons"],
+                         {"unknown_count_fields": 1, "invalid_count_values": 1})
+        self.assertEqual(marker["rejected_count_fields"], {"native_reads": 1})
+        self.assertEqual(marker["unsupported_errors_shapes"], 1)
+        self.assertEqual(marker["python_batches_observed"], 5)
+        self.assertEqual(marker["python_batches_without_marker_payload"], 2)
+        self.assertEqual(report["failure_diagnostics"]["internal_errors"]["entries"], 0)
+        self.assertEqual(report["optimization"]["runtime_records"], 1)
+
+    def test_multi_python_call_part_batches_vs_parts_partition(self):
+        marker = "UE_AUDIT_V1 " + json.dumps({
+            "batch_id": "m1", "counts": {"native_calls": 1},
+            "errors": [{"operation": "BatchOperation", "error": "verification_failed"}]})
+        call = {"tool": "unreal-mcp.call_tool", "status": "completed",
+                "input": {"tool_name": "execute_python", "arguments": {"script": "x=1"}}}
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [call, call]},
+                "content": [{"type": "text", "text": marker}]}},
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [call]},
+                "content": [{"type": "text", "text": "no marker"}]}},
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [call]},
+                "content": [{"type": "text", "text": "UE_AUDIT_V1 " + json.dumps(
+                    {"batch_id": "m2", "counts": {"native_calls": 2}})}]}},
+        ]}]}
+        report = audit(data)
+        marker_diag = report["optimization"]["runtime_marker_diagnostics"]
+        self.assertEqual(marker_diag["python_batches_observed"], 4)
+        self.assertEqual(marker_diag["payloads_total"], 2)
+        self.assertEqual(marker_diag["conforming_payloads"], 2)
+        self.assertEqual(marker_diag["python_batches_with_marker_payload"], 1)
+        self.assertEqual(marker_diag["python_batches_without_marker_payload"], 1)
+        self.assertEqual(marker_diag["python_batches_ambiguous_marker_attribution"], 2)
+        self.assertEqual(marker_diag["python_parts_ambiguous_marker_attribution"], 1)
+        self.assertEqual(marker_diag["python_batches_partition"], {
+            "observed": 4, "with_marker_payload": 1,
+            "without_marker_payload": 1, "ambiguous": 2, "sums_to_observed": True})
+        internal = report["failure_diagnostics"]["internal_errors"]
+        self.assertEqual(internal["entries"], 1)
+        self.assertEqual(internal["by_operation_hint"], {"BatchOperation": 1})
+
+    def test_unknown_transcript_shapes_do_not_crash_or_invent_markers(self):
+        data = {"messages": [
+            {"type": "assistant", "content": [{"type": "tool", "name": "read", "state": {
+                "status": "completed", "content": [{"type": "text", "text":
+                    'UE_AUDIT_V1 {"counts":{"native_calls":5}}'}]}}]},
+            {"type": "assistant", "content": [{"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [{"tool": "unreal-mcp.call_tool",
+                                                                   "status": "completed", "input": None}]},
+                "content": [{"type": "text", "text": '{"outputSchema":{"errors":{"type":"array"}}}'}]}}]},
+            {"type": "user", "content": "UE_AUDIT_V1 {}"},
+            "junk",
+        ]}
+        report = audit(data)
+        marker = report["optimization"]["runtime_marker_diagnostics"]
+        self.assertEqual(marker["payloads_total"], 0)
+        self.assertEqual(report["optimization"]["runtime_records"], 0)
+        self.assertEqual(report["failure_diagnostics"]["internal_errors"]["entries"], 0)
+        self.assertEqual(report["failure_diagnostics"]["attempts"]["nested_mcp"], 1)
+
     def test_failure_diagnostics_malformed_metadata_is_robust(self):
         from audit_agent_session import failure_diagnostics
         data = {"messages": [{"type": "assistant", "content": [

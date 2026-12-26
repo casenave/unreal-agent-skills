@@ -74,6 +74,69 @@ class ExecutionMetricsTests(unittest.TestCase):
         self.assertEqual(counts["graph_edits"], 1)
         self.assertTrue(metrics.emitted)
 
+    def test_record_error_is_bounded_sanitized_and_does_not_count_success(self):
+        metrics = ExecutionMetrics()
+        metrics.record_error("CompileBlueprint", RuntimeError("secret /Game/private arg"))
+        metrics.record_error("/Game/private path", "bad message")
+        metrics.record_error("Save", "validation_failed")
+        marker = metrics.marker()
+        self.assertNotIn("secret", marker)
+        self.assertNotIn("/Game/private", marker)
+        self.assertNotIn("arg", marker)
+        payload = json.loads(marker.split(" ", 1)[1])
+        self.assertEqual(payload["errors"], [
+            {"operation": "CompileBlueprint", "error": "RuntimeError"},
+            {"operation": "unknown", "error": "error"},
+            {"operation": "Save", "error": "validation_failed"},
+        ])
+        self.assertEqual(payload["counts"], dict.fromkeys(ExecutionMetrics.FIELDS, 0))
+        self.assertTrue(payload["batch_id"])
+        metrics.into({})
+        with self.assertRaises(RuntimeError):
+            metrics.record_error("Late", "error")
+
+    def test_record_error_cap_and_context_marker(self):
+        metrics = ExecutionMetrics()
+        for i in range(ExecutionMetrics.MAX_ERRORS + 5):
+            metrics.record_error("Op", "error")
+        self.assertEqual(len(metrics.errors), ExecutionMetrics.MAX_ERRORS)
+        payload = json.loads(metrics.marker().split(" ", 1)[1])
+        self.assertEqual(len(payload["errors"]), ExecutionMetrics.MAX_ERRORS)
+        self.assertTrue(all(len(e["operation"]) <= ExecutionMetrics.MAX_TOKEN and
+                            len(e["error"]) <= ExecutionMetrics.MAX_TOKEN
+                            for e in payload["errors"]))
+        printed = []
+        with ExecutionMetrics() as context:
+            context.record_error("Op", "error")
+            context.emit(printed.append)
+        self.assertEqual(len(printed), 1)
+        self.assertIn('"errors":[{"operation":"Op","error":"error"}]', printed[0])
+
+    def test_batch_executor_records_verify_and_invoke_failures_without_masking(self):
+        result = {}
+        metrics = ExecutionMetrics()
+        operations = {"a": {"metric": "graph_edits"}, "b": {"depends": ["a"]}}
+        with self.assertRaisesRegex(RuntimeError, "Native operation failed verification: b"):
+            execute_batch(operations, lambda op, done: {"ok": True},
+                          lambda op, value: not op.get("depends"), metrics, result=result)
+        payload = json.loads(result["audit_marker"].split(" ", 1)[1])
+        self.assertEqual(payload["errors"],
+                         [{"operation": "BatchOperation", "error": "verification_failed"}])
+        self.assertEqual(payload["counts"]["native_calls"], 1)
+        self.assertEqual(payload["counts"]["graph_edits"], 1)
+
+        result = {}
+        metrics = ExecutionMetrics()
+        def fail_invoke(op, done):
+            raise OSError("private args")
+        with self.assertRaisesRegex(OSError, "private args"):
+            execute_batch({"a": {}}, fail_invoke, lambda op, value: True,
+                          metrics, result=result)
+        payload = json.loads(result["audit_marker"].split(" ", 1)[1])
+        self.assertEqual(payload["errors"],
+                         [{"operation": "BatchOperation", "error": "OSError"}])
+        self.assertEqual(payload["counts"]["native_calls"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

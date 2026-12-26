@@ -66,6 +66,11 @@ reproduced with readbacks:
    instead of requiring globally empty dirty sets or blindly clearing their flags; Map Check
    and package reload can themselves dirty referenced assets/maps. Do not declare an asset
    falsely absent from the registry before saving it.
+7. **Save-slot probe and Blueprint DSL vs Python names (T08.12e)**: `GameplayStatics.does_save_game_exist(slot_name, user_index)`
+   required the second `user_index` argument in UE 5.9 Python (e.g. `0`). A class valid in
+   Blueprint DSL (for example `KismetSystemLibrary.K2_SetTimer`) is not necessarily exposed as
+   `unreal.KismetSystemLibrary`; discover live Python symbols/arguments with `search_symbols`/`get_symbol`
+   and the native node schema separately.
 
 ## Mandatory batching policy (proposed regression guard)
 
