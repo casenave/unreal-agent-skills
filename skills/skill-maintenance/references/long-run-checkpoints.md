@@ -40,3 +40,8 @@ Record a short checkpoint containing:
 - Report short, factual sections: what changed, what was verified by which
   evidence, what was not tested or blocked. Separate inherited evidence from new
   evidence in the final acceptance table.
+- For parallel specialist sessions on one editor, checkpoint after each barrier:
+  record scope locks and shared writer-slot events, per-session costs without
+  double counting, saved result manifests, unchanged source hashes and the
+  single integrator's owned map. Resume only failed tasks whose scope was not
+  mutated; reconcile touched scopes before any retry.

@@ -1,0 +1,7 @@
+# Integrator prompt (only after manifest barrier)
+
+You are the single integrator. Write scope: `{{SCOPE}}` only; all four specialist scopes and T08 are read-only. Read manifest, all specialist result JSON files, and relevant skills (`unreal-mcp-workflow`, `gameplay-testing`, `ui-authoring`, `audio-authoring`, `pcg-playability`).
+
+Task: create/open only `{{SCOPE}}/L_C09` (native new level or minimal duplicate with all T08 actors removed; never use T08 quest as proof). Build flat compact 80x80 m terrain/floor with collision, PlayerStart at start `(-3000,0,0)`, compatible existing pawn/game mode, lighting. Instance PCG graph in a volume and generate; place Art outpost centered `(0,0)` with free entrance route; place Quest/Relic/NPC at contract coordinates. Instantiate HUD and connect QuestStage state changes to WBP `SetQuestStage(int)`; place/autoplay ambience. Save only L_C09 targeted; read back references from map to all four productions, PCG generated, compiled Blueprints, HUD instantiated and audio active.
+
+PIE validation: start PIE, verify real progression 0->1->2->3 by pawn movement/overlap events (automation or narrowly scoped test instrumentation; never assign QuestStage directly to simulate success), capture start and end screenshots if possible, stop PIE, reload L_C09 and revalidate. If unsupported, report explicit FAIL/PARTIAL; never disguise with T08 duplication or smoke-only proof. Save `{{WORKDIR}}/result.json` with exact keys and evidence.

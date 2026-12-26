@@ -13,6 +13,10 @@ For substantial authorized tasks, work toward the requested outcome rather than 
 
 At milestone boundaries use the compact checkpoint below. Persist only in an authorized location; before interruption save only owned intended changes, stop only owned PIE when appropriate, and on resume reconcile concurrent changes before reusing prior evidence. See skill-maintenance's long-run checkpoint reference for batching and Git details. A correction budget is a resource bound, not a mandatory number of passes; report delivered outcome, limitations and exact next action if incomplete.
 
+## Multi-session orchestration on one editor
+
+When several independent sessions share one editor, enforce concurrency in a wrapper rather than trusting prompts: exclusive per-scope filesystem locks, a shared writer cap with port/global slots, static rejection of global saves/deletes, and logs with timestamps, lock waits, attempts and outcomes. Give each producer a disjoint package scope and a frozen manifest of exact paths, contracts and verified source assets; keep one shared level owned by a single integrator after a saved-result barrier. Retry a failed task only when the error explicitly says it made no changes and its write scope is still unmodified; otherwise reconcile first, then resume only that task. Budget and checkpoint across phases, and verify map references to each production plus real runtime behavior instead of trusting saved asset existence or a smoke test.
+
 ## Validation depth, timebox and handoff
 
 Choose the cheapest validation level that answers the current question; escalate when a change touches shared contracts, persistence or milestone acceptance. Preserve safety checks, ownership, native-first behavior and scoped saves at every level.

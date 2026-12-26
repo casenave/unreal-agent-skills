@@ -1,0 +1,51 @@
+{
+  "dag_version": "C09-1.0",
+  "root": "${C09_ROOT}",
+  "state": "results/dag_state.json",
+  "journal": "results/journal.jsonl",
+  "limits": {"max_parallel_agents": 4, "max_parallel_writers": 2, "port": 8000, "budget_marginal_usd": 0.15, "max_retries_failed_no_mutation": 1},
+  "locks": {
+    "shared_root": "${C09_ROOT}/locks/C09",
+    "scope_locks": [
+      "/Game/Benchmarks/C09/${RUN_ID}/World",
+      "/Game/Benchmarks/C09/${RUN_ID}/Art",
+      "/Game/Benchmarks/C09/${RUN_ID}/Gameplay",
+      "/Game/Benchmarks/C09/${RUN_ID}/UIAudio",
+      "/Game/Benchmarks/C09/${RUN_ID}/Integration"
+    ],
+    "writer_slots": ["port_8000_slot_0", "port_8000_slot_1"],
+    "global_slots": ["global_slot_0", "global_slot_1"]
+  },
+  "tasks": {
+    "preflight": {"status": "done", "depends_on": [], "result_paths": ["{root}/manifest.json", "{root}/baseline/preexisting_hashes.json"]},
+    "four_agents": {
+      "status": "pending",
+      "depends_on": ["preflight"],
+      "command": ["{python}", "-m", "tools.c09_orchestration.run_group", "--config", "{config}", "--specs", "{root}/scripts/spec_group_agents.json"],
+      "note": "all four agents dispatch together; wrapper enforces exclusive scopes and shared cap 2"
+    },
+    "manifest_barrier": {
+      "status": "pending",
+      "depends_on": ["four_agents"],
+      "result_paths": [
+        "{root}/workdirs/World/result.json",
+        "{root}/workdirs/Art/result.json",
+        "{root}/workdirs/Gameplay/result.json",
+        "{root}/workdirs/UIAudio/result.json"
+      ]
+    },
+    "integrator": {
+      "status": "pending",
+      "depends_on": ["manifest_barrier"],
+      "write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Integration",
+      "command": ["{python}", "-m", "tools.c09_orchestration.run_group", "--config", "{config}", "--specs", "{root}/scripts/spec_integrator.json"],
+      "result_paths": ["{root}/workdirs/Integrator/result.json"]
+    },
+    "validation": {
+      "status": "pending",
+      "depends_on": ["integrator"],
+      "command": ["{python}", "{root}/scripts/validate_c09.py", "--root", "{root}"],
+      "result_paths": ["{root}/results/validation.json"]
+    }
+  }
+}

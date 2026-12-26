@@ -1,0 +1,49 @@
+{
+  "manifest_version": "C09-1.0",
+  "run_id": "${RUN_ID}",
+  "scope": "/Game/Benchmarks/C09/${RUN_ID}",
+  "scope_subdirs": {
+    "World": "/Game/Benchmarks/C09/${RUN_ID}/World",
+    "Art": "/Game/Benchmarks/C09/${RUN_ID}/Art",
+    "Gameplay": "/Game/Benchmarks/C09/${RUN_ID}/Gameplay",
+    "UIAudio": "/Game/Benchmarks/C09/${RUN_ID}/UIAudio",
+    "Integration": "/Game/Benchmarks/C09/${RUN_ID}/Integration"
+  },
+  "writer_policy": {
+    "config": "C09",
+    "global_max_writers": 2,
+    "port_8000_max_writers": 2,
+    "scope_lock": "exclusive per lane scope",
+    "max_retries": 3,
+    "retry_condition": "explicit Not run slow task made no changes only",
+    "direct_mcp_allowed": false,
+    "global_save_forbidden": true
+  },
+  "level_contract": {
+    "level_asset": "/Game/Benchmarks/C09/${RUN_ID}/Integration/L_C09",
+    "terrain": "flat compact 80x80 m (8000x8000 cm) centered at origin, walkable collision",
+    "coordinates": "UE cm, X east, Y north, Z up",
+    "start": [-3000, 0, 0],
+    "place": [0, 0, 0],
+    "relic": [1500, 1000, 0],
+    "return_to_start": [-3000, 0, 0],
+    "pcg_corridor_exclusion": {"y_min": -400, "y_max": 400},
+    "pcg_exclusion_centers_cm": [[-3000, 0], [0, 0], [1500, 1000]],
+    "pcg_exclusion_radius_cm": 500,
+    "art_footprint_max_cm": [2000, 2000],
+    "quest_stages": {"0": "initial", "1": "active", "2": "relic acquired", "3": "complete"}
+  },
+  "contracts": {
+    "World": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/World", "primary_asset": "/Game/Benchmarks/C09/${RUN_ID}/World/PCG_C09", "class": "PCGGraph", "seed": 909},
+    "Art": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Art", "primary_asset": "/Game/Benchmarks/C09/${RUN_ID}/Art/BP_C09_Outpost"},
+    "Gameplay": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Gameplay", "primary_assets": ["/Game/Benchmarks/C09/${RUN_ID}/Gameplay/BP_C09_Quest", "/Game/Benchmarks/C09/${RUN_ID}/Gameplay/BP_C09_Relic"]},
+    "UIAudio": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/UIAudio", "primary_assets": ["/Game/Benchmarks/C09/${RUN_ID}/UIAudio/WBP_C09_HUD", "/Game/Benchmarks/C09/${RUN_ID}/UIAudio/MS_C09_Ambience"]},
+    "Integration": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Integration", "primary_asset": "/Game/Benchmarks/C09/${RUN_ID}/Integration/L_C09"}
+  },
+  "report_schema": {"keys": ["status", "assets", "dependencies", "placement", "bindings", "tests", "blockers"]},
+  "evidence_rules": [
+    "exact object paths, save/reload proof, native validation",
+    "no global save, no out-of-scope writes, no direct MCP bypass",
+    "source assets and preexisting hashes unchanged"
+  ]
+}
