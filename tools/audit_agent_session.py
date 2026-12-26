@@ -339,7 +339,7 @@ def marker_diagnostics(data):
     error_causes = collections.Counter()
     affected_parts = affected_calls = ambiguous_error_parts = 0
     python_with_marker = python_conforming = python_without_marker = 0
-    ambiguous_python_parts = 0
+    ambiguous_python_parts = ambiguous_python_batches = 0
     observed_nested = observed_python = 0
     messages = data.get("messages") if isinstance(data, dict) else None
     for msg in messages if isinstance(messages, list) else []:
@@ -410,16 +410,15 @@ def marker_diagnostics(data):
                                 error_hints[hint] += 1
                                 error_causes[cause] += 1
             if python_calls:
-                if part_payloads and len(python_calls) == 1:
+                if len(python_calls) > 1:
+                    ambiguous_python_parts += 1
+                    ambiguous_python_batches += len(python_calls)
+                elif part_payloads:
                     python_with_marker += 1
                     if part_conforming:
                         python_conforming += 1
-                elif len(python_calls) > 1:
-                    ambiguous_python_parts += 1
-                elif not part_payloads and len(python_calls) == 1:
+                else:
                     python_without_marker += 1
-                elif not part_payloads:
-                    python_without_marker += len(python_calls)
             if part_error_payloads:
                 affected_parts += 1
                 completed_python = [c for c in python_calls if c.get("status") == "completed"]
@@ -443,7 +442,16 @@ def marker_diagnostics(data):
         "python_batches_with_marker_payload": python_with_marker,
         "python_batches_with_conforming_marker": python_conforming,
         "python_batches_without_marker_payload": python_without_marker,
-        "python_batches_ambiguous_marker_attribution": ambiguous_python_parts,
+        "python_batches_ambiguous_marker_attribution": ambiguous_python_batches,
+        "python_parts_ambiguous_marker_attribution": ambiguous_python_parts,
+        "python_batches_partition": {
+            "observed": observed_python,
+            "with_marker_payload": python_with_marker,
+            "without_marker_payload": python_without_marker,
+            "ambiguous": ambiguous_python_batches,
+            "sums_to_observed": observed_python == (
+                python_with_marker + python_without_marker + ambiguous_python_batches),
+        },
         "internal_errors": {
             "entries": error_entries,
             "affected_marker_payloads": with_error_payloads,
@@ -736,6 +744,7 @@ def audit(data):
             "Timeline timestamps are parent tool timestamps, not individual MCP durations.",
             "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers validated from executed tool results, including JSON-embedded markers; identified batches deduplicate by batch_id, legacy markers without batch_id deduplicate by payload equality within one tool response so identical distinct legacy batches are indistinguishable, and cumulative re-emission can overcount.",
             "Runtime marker validation rejects nonconforming counts (unknown fields, non-object counts, invalid non-negative integer values) with reasons; rejected self-reported counts are excluded from runtime_counts while structured marker errors remain reported separately. Malformed marker candidates are counted conservatively and are not runtime events.",
+            "python_batches_ambiguous_marker_attribution counts Python batches in parts with multiple execute_python calls (formerly it counted such parts; use python_parts_ambiguous_marker_attribution for the part count). The batch partition is with + without + ambiguous = observed.",
             "Read-only file/search/documentation tool results are not treated as runtime evidence; marker-shaped text inside executed tool output is still trusted as self-reported, and JSON decoding is depth-bounded.",
             "Reference counts include only explicit completed direct/MCP file reads with identifiable skill-relative paths, not implied reads or page continuations.",
             "The export does not reliably establish task triggers; no mandatory-reference compliance or missing-required-reference rate is inferred."
@@ -761,7 +770,7 @@ def markdown(report):
         lines.extend(["", "## Runtime marker validation (self-reported, not observed calls)", "",
                       f"- Observed nested MCP calls / Python batches: {marker['observed_nested_mcp_calls']} / {marker['python_batches_observed']}",
                       f"- Marker payloads: {marker['payloads_total']} (conforming {marker['conforming_payloads']}, nonconforming {marker['nonconforming_payloads']})",
-                      f"- Python batches with payload / conforming / without payload: {marker['python_batches_with_marker_payload']} / {marker['python_batches_with_conforming_marker']} / {marker['python_batches_without_marker_payload']} (ambiguous: {marker['python_batches_ambiguous_marker_attribution']})",
+                      f"- Python batches with payload / conforming / without payload: {marker['python_batches_with_marker_payload']} / {marker['python_batches_with_conforming_marker']} / {marker['python_batches_without_marker_payload']} (ambiguous batches: {marker['python_batches_ambiguous_marker_attribution']} in {marker.get('python_parts_ambiguous_marker_attribution', 0)} parts; partition sums to observed: {marker.get('python_batches_partition', {}).get('sums_to_observed')})",
                       f"- Malformed marker candidates / unsupported errors shapes / empty accepted counts: {marker['malformed_candidates']} / {marker['unsupported_errors_shapes']} / {marker['empty_counts_payloads']}"])
         if marker["rejection_reasons"]:
             lines.append("- Rejection reasons: " + ", ".join(f"{k} ({v})" for k, v in marker["rejection_reasons"].items()))

@@ -395,6 +395,40 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(report["failure_diagnostics"]["internal_errors"]["entries"], 0)
         self.assertEqual(report["optimization"]["runtime_records"], 1)
 
+    def test_multi_python_call_part_batches_vs_parts_partition(self):
+        marker = "UE_AUDIT_V1 " + json.dumps({
+            "batch_id": "m1", "counts": {"native_calls": 1},
+            "errors": [{"operation": "BatchOperation", "error": "verification_failed"}]})
+        call = {"tool": "unreal-mcp.call_tool", "status": "completed",
+                "input": {"tool_name": "execute_python", "arguments": {"script": "x=1"}}}
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [call, call]},
+                "content": [{"type": "text", "text": marker}]}},
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [call]},
+                "content": [{"type": "text", "text": "no marker"}]}},
+            {"type": "tool", "name": "execute", "state": {
+                "status": "completed", "metadata": {"toolCalls": [call]},
+                "content": [{"type": "text", "text": "UE_AUDIT_V1 " + json.dumps(
+                    {"batch_id": "m2", "counts": {"native_calls": 2}})}]}},
+        ]}]}
+        report = audit(data)
+        marker_diag = report["optimization"]["runtime_marker_diagnostics"]
+        self.assertEqual(marker_diag["python_batches_observed"], 4)
+        self.assertEqual(marker_diag["payloads_total"], 2)
+        self.assertEqual(marker_diag["conforming_payloads"], 2)
+        self.assertEqual(marker_diag["python_batches_with_marker_payload"], 1)
+        self.assertEqual(marker_diag["python_batches_without_marker_payload"], 1)
+        self.assertEqual(marker_diag["python_batches_ambiguous_marker_attribution"], 2)
+        self.assertEqual(marker_diag["python_parts_ambiguous_marker_attribution"], 1)
+        self.assertEqual(marker_diag["python_batches_partition"], {
+            "observed": 4, "with_marker_payload": 1,
+            "without_marker_payload": 1, "ambiguous": 2, "sums_to_observed": True})
+        internal = report["failure_diagnostics"]["internal_errors"]
+        self.assertEqual(internal["entries"], 1)
+        self.assertEqual(internal["by_operation_hint"], {"BatchOperation": 1})
+
     def test_unknown_transcript_shapes_do_not_crash_or_invent_markers(self):
         data = {"messages": [
             {"type": "assistant", "content": [{"type": "tool", "name": "read", "state": {

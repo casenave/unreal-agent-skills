@@ -36,10 +36,16 @@ out = {}
 with ExecutionMetrics() as metrics:
     # Increment after each verified operation, not before it.
     # For asynchronous generation, count only confirmed completion.
-    metrics.completed("native_calls")
+    try:
+        metrics.completed("native_calls")
+    except Exception as exc:
+        metrics.record_error("CompileBlueprint", exc)  # symbolic operation + class/code only
+        raise
     metrics.into(out)  # sets out["audit_marker"] once; no print-only marker
 out  # final expression returned by execute_python
 ```
+
+`record_error(operation, error)` appends at most `MAX_ERRORS` bounded `{operation,error}` tokens (exception class name or safe code; messages, arguments, paths and tracebacks are never stored) to the marker's `errors` list without changing success counters or `batch_id`; markers without errors remain byte-compatible. `batch_executor.execute_batch` records `BatchOperation`/`verification_failed` or the exception class on invoke/verify failure and re-raises the original exception unchanged.
 
 `ExecutionMetrics` markers carry a unique `batch_id` with the counts. A conforming `UE_AUDIT_V1` payload has `counts` restricted to the five audit fields (`native_calls`, `graph_edits`, `generations_completed`, `validations_completed`, `saves_completed`, non-negative integers); extra keys (for example `native_reads`/`native_writes`) are rejected by strict validation, and optional structured `errors` summaries should be emitted at execution points without private payloads. `emit(sink)` remains for explicit sinks; `into(result)` attaches the marker to a returned JSON-compatible dict, refuses to overwrite an existing marker field, and marks the batch emitted so context-manager exit cannot double-emit. `ExecutionMetrics` auto-emits on context exit if neither method was called. `execute_batch(..., result=out)` attaches the marker to `out` on completion or partial failure, counting only verified operations. Prefer returning the marker in the tool result over `print`, which goes to editor logs rather than the textual response (T08.8/T08.9). Count each event once; graph edits may also be native calls, so do not sum categories as a total. A completed validation may fail acceptance; report PASS/FAIL separately. Do not count scheduled work or successful tool transport as completed generation. The offline audit validates plain marker lines or markers nested inside JSON/escaped executed tool results (T08.8 markers were JSON-embedded and previously missed; T08.9 emitted no marker), deduplicates identified markers by `batch_id`, treats legacy markers without `batch_id` by payload equality within one tool response (identical distinct legacy batches are ambiguous), reports malformed/nonconforming markers with rejection reasons, and ignores read/file/search/documentation tool results. Use the existing validation_toolkit for relevant checks rather than inventing new loops. Do not save unrelated dirty resources.
 

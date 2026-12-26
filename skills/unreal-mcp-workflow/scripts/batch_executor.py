@@ -9,13 +9,24 @@ def execute_batch(operations, invoke, verify, metrics, result=None):
                 raise ValueError("Missing or cyclic dependencies")
             for key in ready:
                 op = pending.pop(key)
-                value = invoke(op, done)
-                if not verify(op, value):
-                    raise RuntimeError("Native operation failed verification: " + key)
-                metrics.completed("native_calls")
-                if op.get("metric"):
-                    metrics.completed(op["metric"])
-                done[key] = value
+                failure = None
+                try:
+                    value = invoke(op, done)
+                    if not verify(op, value):
+                        failure = "verification_failed"
+                        raise RuntimeError("Native operation failed verification: " + key)
+                    metrics.completed("native_calls")
+                    if op.get("metric"):
+                        metrics.completed(op["metric"])
+                    done[key] = value
+                except Exception as exc:
+                    record = getattr(metrics, "record_error", None)
+                    if callable(record):
+                        try:
+                            record("BatchOperation", failure or exc)
+                        except Exception:
+                            pass
+                    raise
     finally:
         if result is not None and not metrics.emitted:
             metrics.into(result)
