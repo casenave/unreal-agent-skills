@@ -59,6 +59,47 @@ class AuditTests(unittest.TestCase):
             {"type": "tool", "name": "execute", "state": {}}]}]})
         self.assertEqual(next(iter(report["models"].values()))["missing_nested_metadata"], 1)
 
+    def test_embedded_shell_nonzero_exit_counted_separately(self):
+        def shell(text):
+            return {"type": "tool", "name": "shell", "state": {
+                "status": "completed", "content": [{"type": "text", "text": text}]}}
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            shell("ok\nExit code: 0"), shell("failed\nExit code: 1"), shell("no exit line"),
+            {"type": "tool", "name": "read", "state": {
+                "status": "completed", "content": [{"type": "text", "text": "Exit code: 2"}]}}]}]}
+        report = audit(data)
+        self.assertEqual(report["optimization"]["shell_nonzero_exits"], 1)
+        self.assertEqual(next(iter(report["models"].values()))["shell_nonzero_exits"], 1)
+        self.assertEqual(report["optimization"]["shell_nonzero_exit_candidates"], 1)
+        self.assertIn("non-zero exit code", markdown(report))
+        self.assertEqual(report["failure_diagnostics"]["failure_counts"]["direct"], 0)
+
+    def test_shell_exit_metadata_precedence_and_conservative_fallback(self):
+        def shell(text, metadata=None, status="completed", name="shell"):
+            return {"type": "tool", "name": name, "state": {
+                "status": status, "metadata": metadata,
+                "content": [{"type": "text", "text": text}]}}
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            shell("Exit code: 9", {"exit": 0}),
+            shell("Exit code: 0", {"exit": 2}, name="bash"),
+            shell("no footer", {"exit": -1}, name="pwsh"),
+            shell("old log: Exit code: 6"),
+            shell("Exit code: 6\nmore output"),
+            shell("Exit code: 9", status="running"),
+            shell("Exit code: 9", {"exit": 9}, status="error"),
+            shell("Exit code: 9", {"exit": 9}, name="read"),
+            shell("failed\nExit code: 3\n", name="powershell"),
+            shell("Exit code: 0"),
+            shell("Exit code: 4", {"exit": True}),
+        ]}]}
+        report = audit(data)
+        for group in (report["optimization"], next(iter(report["models"].values()))):
+            self.assertEqual(group["shell_nonzero_exits"], 4)
+            self.assertEqual(group["shell_nonzero_exit_candidates"], 2)
+        self.assertEqual(report["failure_diagnostics"]["failure_counts"]["direct"], 1)
+        self.assertIn("text-only candidates: 2", markdown(report))
+        self.assertIn("not necessarily failures", markdown(report))
+
     def test_json_embedded_runtime_marker_and_ignored_documentation(self):
         marker = ('UE_AUDIT_V1 {"counts":{"native_calls":3,"graph_edits":1,'
                   '"generations_completed":0,"validations_completed":2,"saves_completed":0}}')

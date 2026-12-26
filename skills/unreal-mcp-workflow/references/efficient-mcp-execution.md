@@ -92,3 +92,29 @@ Source: read-only extraction from the local OpenCode session database (this clie
 Boundaries: direct tool parts reported 0 explicit errors while nested metadata reported 6 and 13; layers overlap and must never be added. All 69/149 Python batches parsed, static schema-repeat candidates and repeated reference reads were 0, but internal operations were not necessarily cheap or successful. `execute` was mostly a transport wrapper for one Unreal MCP call (excluding one client `search` part per session), not evidence of batching. Runtime markers covered only 41/69 and 18/149 Python batches; self-reported `native_calls` (262/110) cannot be equated with nested calls or AST sites. Context grew almost monotonically with no recorded compaction or >40% drop (`time_compacting` null); text bytes were 878 KB / 1.67 MB and image bytes 1.78 MB / 14.19 MB. Per-phase durations need explicit stage markers; T08.12f session cost exceeds summed assistant costs by $0.001073 (~0.6%).
 
 Consequences, not claimed gains: batch independent reads/assertions in one call with counts, digests, bounded examples and a local diagnostics path; limit bulk images/re-reads; emit one `batch_id` marker per instrumented batch. See `autonomous-execution` for indicative context/handoff triggers and `validation-toolkit` for batching patterns; count external calls, MCP calls and verified native operations separately. Before/after comparisons must hold model/harness/fixture constant and compare errors/retries, marker coverage, max context, compactions, time and cost, not only call count.
+
+## T08.13/13b/14 - web release audit (OpenCode, UE 5.9)
+
+Diagnostic extraction from the local OpenCode session database (raw exports private) through `tools/audit_agent_session.py`. These are three release session observations and one provider-interrupted attempt, not a controlled benchmark.
+
+| Metric | T08.13 restart | T08.13b sky fix | T08.14 Pages | T08.13 interrupted |
+|---|---:|---:|---:|---:|
+| Assistant messages / wall min | 110 / 52.6 | 139 / 44.1 | 66 / 33.4 | 15 / 52.4 (incl. idle gaps) |
+| Outer tool parts (shell) | 264 (207) | 289 (107) | 144 (123) | 57 (36) |
+| Nested Unreal MCP (execute_python) | 2 (0) | 40 (23) | 0 | 0 |
+| Explicit nested MCP errors / direct read errors | 0 / 0 | 6 / 4 | 0 / 0 | 0 / 3 direct |
+| Identical retry candidates | 0 | 0 | 0 | 0 |
+| Execute batches 1 / 2 nested MCP | 2 / 0 | 36 / 2 | 0 | 0 |
+| Runtime marker records | 0 | 0 | 0 | 0 |
+| Context first→max tokens (`input+cache_read`) | 10.6k→315.4k | 10.6k→428.6k | 10.7k→323.3k | 10.7k→87.2k→0 |
+| Context drops >40% | 0 | 0 | 0 | 1 (error turn) |
+| Session cost USD | 0.0620 | 0.0555 | 0.0374 | 0.0060 |
+| Input / output / reasoning / cache-read tokens | 879k / 52.6k / 44.2k / 17.9M | 479k / 81.4k / 43.6k / 39.3M | 331k / 47.4k / 35.9k / 13.8M | 80k / 6.5k / 3.5k / 0.5M |
+
+Observations and limits:
+
+- **Status-only errors undercount shell failures.** Completed shell tool parts contained embedded non-zero `Exit code:` outputs (21 in T08.13, 3 in T08.13b, 5 in T08.14) while explicit status errors were 0/4/0. The audit now counts these embedded exits separately; never read zero explicit errors as a clean run without checking them.
+- **Launching is not validation.** T08.13b ended after announcing an incremental background build; the resumed session inspected the existing process/output first, found the successful 471.9 s build and validated Chrome without relaunching. Use the long-running build/launch gate in `autonomous-execution`, then require real runtime evidence before PASS.
+- **Transport batching was mostly single-call.** In T08.13b, 36 of 38 `execute` parts carried one nested MCP call and no runtime markers were emitted; T08.13/T08.14 were shell/Chrome heavy with zero runtime markers. Nested MCP metrics alone do not describe web-release efficiency; count shell waits, browser probes and images separately.
+- **Polling burns context/time.** T08.13 issued 14 build poll commands plus 3 `Wait-Process` calls (two 570 s waits) across 207 shell parts; prefer a bounded wait/notification and one result gate, keeping only compact status output. T08.13b session catalog/release work still reached 428.6k max context with no recorded compaction/drop and ~10.4 MB images; checkpoint earlier and bound outputs. These are observations and proposals, not measured savings.
+- **Interruption handling.** The first T08.13 attempt ended with two provider error turns and 603 s/2134 s idle gaps (52.4 min wall, $0.0060) before a clean restart. On resume verify existing processes/results first; distinguish provider failure from a build/game failure. No controlled before/after speedup is claimed for any recommendation.

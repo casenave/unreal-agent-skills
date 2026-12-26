@@ -13,6 +13,7 @@ Discover native SceneCaptureDiagnosticsSkill and actual schemas. Use ListEditorV
 - Large images can fail forwarding. Read the image transport reference before fallback; never claim visual inspection from metadata or a file path alone. Mark visual criteria NOT TESTED if pixels or vision are unavailable.
 - Coordinate captures with other agents; do not alter their viewport/session without permission. For large scenes inspect clean captures and isolate geometric defects.
 - Compare packaged frames separately when requested; visual diagnostics do not measure performance.
+- Before judging Web/Wasm/WebGPU or packaged rendering against editor/desktop views, read [web build parity](references/web-build-parity.md): fixed-pose before/after pixels, target-only black backgrounds, desktop non-regression and untested renderers stay explicit.
 
 
 For significant reusable lessons, follow skill-maintenance.
@@ -24,6 +25,7 @@ Only matching rows trigger reads.
 | Task condition | Required reference |
 |---|---|
 | Before capturing editor or PIE frames, MUST read | [`references/capture-basics.md`](references/capture-basics.md) |
+| Before comparing Web/Wasm/WebGPU or packaged frames with editor/desktop renders, MUST read | [`references/web-build-parity.md`](references/web-build-parity.md) |
 | Before using a client-specific image capture transfer, MUST read | [`references/chatgpt-capture.md`](references/chatgpt-capture.md) |
 | Before comparing captured views against concept/reference images, MUST read | [`references/concept-comparison.md`](references/concept-comparison.md) |
 | Before selecting a specialized visual-review procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
