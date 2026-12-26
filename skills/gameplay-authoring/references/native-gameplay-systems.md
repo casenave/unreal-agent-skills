@@ -55,6 +55,10 @@ Read the common [native authoring playbook](../../unreal-mcp-workflow/references
 
 One representative asset with consistent class/component/graph readback, compile diagnostics and a player-visible behavior check suffices to establish the pattern. Runtime and network claims require owned-session evidence; no benchmark level needs modification.
 
+## Native level integration handoff (C09R observed, UE 5.9)
+
+For an integrated benchmark level, keep each production in its own package scope and make one integrator own the map plus an integration helper package. In C09R the new map's Level Blueprint DSL path was unusable (`asset-load-failed`), so the persisted HUD was placed in an owned helper Actor Blueprint (`BP_C09_HUDController`) with `CreateWidget`/`AddToViewport`/external dispatcher binding as described in [ui-authoring's native UI systems](../../ui-authoring/references/native-ui-systems.md); Gameplay's existing `BP_C09_Quest` dispatcher was bound without editing Gameplay or T08 sources. Use `PCGComponent.set_graph` + `PCGEditorSubsystem.execute_graph_instance` for the volume graph and verify counts after reload as described in [PCG validation toolbox](../../pcg-validation-optimization/references/validation-toolkit.md); prove continuous route traversal/overlaps and HUD state readback with [gameplay-testing runtime probing](../../gameplay-testing/references/runtime-probing.md). Targeted saves only (`save_asset`/`save_current_level`), then reload and check transitive map dependencies plus clean dirty sets. Do not fix unrelated inherited T08 overlays or embellish the map outside the demonstrated defect.
+
 ## Production decision gate: activities, gates and dynamic navigation (T08.12d)
 
 **Observed (reported T08.12d, not independently re-tested here):** a small village NPC activity prototype used Blueprint Tick, the entry gate blocked player traversal until opened, but its statically generated navmesh remained disconnected across the opened gate. No native Smart Objects toolset or complete dynamic navigation-authoring contract was verified by that report.

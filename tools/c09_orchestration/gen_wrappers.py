@@ -35,9 +35,12 @@ def render(*, repo_root: str, root: str, host: str, port: int, config: str, limi
     wd = workdir or os.path.join(root, "workdirs", agent)
     os.makedirs(wd, exist_ok=True)
     path = os.path.join(wd, "ue.py")
-    text = TEMPLATE.format(package_parent=os.path.dirname(os.path.abspath(repo_root)), root=root, host=host,
-                           port=port, config=config, agent=agent, scope=scope, timeout=timeout,
-                           limits_repr=repr(limits))
+    normalized = {name: {"global": int(cap.get("global", 1)),
+                         "ports": {int(k): int(v) for k, v in (cap.get("ports") or {}).items()}}
+                  for name, cap in limits.items()}
+    text = TEMPLATE.format(package_parent=os.path.abspath(repo_root), root=root, host=host,
+                           port=int(port), config=config, agent=agent, scope=scope, timeout=timeout,
+                           limits_repr=repr(normalized))
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return path
@@ -51,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = core.load_config(args.config); manifest = json.load(open(args.manifest, encoding="utf-8"))
     out = {}
     for agent, contract in manifest["contracts"].items():
-        limits = {"C09": {"global": cfg["ue"]["writer_caps"]["global"], "ports": {str(k): v for k, v in cfg["ue"]["writer_caps"]["ports"].items()}}}
+        limits = {"C09": {"global": cfg["ue"]["writer_caps"]["global"], "ports": {int(k): int(v) for k, v in cfg["ue"]["writer_caps"]["ports"].items()}}}
         out[agent] = render(repo_root=args.repo_root, root=cfg["root"], host=cfg["ue"].get("host", "127.0.0.1"),
                             port=int(cfg["ue"].get("port", 8000)), config="C09", limits=limits,
                             agent=agent, scope=contract["write_scope"])

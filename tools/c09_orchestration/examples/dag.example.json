@@ -27,6 +27,7 @@
     "manifest_barrier": {
       "status": "pending",
       "depends_on": ["four_agents"],
+      "manifest_required_keys": ["status", "assets", "dependencies", "placement", "bindings", "tests", "blockers"],
       "result_paths": [
         "{root}/workdirs/World/result.json",
         "{root}/workdirs/Art/result.json",

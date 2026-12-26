@@ -158,11 +158,15 @@ def diff_hash_snapshots(before: dict[str, str], after: dict[str, str], allowed_p
             "added_allowed": added_allowed, "added_unexpected": added_unexpected}
 
 
-def scan_scope_files(project_content: str, scope: str) -> dict[str, float]:
-    """Return existing files under a package scope mapped to size (read-only)."""
+def scan_scope_files(project_content: str, scope: str) -> dict[str, str]:
+    """Return existing files under a package scope mapped to SHA-256 (read-only).
+
+    Hashing instead of comparing size alone detects same-size rewrites during a
+    failed/interrupted task before a retry is allowed.
+    """
     package = normalize_scope(scope)
     base = os.path.abspath(os.path.join(project_content, package[len("/Game/"):].replace("/", os.sep)))
-    found: dict[str, float] = {}
+    found: dict[str, str] = {}
     if not os.path.isdir(base):
         return found
     for dp, dn, fn in os.walk(base, followlinks=False):
@@ -172,14 +176,29 @@ def scan_scope_files(project_content: str, scope: str) -> dict[str, float]:
                 continue
             p = os.path.join(dp, name)
             try:
-                found[os.path.relpath(p, base).replace("\\", "/")] = os.path.getsize(p)
+                found[os.path.relpath(p, base).replace("\\", "/")] = hash_file(p)
             except OSError:
                 pass
     return found
 
 
-def scope_mutated(project_content: str, scope: str, before: dict[str, float]) -> bool:
+def scope_mutated(project_content: str, scope: str, before: dict[str, str]) -> bool:
     return scan_scope_files(project_content, scope) != before
+
+
+def validate_result_manifest(path: str | os.PathLike[str], required_keys: Iterable[str]) -> dict[str, Any]:
+    """Validate a saved agent result JSON manifest before a barrier accepts it."""
+    required = set(required_keys)
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            doc = json.load(handle)
+    except Exception as exc:
+        return {"ok": False, "missing": sorted(required), "error": type(exc).__name__}
+    if not isinstance(doc, dict):
+        return {"ok": False, "missing": sorted(required), "error": "not_object"}
+    missing = sorted(required - set(doc))
+    return {"ok": not missing, "missing": missing, "error": None if not missing else "missing_keys",
+            "status": doc.get("status")}
 
 
 def validate_dag(dag: dict[str, Any]) -> dict[str, Any]:
@@ -350,7 +369,16 @@ def compute_metrics(per_session: list[dict[str, Any]], supervisor_base: float, s
         sid = rec.get("session_id")
         if not sid or rec.get("cost") is None:
             continue
-        unique[sid] = {**unique.get(sid, {}), **rec, "cost": float(rec["cost"])}
+        previous = unique.get(sid)
+        merged = {**previous, **rec} if previous else dict(rec)
+        # Continuation rows may report cumulative cost for the same session.
+        # Keep the highest observed cost and preserve earliest start/latest end.
+        merged["cost"] = max(float(previous["cost"]) if previous else 0.0, float(rec["cost"]))
+        for key, chooser in (("start", min), ("end", max)):
+            vals = [v for v in ((previous or {}).get(key), rec.get(key)) if v is not None]
+            if vals:
+                merged[key] = chooser(vals)
+        unique[sid] = merged
     agents_cost = round(sum(float(r["cost"]) for r in unique.values()), 8)
     sup_delta = round(float(supervisor_end) - float(supervisor_base), 8)
     marginal = round(sup_delta + agents_cost, 8)
@@ -541,7 +569,7 @@ def summarize_results(per_agent: list[dict[str, Any]]) -> dict[str, Any]:
             except Exception:
                 doc = {}
         missing = sorted(required - set(doc)) if isinstance(doc, dict) else sorted(required)
-        status = str(doc.get("status") if isinstance(doc, dict) else rec.get("status") or "UNKNOWN").upper()
+        status = str((doc.get("status") if isinstance(doc, dict) else rec.get("status")) or "UNKNOWN").upper()
         rows.append({"agent": rec.get("agent"), "session_id": rec.get("session_id"), "status": status,
                      "schema_ok": not missing, "missing_keys": missing, "assets": len(doc.get("assets") or []) if isinstance(doc, dict) else 0,
                      "blockers": doc.get("blockers") if isinstance(doc, dict) else None})

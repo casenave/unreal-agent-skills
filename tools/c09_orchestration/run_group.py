@@ -100,6 +100,44 @@ class OpenCodeClient:
         return {"session": info, "tools": tools, "final_text": texts[-1] if texts else None, "messages": len(msgs)}
 
 
+def aggregate_result_files(sessions_dir: str) -> dict[str, dict[str, Any]]:
+    """Aggregate unique session costs from *.result.json, preferring the highest cumulative cost."""
+    unique: dict[str, dict[str, Any]] = {}
+    if not os.path.isdir(sessions_dir):
+        return unique
+    for name in sorted(os.listdir(sessions_dir)):
+        if not name.endswith(".result.json"):
+            continue
+        try:
+            with open(os.path.join(sessions_dir, name), "r", encoding="utf-8") as handle:
+                doc = json.load(handle)
+            sid = doc.get("session_id")
+            if not sid or doc.get("cost") is None:
+                continue
+            cost = float(doc["cost"])
+            prev = unique.get(sid)
+            if prev is None or cost >= float(prev.get("cost", -1.0)):
+                unique[sid] = {"agent": doc.get("agent"), "session_id": sid, "cost": cost,
+                               "utc_ended": doc.get("utc_ended")}
+        except Exception:
+            continue
+    return unique
+
+
+def manifest_state(workdir: str, required_keys: tuple[str, ...] = ("status", "assets", "dependencies", "placement", "bindings", "tests", "blockers")) -> dict[str, Any]:
+    path = os.path.join(workdir, "result.json")
+    if not os.path.isfile(path):
+        return {"present": False, "schema_ok": False, "path": path}
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            doc = json.load(handle)
+        missing = sorted(set(required_keys) - set(doc)) if isinstance(doc, dict) else sorted(required_keys)
+        return {"present": True, "schema_ok": not missing, "missing": missing,
+                "status": doc.get("status") if isinstance(doc, dict) else None, "path": path}
+    except Exception as exc:
+        return {"present": True, "schema_ok": False, "error": type(exc).__name__, "path": path}
+
+
 def run_one(client: OpenCodeClient, spec: dict[str, Any], root: str, config: dict[str, Any]) -> dict[str, Any]:
     t0 = time.time()
     wd = spec["workdir"]; os.makedirs(wd, exist_ok=True)
@@ -127,6 +165,7 @@ def run_one(client: OpenCodeClient, spec: dict[str, Any], root: str, config: dic
     res["utc_ended"] = core.utc_now()
     res["status"] = "OK" if res.get("wait_ok") else "TIMEOUT_INTERRUPTED"
     res["cost"] = (res.get("session") or {}).get("cost")
+    res["manifest"] = manifest_state(wd)
     return res
 
 
@@ -134,15 +173,7 @@ def run_group(client: OpenCodeClient, specs: list[dict[str, Any]], root: str, co
               sup_sid: str, sup_base: float, budget: float, max_workers: int = 4) -> dict[str, Any]:
     # Budget precheck: supervisor delta + unique prior agent sessions.
     sup_now = float(client.session_info(sup_sid)["cost"])
-    prior: dict[str, float] = {}
-    for name in os.listdir(os.path.join(root, "sessions")):
-        if name.endswith(".result.json"):
-            try:
-                doc = json.load(open(os.path.join(root, "sessions", name), encoding="utf-8"))
-                if doc.get("session_id") and doc.get("cost") is not None:
-                    prior[doc["session_id"]] = float(doc["cost"])
-            except Exception:
-                pass
+    prior = {sid: float(row["cost"]) for sid, row in aggregate_result_files(os.path.join(root, "sessions")).items()}
     est = sup_now - sup_base + sum(prior.values())
     if est >= budget:
         return {"phase": "STOP_BUDGET", "marginal_est_before": round(est, 6), "budget_threshold": budget}
@@ -158,20 +189,11 @@ def run_group(client: OpenCodeClient, specs: list[dict[str, Any]], root: str, co
             results.append(rec)
             core.atomic_write_json(os.path.join(root, "sessions", sp["agent"] + ".result.json"), rec)
     sup_end = float(client.session_info(sup_sid)["cost"])
-    cost_rows = []
-    seen = set()
-    for name in os.listdir(os.path.join(root, "sessions")):
-        if name.endswith(".result.json"):
-            try:
-                doc = json.load(open(os.path.join(root, "sessions", name), encoding="utf-8"))
-                sid = doc.get("session_id")
-                if sid and sid not in seen and doc.get("cost") is not None:
-                    seen.add(sid); cost_rows.append({"agent": doc.get("agent"), "session_id": sid, "cost": float(doc["cost"])})
-            except Exception:
-                pass
+    cost_rows = list(aggregate_result_files(os.path.join(root, "sessions")).values())
     summary = {"phase": "group_done", "utc": core.utc_now(),
                "results": [{"agent": r.get("agent"), "session_id": r.get("session_id"), "status": r.get("status"),
                             "wall_s": r.get("wall_s"), "cost": r.get("cost"), "tools": r.get("tools"),
+                            "manifest": r.get("manifest"),
                             "final_head": (r.get("final_text") or "")[:700]} for r in results],
                "supervisor_delta": round(sup_end - sup_base, 8), "agents_unique_cost": round(sum(r["cost"] for r in cost_rows), 8),
                "marginal_total": round(sup_end - sup_base + sum(r["cost"] for r in cost_rows), 8)}

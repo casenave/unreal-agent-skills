@@ -10,6 +10,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import sys
 import time
 from typing import Any
@@ -20,10 +21,39 @@ PROTO = "2025-06-18"
 DEFAULT_LIMITS = {"C09": {"global": 2, "ports": {8000: 2}}}
 FORBIDDEN = [
     ".save_directory(", ".save_dirty_packages(", ".save_all_dirty_levels(",
-    ".delete_directory(", ".delete_asset(", "EditorAssetLibrary.delete_directory",
+    ".save_packages(", ".save_loaded_packages(", ".delete_directory(",
+    ".delete_asset(", ".delete_selected_assets(", "EditorAssetLibrary.delete_directory",
     "EditorAssetLibrary.delete_asset",
 ]
 _TOOLSET = "editor_toolset.toolsets.python_scripting.PythonScriptingTools"
+_SAVE_PATH_RE = re.compile(r"""save_asset\s*\(\s*(['"])(/Game/[^'"]+)\1""")
+
+
+def normalize_limits(limits: dict[str, dict[str, Any]] | None, default: dict[str, dict[str, Any]] | None = None) -> dict[str, dict[str, Any]]:
+    """Normalize JSON config port keys (strings) to integer ports."""
+    source = limits if limits is not None else (default or DEFAULT_LIMITS)
+    out: dict[str, dict[str, Any]] = {}
+    for name, cap in source.items():
+        out[str(name)] = {
+            "global": int(cap.get("global", 1)),
+            "ports": {int(k): int(v) for k, v in (cap.get("ports") or {}).items()},
+        }
+    return out
+
+
+def scope_guard_violations(content: str, scope: str) -> list[str]:
+    """Static best-effort guard for literal save_asset targets outside scope.
+
+    Dynamic object saves (save_loaded_asset(obj)) cannot be resolved statically;
+    wrapper logs and post-task hash snapshots remain required evidence.
+    """
+    allowed = core.normalize_scope(scope)
+    hits: list[str] = []
+    for match in _SAVE_PATH_RE.finditer(content):
+        target = match.group(2).split(".")[0].rstrip("/")
+        if not (target == allowed or target.startswith(allowed + "/")):
+            hits.append(target)
+    return sorted(set(hits))
 
 
 def parse_rpc(raw: str):
@@ -126,17 +156,17 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
         limits: dict[str, dict[str, Any]] | None = None, host: str = "127.0.0.1",
         max_retries: int = 3) -> int:
     """Execute a Python script against UE MCP under external locks and caps."""
-    limits = limits or DEFAULT_LIMITS
+    limits = normalize_limits(limits, DEFAULT_LIMITS)
     if config not in limits:
         raise ValueError("BAD_CONFIG")
     cap = limits[config]
-    if port not in cap["ports"]:
+    if int(port) not in cap["ports"]:
         raise ValueError("BAD_PORT_FOR_CONFIG")
     scope = core.normalize_scope(scope)
     content = code if code is not None else open(script, "r", encoding="utf-8-sig").read()
     log_path = os.path.join(root, "logs", config, agent, core.utc_now().replace(":", "").replace("-", "") + "_" + str(os.getpid()) + ".json")
     rec: dict[str, Any] = {
-        "utc_start": core.utc_now(), "port": port, "config": config, "agent": agent, "scope": scope,
+        "utc_start": core.utc_now(), "port": int(port), "config": config, "agent": agent, "scope": scope,
         "script_path": script, "script_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
         "script_chars": len(content), "pid": os.getpid(), "status": "START", "attempts": [], "locks": [], "wait_ms": 0,
     }
@@ -147,14 +177,20 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
         core.atomic_write_json(log_path, rec)
         print(json.dumps({"status": rec["status"], "errors": rec["errors"], "log": log_path}, ensure_ascii=False))
         return 2
+    scope_violations = scope_guard_violations(content, scope)
+    if scope_violations:
+        rec.update(status="REJECTED_SCOPE_GUARD", errors=["out-of-scope save targets: " + ", ".join(scope_violations)], duration_ms=round((time.monotonic() - t_all) * 1000, 3))
+        core.atomic_write_json(log_path, rec)
+        print(json.dumps({"status": rec["status"], "errors": rec["errors"], "log": log_path}, ensure_ascii=False))
+        return 2
     last = None
     cli = None
     try:
-        with core.writer_lease(locks_root or os.path.join(root, "locks"), port=port, config=config, owner=f"{config}:{agent}:{os.getpid()}",
-                               scope=scope, global_max=int(cap["global"]), port_max=int(cap["ports"][port]), timeout_s=120.0) as lease:
+        with core.writer_lease(locks_root or os.path.join(root, "locks"), port=int(port), config=config, owner=f"{config}:{agent}:{os.getpid()}",
+                               scope=scope, global_max=int(cap["global"]), port_max=int(cap["ports"][int(port)]), timeout_s=120.0) as lease:
             rec["wait_ms"] = lease["wait_ms"]
             rec["locks"] = lease["locks"]
-            cli = Mcp(host, port, timeout_s, "c09-lock-" + config + "-" + agent)
+            cli = Mcp(host, int(port), timeout_s, "c09-lock-" + config + "-" + agent)
             for attempt in range(1, max_retries + 1):
                 r = cli.execute_python(content, timeout_s)
                 decision = core.retry_decision(attempt, max_retries, r.get("is_error"), r.get("content_text"))

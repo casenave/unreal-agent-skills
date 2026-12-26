@@ -208,6 +208,25 @@ class LockCoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ue_lock_core.run(root=td, port=8001, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A", code="x")
 
+    def test_static_guard_rejects_global_save_packages_and_out_of_scope_literal(self):
+        with tempfile.TemporaryDirectory() as td:
+            rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
+                                  code="import unreal\nunreal.EditorLoadingAndSavingUtils.save_packages(True, [])\n", timeout_s=5)
+            self.assertEqual(rc, 2)
+            rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
+                                  code="import unreal\nunreal.EditorAssetLibrary.save_asset('/Game/Benchmarks/C09/Test/B/X', False)\n", timeout_s=5)
+            self.assertEqual(rc, 2)
+            logs = sorted(Path(td, "logs").rglob("*.json"))
+            doc = json.loads(logs[-1].read_text(encoding="utf-8"))
+            self.assertEqual(doc["status"], "REJECTED_SCOPE_GUARD")
+            self.assertEqual(ue_lock_core.scope_guard_violations("save_asset('/Game/Benchmarks/C09/Test/A/X', False)", "/Game/Benchmarks/C09/Test/A"), [])
+            self.assertEqual(ue_lock_core.scope_guard_violations("save_asset('/Game/Benchmarks/C09/Test/AB/X', False)", "/Game/Benchmarks/C09/Test/A"), ["/Game/Benchmarks/C09/Test/AB/X"])
+
+    def test_json_string_port_keys_normalized(self):
+        normalized = ue_lock_core.normalize_limits({"C09": {"global": 2, "ports": {"8000": 2}}})
+        self.assertIn(8000, normalized["C09"]["ports"])
+        self.assertEqual(normalized["C09"]["ports"][8000], 2)
+
     def test_sse_parser(self):
         rpc = {"jsonrpc": "2.0", "id": 1, "result": {"ok": True}}
         raw = "event: message\ndata: " + json.dumps(rpc) + "\n\n"
@@ -226,6 +245,106 @@ class IsolationAndResumeTests(unittest.TestCase):
             self.assertFalse(core.scope_mutated(content, "/Game/Benchmarks/C09/Test/World", before))
             Path(own, "PCG_C09.uasset").write_bytes(b"new")
             self.assertTrue(core.scope_mutated(content, "/Game/Benchmarks/C09/Test/World", before))
+
+    def test_same_size_scope_rewrite_is_detected(self):
+        with tempfile.TemporaryDirectory() as td:
+            content = os.path.join(td, "Content"); own = os.path.join(content, "Benchmarks", "C09", "Test", "World")
+            os.makedirs(own)
+            target = Path(own, "asset.uasset")
+            target.write_bytes(b"abc")
+            before = core.scan_scope_files(content, "/Game/Benchmarks/C09/Test/World")
+            target.write_bytes(b"xyz")
+            self.assertEqual(target.stat().st_size, 3)
+            self.assertTrue(core.scope_mutated(content, "/Game/Benchmarks/C09/Test/World", before))
+
+    def test_dag_barrier_validates_result_manifest_keys(self):
+        with tempfile.TemporaryDirectory() as td:
+            manifest = Path(td, "result.json")
+            manifest.write_text(json.dumps({"status": "PASS"}), encoding="utf-8")
+            dag = {
+                "limits": {"max_parallel_agents": 4, "max_parallel_writers": 2},
+                "locks": {"scope_locks": ["/Game/Benchmarks/C09/Test/World"]},
+                "tasks": {
+                    "barrier": {"status": "pending", "depends_on": [], "result_paths": ["{root}/result.json"],
+                                "manifest_required_keys": ["status", "assets", "dependencies", "placement", "bindings", "tests", "blockers"]}
+                },
+            }
+            dag_path = os.path.join(td, "dag.json"); Path(dag_path).write_text(json.dumps(dag), encoding="utf-8")
+            bad = run_dag.run_dag(dag_path, root=td, config_path=None)
+            self.assertFalse(bad["ok"]); self.assertEqual(bad["statuses"]["barrier"], "blocked")
+            manifest.write_text(json.dumps({"status": "PASS", "assets": [], "dependencies": [], "placement": {},
+                                            "bindings": {}, "tests": [], "blockers": []}), encoding="utf-8")
+            state_path = Path(td, "results", "dag_state.json")
+            if state_path.exists():
+                state_path.unlink()
+            good = run_dag.run_dag(dag_path, root=td, config_path=None)
+            self.assertTrue(good["ok"]); self.assertEqual(good["statuses"]["barrier"], "done")
+
+    def test_interrupted_running_task_reconciles_or_retries_from_saved_snapshot(self):
+        with tempfile.TemporaryDirectory() as td:
+            content = os.path.join(td, "Content"); own = os.path.join(content, "Benchmarks", "C09", "Test", "World")
+            os.makedirs(own); Path(own, "a.uasset").write_bytes(b"same")
+            cfg_path = os.path.join(td, "config.json")
+            Path(cfg_path).write_text(json.dumps({"root": td, "project_content": content}), encoding="utf-8")
+            dag = sample_dag(); dag["root"] = td
+            dag["locks"]["scope_locks"] = ["/Game/Benchmarks/C09/Test/World"]
+            dag["tasks"] = {"preflight": {"status": "done", "depends_on": []},
+                            "world": {"status": "pending", "depends_on": ["preflight"], "write_scope": "/Game/Benchmarks/C09/Test/World",
+                                      "command": ["world"], "result_paths": ["{root}/result.json"]}}
+            Path(td, "result.json").write_text('{"status":"PASS"}', encoding="utf-8")
+            dag_path = os.path.join(td, "dag.json"); Path(dag_path).write_text(json.dumps(dag), encoding="utf-8")
+            # Mutated while running: no blind retry.
+            before_mutated = {"a.uasset": core.hash_file(Path(own, "a.uasset"))}
+            Path(own, "a.uasset").write_bytes(b"edit")
+            state_path = Path(td, "results", "dag_state.json")
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            state_path.write_text(json.dumps({"statuses": {"preflight": "done", "world": "running"}, "retries": {},
+                                              "snapshots": {"world": before_mutated}, "events": []}), encoding="utf-8")
+            calls = {"n": 0}
+            def runner(*args, **kwargs):
+                calls["n"] += 1
+                class P: returncode = 0; stdout = ""; stderr = ""
+                return P()
+            blocked = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=runner)
+            self.assertFalse(blocked["ok"]); self.assertEqual(calls["n"], 0)
+            self.assertEqual(blocked["statuses"]["world"], "reconciliation_required")
+            # Unchanged while interrupted: one bounded retry runs.
+            state_path.write_text(json.dumps({"statuses": {"preflight": "done", "world": "running"}, "retries": {},
+                                              "snapshots": {"world": {"a.uasset": core.hash_file(Path(own, "a.uasset"))}}, "events": []}), encoding="utf-8")
+            retried = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=runner)
+            self.assertTrue(retried["ok"]); self.assertEqual(calls["n"], 1)
+            self.assertEqual(retried["retries"]["world"], 1)
+
+    def test_command_timeout_reconciles_mutation_and_retries_clean_failure(self):
+        with tempfile.TemporaryDirectory() as td:
+            content = os.path.join(td, "Content"); own = os.path.join(content, "Benchmarks", "C09", "Test", "World")
+            os.makedirs(own)
+            cfg_path = os.path.join(td, "config.json")
+            Path(cfg_path).write_text(json.dumps({"root": td, "project_content": content}), encoding="utf-8")
+            dag = sample_dag(); dag["root"] = td
+            dag["locks"]["scope_locks"] = ["/Game/Benchmarks/C09/Test/World"]
+            dag["tasks"] = {"preflight": {"status": "done", "depends_on": []},
+                            "world": {"status": "pending", "depends_on": ["preflight"], "write_scope": "/Game/Benchmarks/C09/Test/World",
+                                      "command": ["world"], "timeout_s": 0.01, "result_paths": ["{root}/result.json"]}}
+            dag_path = os.path.join(td, "dag.json"); Path(dag_path).write_text(json.dumps(dag), encoding="utf-8")
+            Path(td, "result.json").write_text('{"status":"PASS"}', encoding="utf-8")
+            calls = {"n": 0}
+            def timeout_runner(cmd, cwd, capture_output, text, timeout=None):
+                calls["n"] += 1
+                self.assertEqual(timeout, 0.01)
+                raise __import__("subprocess").TimeoutExpired(cmd, timeout)
+            result = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=timeout_runner)
+            self.assertFalse(result["ok"]); self.assertEqual(calls["n"], 2)  # one bounded retry, no mutation
+            self.assertEqual(result["retries"]["world"], 1)
+            # Mutating timeout must stop for reconciliation.
+            state_path = Path(td, "results", "dag_state.json")
+            if state_path.exists(): state_path.unlink()
+            def mutating_timeout(cmd, cwd, capture_output, text, timeout=None):
+                Path(own, "changed.uasset").write_bytes(b"x")
+                raise __import__("subprocess").TimeoutExpired(cmd, timeout)
+            state_path.write_text(json.dumps({"statuses": {"preflight": "done", "world": "pending"}, "retries": {}, "snapshots": {}, "events": []}), encoding="utf-8")
+            result2 = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=mutating_timeout)
+            self.assertEqual(result2["statuses"]["world"], "reconciliation_required")
 
     def test_dag_runner_retries_unmutated_failure_once(self):
         with tempfile.TemporaryDirectory() as td:
@@ -290,15 +409,21 @@ class IntegrityAndWrapperTests(unittest.TestCase):
             ver = integrity.verify(base, cur, ["C09/"])
             self.assertFalse(ver["ok"]); self.assertIn("T08/map.umap", ver["content"]["modified"])
 
-    def test_generated_wrapper_is_parseable(self):
+    def test_generated_wrapper_is_parseable_and_imports_repo_tools(self):
         import py_compile
         from tools.c09_orchestration import gen_wrappers
         with tempfile.TemporaryDirectory() as td:
             p = gen_wrappers.render(repo_root=str(ROOT), root=td, host="127.0.0.1", port=8000, config="C09",
-                                    limits={"C09": {"global": 2, "ports": {8000: 2}}}, agent="A",
+                                    limits={"C09": {"global": 2, "ports": {"8000": 2}}}, agent="A",
                                     scope="/Game/Benchmarks/C09/Test/A", workdir=os.path.join(td, "A"))
             py_compile.compile(p, doraise=True)
-            self.assertIn("port=8000", Path(p).read_text(encoding="utf-8"))
+            text = Path(p).read_text(encoding="utf-8")
+            self.assertIn("port=8000", text)
+            self.assertIn(str(ROOT), text)
+            self.assertIn("'ports': {8000: 2}", text)
+            ns = {"__name__": "generated_wrapper_test"}
+            exec(compile(text, p, "exec"), ns)
+            self.assertEqual(Path(ns["core"].__file__).resolve(), (ROOT / "tools" / "c09_orchestration" / "ue_lock_core.py").resolve())
 
 
 class MetricsTests(unittest.TestCase):
@@ -326,6 +451,39 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(m["phase_timings_s"]["preparation"], 12.5)
         reached = core.compute_metrics(per_session, 0.010, 0.300, budget=0.15)
         self.assertTrue(reached["budget_threshold_reached"])
+
+    def test_duplicate_continuation_uses_highest_cost_and_latest_end(self):
+        rows = [
+            {"agent": "UI", "session_id": "s1", "cost": 0.010, "start": 0, "end": 5},
+            {"agent": "UI", "session_id": "s1", "cost": 0.025, "start": 10, "end": 20},
+        ]
+        metrics = core.compute_metrics(rows, 0.0, 0.0)
+        self.assertEqual(metrics["agents_unique_cost_usd"], 0.025)
+        self.assertEqual(len(metrics["unique_sessions"]), 1)
+        self.assertEqual(metrics["unique_sessions"][0]["start"], 0)
+        self.assertEqual(metrics["unique_sessions"][0]["end"], 20)
+
+    def test_group_aggregation_prefers_highest_cost_and_manifest_state(self):
+        from tools.c09_orchestration import run_group
+        with tempfile.TemporaryDirectory() as td:
+            sessions = Path(td, "sessions"); sessions.mkdir()
+            (sessions / "a.result.json").write_text(json.dumps({"agent": "UI", "session_id": "s1", "cost": 0.01, "utc_ended": "t1"}), encoding="utf-8")
+            (sessions / "b.result.json").write_text(json.dumps({"agent": "UI", "session_id": "s1", "cost": 0.03, "utc_ended": "t2"}), encoding="utf-8")
+            (sessions / "c.result.json").write_text(json.dumps({"agent": "Art", "session_id": "s2", "cost": 0.02}), encoding="utf-8")
+            agg = run_group.aggregate_result_files(str(sessions))
+            self.assertEqual(agg["s1"]["cost"], 0.03)
+            self.assertEqual(sum(r["cost"] for r in agg.values()), 0.05)
+            self.assertFalse(run_group.manifest_state(td)["present"])
+            Path(td, "result.json").write_text(json.dumps({"status": "PASS"}), encoding="utf-8")
+            ms = run_group.manifest_state(td)
+            self.assertTrue(ms["present"]); self.assertFalse(ms["schema_ok"]); self.assertIn("assets", ms["missing"])
+
+    def test_snapshot_resources_has_no_windows_shell_dependency(self):
+        from tools.c09_orchestration import snapshot_resources
+        source = (ROOT / "tools" / "c09_orchestration" / "snapshot_resources.py").read_text(encoding="utf-8")
+        self.assertNotIn("powershell", source.lower())
+        snap = snapshot_resources.snapshot()
+        self.assertIn("host", snap); self.assertIn("cpu_count", snap["host"])
 
     def test_report_schema_requires_exact_keys(self):
         good = {"status": "PASS", "assets": [], "dependencies": [], "placement": {}, "bindings": {}, "tests": [], "blockers": []}
