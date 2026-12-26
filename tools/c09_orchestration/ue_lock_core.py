@@ -236,8 +236,18 @@ class Mcp:
         if not isinstance(parsed, dict) or "returnValue" not in parsed:
             raise McpError("MISSING_RETURN_VALUE", "tool content JSON has no returnValue", ambiguous=True)
         rv = parsed["returnValue"]
+        structured = result.get("structuredContent")
+        if "structuredContent" in result:
+            if not isinstance(structured, dict) or "returnValue" not in structured:
+                raise McpError("MALFORMED_STRUCTURED_CONTENT", "structuredContent has no returnValue", ambiguous=True)
+            # Compare JSON values without Python's bool/int equality coercion.
+            canonical = lambda obj: json.dumps(obj, sort_keys=True, ensure_ascii=False)
+            if canonical(structured["returnValue"]) != canonical(rv):
+                raise McpError("CONFLICTING_TOOL_CONTENT", "text and structured returnValue disagree", ambiguous=True)
         is_error = bool(is_error_flag)
-        nested = _nest_errors(rv)
+        nested = _nest_errors(parsed)
+        if isinstance(structured, dict):
+            nested.extend(_nest_errors(structured, "$structured"))
         if nested and not is_error:
             is_error = True
         return {

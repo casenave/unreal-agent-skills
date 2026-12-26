@@ -70,23 +70,30 @@ function Resolve-ClientSkillPath([string]$Path,[string]$Source) {
     Assert-RealAncestors (Split-Path $Path -Parent)
     return $Path
 }
-function Get-TreeFingerprint([string]$Path) {
+# Enumerate all entries, including cache directories, to reject links before filtering.
+function Get-SkillTreeFiles([string]$Path,[switch]$IncludePythonCache) {
     $dir=Get-Item -LiteralPath $Path -Force
     if (!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "Expected real directory, not link: $Path"
     }
     $pending=New-Object 'System.Collections.Generic.Queue[string]'
     $pending.Enqueue($dir.FullName)
-    $entries=New-Object 'System.Collections.Generic.List[string]'
     while ($pending.Count -gt 0) {
         foreach ($child in Get-ChildItem -LiteralPath ($pending.Dequeue()) -Force) {
             if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected reparse point: $($child.FullName)" }
             if ($child.PSIsContainer) { $pending.Enqueue($child.FullName) }
-            else {
-                $rel=$child.FullName.Substring($dir.FullName.Length+1).Replace('\','/')
-                $entries.Add("$rel|$((Get-FileHash -LiteralPath $child.FullName -Algorithm SHA256).Hash)")
+            elseif ($IncludePythonCache -or $child.Extension -notin @('.pyc','.pyo')) {
+                $child
             }
         }
+    }
+}
+function Get-TreeFingerprint([string]$Path,[switch]$IncludePythonCache) {
+    $dir=Get-Item -LiteralPath $Path -Force
+    $entries=New-Object 'System.Collections.Generic.List[string]'
+    foreach ($child in @(Get-SkillTreeFiles $Path -IncludePythonCache:$IncludePythonCache)) {
+        $rel=$child.FullName.Substring($dir.FullName.Length+1).Replace('\','/')
+        $entries.Add("$rel|$((Get-FileHash -LiteralPath $child.FullName -Algorithm SHA256).Hash)")
     }
     if ($entries.Count -eq 0) { throw "Empty skill tree: $Path" }
     $sha=[Security.Cryptography.SHA256]::Create()
