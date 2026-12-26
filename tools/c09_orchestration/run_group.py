@@ -9,7 +9,9 @@ from __future__ import annotations
 import base64
 import concurrent.futures
 import json
+import math
 import os
+import uuid
 import socket
 import sys
 import time
@@ -206,10 +208,13 @@ def aggregate_result_files_report(sessions_dir: str) -> dict[str, Any]:
     malformed_files: list[str] = []
     if not os.path.isdir(sessions_dir):
         return {"unique": unique, "missing_cost_agents": missing_cost_agents, "malformed_files": malformed_files}
-    for name in sorted(os.listdir(sessions_dir)):
-        if not name.endswith(".result.json"):
-            continue
-        path = os.path.join(sessions_dir, name)
+    paths = [os.path.join(sessions_dir, n) for n in os.listdir(sessions_dir)
+             if n.endswith((".result.json", ".session.json"))]
+    history = os.path.join(sessions_dir, "history")
+    if os.path.isdir(history):
+        paths.extend(os.path.join(history, n) for n in os.listdir(history) if n.endswith(".json"))
+    for path in sorted(paths):
+        name = os.path.basename(path)
         try:
             with open(path, "r", encoding="utf-8") as handle:
                 doc = json.load(handle)
@@ -222,13 +227,15 @@ def aggregate_result_files_report(sessions_dir: str) -> dict[str, Any]:
                 malformed_files.append(name)
                 continue
             if doc.get("cost") is None:
-                missing_cost_agents.append(agent)
                 if sid in unique:
                     continue
                 unique[sid] = {"agent": agent, "session_id": sid, "cost": None,
                                "utc_ended": doc.get("utc_ended"), "cost_missing": True}
                 continue
             cost = float(doc["cost"])
+            if not math.isfinite(cost) or cost < 0:
+                malformed_files.append(name)
+                continue
             if sid in cost_by_session:
                 cost_by_session[sid] = max(cost_by_session[sid], cost)
             else:
@@ -244,6 +251,8 @@ def aggregate_result_files_report(sessions_dir: str) -> dict[str, Any]:
     for sid, row in unique.items():
         if sid in cost_by_session:
             row["cost"] = cost_by_session[sid]
+    missing_cost_agents = [str(row.get("agent") or sid) for sid, row in unique.items()
+                           if row.get("cost") is None]
     return {"unique": unique, "missing_cost_agents": sorted(set(missing_cost_agents)),
             "malformed_files": sorted(set(malformed_files))}
 
@@ -285,6 +294,13 @@ def run_one(client: OpenCodeClient, spec: dict[str, Any], root: str, config: dic
     sessions_dir = os.path.join(root, "sessions")
     session_path = os.path.join(sessions_dir, agent + ".session.json")
     result_path = os.path.join(sessions_dir, agent + ".result.json")
+    # Role files are convenience pointers, not the accounting ledger.
+    # Preserve existing records before any replacement and refuse implicit
+    # redispatch in a run that already has a session for this role.
+    if os.path.exists(session_path) or os.path.exists(result_path):
+        return {"agent": agent, "status": "RECONCILIATION_REQUIRED",
+                "reconciliation_required": True, "error": "role_already_dispatched"}
+    history_path = os.path.join(sessions_dir, "history", uuid.uuid4().hex + ".json")
     res: dict[str, Any] = {"agent": agent, "scope": spec.get("scope"), "workdir": wd,
                            "utc_started": core.utc_now(), "utc_start_epoch": time.time(),
                            "prompt_chars": len(spec.get("prompt", "")), "status": "STARTING"}
@@ -311,6 +327,7 @@ def run_one(client: OpenCodeClient, spec: dict[str, Any], root: str, config: dic
         return res
     res["session_id"] = sid
     res["status"] = "SESSION_CREATED"
+    core.atomic_write_json(history_path, res)
     core.atomic_write_json(session_path, res)
     _journal(root, {"event": "session_created", "agent": agent, "session_id": sid, "workdir": wd})
     try:
@@ -327,6 +344,7 @@ def run_one(client: OpenCodeClient, spec: dict[str, Any], root: str, config: dic
                    reconciliation_required=timeout_ambiguous, utc_ended=core.utc_now(),
                    wall_s=round(time.time() - t0, 3), utc_end_epoch=time.time())
         # Never redispatch an ambiguous prompt.
+        core.atomic_write_json(history_path, res)
         core.atomic_write_json(session_path, res)
         core.atomic_write_json(result_path, res)
         _journal(root, {"event": "prompt_error", "agent": agent, "session_id": sid,
@@ -383,6 +401,7 @@ def run_one(client: OpenCodeClient, spec: dict[str, Any], root: str, config: dic
     res["cost_missing"] = res.get("cost") is None
     res["manifest"] = manifest_state(wd)
     res["utc_ended"] = core.utc_now()
+    core.atomic_write_json(history_path, res)
     core.atomic_write_json(result_path, res)
     _journal(root, {"event": "session_result", "agent": agent, "session_id": sid,
                     "status": res["status"], "cost": res.get("cost"),
@@ -417,6 +436,12 @@ def run_group(client: OpenCodeClient, specs: list[dict[str, Any]], root: str, co
                        "budget_mode": "indicative_precheck_not_hard_cap"}
             _journal(root, {"event": "group_end", "phase": summary["phase"], "ok": False})
             return summary
+    roles = [sp["agent"] for sp in specs]
+    if len(set(roles)) != len(roles) or any(
+            os.path.exists(os.path.join(root, "sessions", role + suffix))
+            for role in roles for suffix in (".session.json", ".result.json")):
+        return {"phase": "RECONCILIATION_REQUIRED", "ok": False,
+                "errors": ["duplicate_or_previously_dispatched_role"]}
     sup_now, sup_err = _supervisor_cost(client, sup_sid)
     prior_report = aggregate_result_files_report(os.path.join(root, "sessions"))
     if sup_now is None or sup_err:
@@ -456,7 +481,8 @@ def run_group(client: OpenCodeClient, specs: list[dict[str, Any]], root: str, co
                        "error": f"{type(exc).__name__}: {str(exc)[:200]}",
                        "ambiguous_transport": True, "reconciliation_required": True, "cost_missing": True}
             results.append(rec)
-            core.atomic_write_json(os.path.join(root, "sessions", str(sp["agent"]) + ".result.json"), rec)
+            if rec.get("error") != "role_already_dispatched":
+                core.atomic_write_json(os.path.join(root, "sessions", str(sp["agent"]) + ".result.json"), rec)
             _journal(root, {"event": "result_persisted", "agent": sp.get("agent"),
                             "session_id": rec.get("session_id"), "status": rec.get("status")})
     sup_end, sup_end_err = _supervisor_cost(client, sup_sid)

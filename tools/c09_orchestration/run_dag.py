@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -118,7 +119,7 @@ def _merge_session_row(existing: dict[str, Any] | None, incoming: dict[str, Any]
     row["session_ids"] = prior_ids
     row["cost_by_session"] = costs
     row["cost"] = total
-    row["cost_missing"] = total is None
+    row["cost_missing"] = total is None or any(s not in costs for s in prior_ids)
     return row
 
 
@@ -215,14 +216,24 @@ def _proof_path(root: str, task_name: str, task: dict[str, Any], config: str | N
 
 
 def _load_proof(root: str, task_name: str, task: dict[str, Any], config: str | None,
-                agent: str | None = None) -> dict[str, Any] | None:
+                agent: str | None = None, *, state: dict[str, Any]) -> dict[str, Any] | None:
     path = _proof_path(root, task_name, task, config, agent)
+    incident = state.get("incidents", {}).get(task_name)
+    if not isinstance(incident, dict) or not incident.get("id") or not isinstance(incident.get("started_epoch"), (int, float)):
+        return None  # Legacy or missing incident: never treat old proof as sufficient.
+    expected = {"incident_id": incident["id"], "task": task_name}
+    if agent is not None:
+        expected["agent"] = agent
+        session = state.get("sessions", {}).get(task_name, {}).get(agent, {})
+        expected["session_id"] = session.get("session_id")
     if not os.path.isfile(path):
         return None
     try:
         with open(path, "r", encoding="utf-8") as handle:
             doc = json.load(handle)
-        return doc if isinstance(doc, dict) else None
+        check = core.validate_reconciliation_proof(doc, expected=expected,
+                                                   not_before_epoch=incident["started_epoch"])
+        return doc if check["ok"] else {"_invalid_incident_proof": check["errors"]}
     except Exception:
         return {"_unreadable": True}
 
@@ -235,10 +246,12 @@ def _reconcile_running(state: dict[str, Any], dag: dict[str, Any], project_conte
     is classified separately and the parent requires explicit reconciliation.
     """
     for name, status in list(state["statuses"].items()):
-        if str(status).lower() != "running":
-            continue
         task = (dag.get("tasks") or {}).get(name) or {}
         is_group = isinstance(task.get("agents"), dict) or bool(task.get("specs_path"))
+        if str(status).lower() != "running" and not (
+                str(status).lower() == "reconciliation_required" and not is_group
+                and name in state.get("incidents", {})):
+            continue
         _ingest_sessions(state, root, name, task, config)
         if is_group:
             agents = task.get("agents") if isinstance(task.get("agents"), dict) else {}
@@ -258,7 +271,7 @@ def _reconcile_running(state: dict[str, Any], dag: dict[str, Any], project_conte
                     mutated, mutation_reason = _mutation_for_scopes(scopes, snapshots, project_content)
                 else:
                     mutated = True
-                proof = _load_proof(root, name, task, config, agent)
+                proof = _load_proof(root, name, task, config, agent, state=state)
                 proof_check = core.validate_reconciliation_proof(proof)
                 prev = task_agent_states.get(agent) or {}
                 if mutated or not proof_check["ok"]:
@@ -288,7 +301,7 @@ def _reconcile_running(state: dict[str, Any], dag: dict[str, Any], project_conte
             continue
         snapshots = (state.get("snapshots") or {}).get(name)
         mutated, mutation_reason = _mutation_for_scopes(scopes, snapshots, project_content)
-        proof = _load_proof(root, name, task, config)
+        proof = _load_proof(root, name, task, config, state=state)
         plan = core.plan_resume(dag, name, "timeout_interrupted",
                                 mutated_scopes=scopes if mutated else [],
                                 observed=state["statuses"],
@@ -453,7 +466,10 @@ def run_dag(dag_path: str, *, root: str | None = None, config_path: str | None =
                 _ingest_sessions(state, root, name, task, config_path)
             state["statuses"][name] = "running"
             start_utc = core.utc_now(); t0 = time.time()
+            incident = {"id": uuid.uuid4().hex, "started_epoch": t0}
+            state.setdefault("incidents", {})[name] = incident
             _journal(journal_path, {"event": "task_start", "task": name, "utc": start_utc,
+                                    "incident_id": incident["id"],
                                     "attempt": int(state["retries"].get(name, 0)) + 1,
                                     "scopes": sorted(before)})
             core.atomic_write_json(state_path, state)
@@ -515,7 +531,7 @@ def run_dag(dag_path: str, *, root: str | None = None, config_path: str | None =
                         ascopes = []
                     asnap = ((state.get("agent_snapshots") or {}).get(name) or {}).get(agent)
                     amut, areason = _mutation_for_scopes(ascopes, asnap, project_content)
-                    proof = _load_proof(root, name, task, config_path, agent)
+                    proof = _load_proof(root, name, task, config_path, agent, state=state)
                     proof_ok = core.validate_reconciliation_proof(proof)["ok"]
                     astate = state.setdefault("agent_states", {}).setdefault(name, {}).setdefault(agent, {})
                     astate.update({"mutation_reason": areason, "proof_ok": proof_ok,
@@ -532,7 +548,7 @@ def run_dag(dag_path: str, *, root: str | None = None, config_path: str | None =
                 core.atomic_write_json(state_path, state)
                 progressed = True
                 break
-            proof = _load_proof(root, name, task, config_path)
+            proof = _load_proof(root, name, task, config_path, state=state)
             failed_status = "timeout_interrupted" if timed_out else "failed"
             plan = core.plan_resume(dag, name, failed_status,
                                     mutated_scopes=scopes if mutated else [],

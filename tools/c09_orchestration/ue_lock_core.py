@@ -159,7 +159,7 @@ class Mcp:
         if not self.sid and "mcp-session-id" in hdrs:
             self.sid = hdrs["mcp-session-id"]
         if status < 200 or status >= 300:
-            explicit = 400 <= status < 500 and status not in (408, 429)
+            explicit = status in (401, 403, 404, 405, 415)
             raise McpError("HTTP_NON2XX", f"status={status} body={raw[:300]}",
                            explicit_rejection=explicit, no_mutation=explicit,
                            ambiguous=not explicit, http_status=status)
@@ -178,8 +178,10 @@ class Mcp:
             raise McpError("MALFORMED_RPC_RESPONSE", f"status={raw_rec['status']} malformed JSON/SSE", ambiguous=True,
                            http_status=raw_rec["status"])
         if "error" in rpc and rpc["error"] is not None:
-            raise McpError("MCP_RPC_ERROR", json.dumps(rpc["error"], ensure_ascii=False)[:300],
-                           explicit_rejection=True, no_mutation=True)
+            err = rpc["error"]
+            explicit = isinstance(err, dict) and err.get("code") in (-32600, -32601, -32602)
+            raise McpError("MCP_RPC_ERROR", json.dumps(err, ensure_ascii=False)[:300],
+                           explicit_rejection=explicit, no_mutation=explicit, ambiguous=not explicit)
         if not notification and "result" not in rpc:
             raise McpError("MISSING_RESULT", "JSON-RPC response has no result", ambiguous=True)
         if notification and "result" not in rpc and "error" not in rpc:
@@ -266,15 +268,16 @@ def quarantine_scope(scope: str, locks_root: str, *, host: str = "127.0.0.1", po
     scope_norm = core.normalize_scope(scope)
     qdir = _quarantine_dir(locks_root, host, port, project_identity)
     os.makedirs(qdir, exist_ok=True)
-    marker = os.path.join(qdir, hashlib.sha256(core.canonical_scope(scope_norm).encode("utf-8")).hexdigest()[:24] + ".json")
+    marker_id = uuid.uuid4().hex
+    marker = os.path.join(qdir, marker_id + ".json")
     record = {
-        "marker_id": uuid.uuid4().hex, "scope": scope_norm, "canonical_scope": core.canonical_scope(scope_norm),
+        "marker_id": marker_id, "scope": scope_norm, "canonical_scope": core.canonical_scope(scope_norm),
         "host": host, "port": int(port), "project_identity": project_identity, "agent": agent,
         "reason": reason, "utc": core.utc_now(), "instance_key": core.instance_key(host, int(port), project_identity),
         "requires_reconciliation": True,
     }
     if extra:
-        record.update(extra)
+        record["details"] = extra
     core.atomic_write_json(marker, record)
     return marker
 
@@ -302,8 +305,8 @@ def find_quarantine(scope: str, locks_root: str, *, host: str = "127.0.0.1", por
         except Exception:
             hits.append({"path": p, "reason": "unreadable_quarantine_marker"})
             continue
-        if not other or canon == other or canon.startswith(other + "/") or other.startswith(canon + "/"):
-            hits.append({"path": p, **doc})
+        # An unknown editor operation may touch shared state, not just its declared scope.
+        hits.append({**doc, "path": p})
     return hits
 
 
@@ -313,10 +316,22 @@ def clear_quarantine(locks_root: str, scope: str, proof: dict[str, Any], *, host
     check = core.validate_reconciliation_proof(proof)
     if not check["ok"]:
         return {"ok": False, "errors": check["errors"]}
+    hits = find_quarantine(scope, locks_root, host=host, port=port, project_identity=project_identity)
+    ids = sorted(h["marker_id"] for h in hits if isinstance(h.get("marker_id"), str))
+    if len(ids) != len(hits):
+        return {"ok": False, "errors": ["unreadable_quarantine_marker"]}
+    expected = {"instance_key": core.instance_key(host, int(port), project_identity), "marker_ids": ids}
+    import datetime
+    try:
+        newest = max((datetime.datetime.fromisoformat(h["utc"].replace("Z", "+00:00")).timestamp()
+                      for h in hits), default=0.0)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return {"ok": False, "errors": ["invalid_marker_timestamp"]}
+    check = core.validate_reconciliation_proof(proof, expected=expected, not_before_epoch=newest)
+    if not check["ok"]:
+        return {"ok": False, "errors": check["errors"]}
     cleared = []
-    for hit in find_quarantine(scope, locks_root, host=host, port=port, project_identity=project_identity):
-        if not hit.get("path"):
-            continue
+    for hit in hits:
         try:
             os.remove(hit["path"])
             cleared.append(hit["path"])
@@ -343,7 +358,7 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
         raise ValueError("BAD_PORT_FOR_CONFIG")
     scope = core.normalize_scope(scope)
     content = code if code is not None else open(script, "r", encoding="utf-8-sig").read()
-    lock_root = os.path.abspath(locks_root or os.path.join(root, "locks"))
+    lock_root = os.path.abspath(locks_root or core.shared_locks_root())
     log_path = os.path.join(root, "logs", config, agent, core.utc_now().replace(":", "").replace("-", "") + "_" + str(os.getpid()) + ".json")
     t_all = time.monotonic()
     rec: dict[str, Any] = {
@@ -413,6 +428,12 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
             rec["events"].append({"event": "acquire", "utc": acquire_utc,
                                   "mono_ms": round((time.monotonic() - t_all) * 1000, 3)})
             save_log()
+            # A queued writer may have passed the first check before another
+            # writer quarantined the editor. Recheck after acquiring the lease.
+            q_hits = find_quarantine(scope, lock_root, host=host, port=int(port), project_identity=project_identity)
+            if q_hits:
+                rec["quarantine"] = q_hits
+                return finish("QUARANTINED", 1, {"error": "QUARANTINED_AFTER_WAIT"})
             t_lease = time.monotonic()
             retry_deadline = t_lease + (float(retry_deadline_s) if retry_deadline_s is not None else min(30.0, float(timeout_s)))
             init_exc: McpError | None = None
@@ -475,7 +496,8 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
                                       "utc_start": r.get("http_start_utc"), "utc_end": r.get("http_end_utc"),
                                       "mono_ms": r.get("http_mono_ms")})
                 last = r
-                if r.get("ambiguous_transport") or r.get("nested_errors"):
+                if r.get("ambiguous_transport") or r.get("nested_errors") or (
+                        r.get("is_error") and not r.get("no_mutation")):
                     ambiguous = True
                 if r.get("explicit_rejection") and not r.get("ambiguous_transport"):
                     explicit_rejection = True
@@ -485,14 +507,20 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
                     error_kind = r.get("error_kind")
                 if r.get("is_error"):
                     rec.setdefault("error", (r.get("content_text") or "")[:1000])
-                if decision["retry"] and explicit_slow and within_deadline:
+                if decision["retry"] and explicit_slow and within_deadline and not ambiguous:
                     rec["events"].append({"event": "retry", "attempt": attempt, "remaining_s": round(retry_deadline - time.monotonic(), 3)})
                     save_log()
                     time.sleep(min(0.25, max(0.0, retry_deadline - time.monotonic())))
                     continue
-                if decision["retry"] and explicit_slow and not within_deadline:
+                if decision["retry"] and explicit_slow and not within_deadline and not ambiguous:
                     rec["events"].append({"event": "retry_deadline_exhausted", "attempt": attempt})
                 break
+            if ambiguous:
+                rec["quarantine_marker"] = quarantine_scope(
+                    scope, lock_root, host=host, port=int(port), project_identity=project_identity,
+                    agent=agent, reason=error_kind or "ambiguous_transport_or_nested_error",
+                    extra={"log": log_path, "session_attempts": len(rec["attempts"])})
+                save_log()
             rec["events"].append({"event": "release_pending", "utc": core.utc_now(),
                                   "mono_ms": round((time.monotonic() - t_all) * 1000, 3)})
         rec["lease_end_utc"] = core.utc_now()
@@ -522,11 +550,6 @@ def run(*, root: str, port: int, config: str, agent: str, scope: str, script: st
     rec["no_mutation"] = no_mutation
     rec["error_kind"] = error_kind or last.get("error_kind")
     if ambiguous:
-        marker = quarantine_scope(scope, lock_root, host=host, port=int(port),
-                                  project_identity=project_identity, agent=agent,
-                                  reason=error_kind or "ambiguous_transport_or_nested_error",
-                                  extra={"log": log_path, "session_attempts": len(rec["attempts"])})
-        rec["quarantine_marker"] = marker
         return finish("RECONCILIATION_REQUIRED", 1)
     if last.get("is_error"):
         return finish("ERROR", 1)

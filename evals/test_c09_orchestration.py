@@ -1,4 +1,5 @@
 """Offline tests for C09 orchestration helpers (no Unreal, no network)."""
+import datetime
 import json
 import os
 import shutil
@@ -39,7 +40,7 @@ def sample_dag():
 def valid_proof(**overrides):
     proof = {"external": True, "dirty_memory": False, "workers_absent": True,
              "operations_in_flight": False, "verified_by": "supervisor-external-check",
-             "verified_utc": "2026-12-26T18:00:00Z"}
+             "verified_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     proof.update(overrides)
     return proof
 
@@ -94,6 +95,84 @@ def external_report(assets, manifest_sha256=None):
     if manifest_sha256 is not None:
         report["manifest_sha256"] = manifest_sha256
     return report
+
+
+class AuditRegressionTests(unittest.TestCase):
+    def test_incident_identity_timestamp_and_session_are_required(self):
+        expected = {"incident_id": "new", "task": "world", "session_id": "ses-new"}
+        now = time.time() - 0.1
+        self.assertFalse(core.validate_reconciliation_proof(valid_proof(), expected=expected)["ok"])
+        self.assertFalse(core.validate_reconciliation_proof(
+            valid_proof(**expected, verified_utc="2000-01-01T00:00:00Z"),
+            expected=expected, not_before_epoch=now)["ok"])
+        self.assertFalse(core.validate_reconciliation_proof(
+            valid_proof(incident_id="new", task="world", session_id="ses-old"), expected=expected)["ok"])
+        self.assertTrue(core.validate_reconciliation_proof(
+            valid_proof(**expected), expected=expected, not_before_epoch=now)["ok"])
+
+    def test_shared_pool_and_quarantine_written_before_lease_release(self):
+        from contextlib import contextmanager
+        with tempfile.TemporaryDirectory() as td:
+            pool = os.path.join(td, "common")
+            orig_lease = core.writer_lease
+            class TimeoutMcp:
+                def __init__(self, *a, **k): pass
+                def execute_python(self, *a, **k):
+                    raise ue_lock_core.McpError("TRANSPORT_AMBIGUOUS", "timeout", ambiguous=True)
+                def close(self): pass
+            observed = []
+            @contextmanager
+            def lease(*args, **kwargs):
+                with orig_lease(*args, **kwargs) as row:
+                    yield row
+                    observed.append(bool(ue_lock_core.find_quarantine("/Game/Other", pool)))
+            with mock.patch.object(core, "shared_locks_root", return_value=pool), \
+                 mock.patch.object(core, "writer_lease", lease), \
+                 mock.patch.object(ue_lock_core, "Mcp", TimeoutMcp):
+                rc = ue_lock_core.run(root=os.path.join(td, "a"), port=8000, config="C09",
+                                      agent="A", scope="/Game/A", code="print(1)")
+                self.assertEqual(rc, 1)
+                self.assertEqual(observed, [True])
+                with mock.patch.object(ue_lock_core, "Mcp") as never:
+                    rc = ue_lock_core.run(root=os.path.join(td, "b"), port=8000, config="C09",
+                                          agent="B", scope="/Game/B", code="print(2)", host="localhost")
+                    self.assertEqual(rc, 1)
+                    never.assert_not_called()
+            self.assertEqual(core.instance_key("localhost"), core.instance_key("127.0.0.1"))
+
+    def test_queued_writer_rechecks_quarantine_after_acquire(self):
+        from contextlib import contextmanager
+        with tempfile.TemporaryDirectory() as td:
+            locks = os.path.join(td, "locks")
+            orig_lease = core.writer_lease
+            @contextmanager
+            def lease(*args, **kwargs):
+                with orig_lease(*args, **kwargs) as row:
+                    ue_lock_core.quarantine_scope("/Game/Other", locks)
+                    yield row
+            with mock.patch.object(core, "writer_lease", lease), mock.patch.object(ue_lock_core, "Mcp") as never:
+                self.assertEqual(ue_lock_core.run(root=td, locks_root=locks, port=8000, config="C09",
+                                                 agent="A", scope="/Game/A", code="print(1)"), 1)
+                never.assert_not_called()
+
+    def test_historical_costs_survive_role_pointer_replacement(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td, "sessions")
+            write_json(folder / "history/old.json", {"agent": "World", "session_id": "s1", "cost": 0.02})
+            write_json(folder / "World.result.json", {"agent": "World", "session_id": "s2", "cost": 0.03})
+            write_json(folder / "World.session.json", {"agent": "World", "session_id": "s2"})
+            report = run_group.aggregate_result_files_report(str(folder))
+            self.assertEqual(set(report["unique"]), {"s1", "s2"})
+            self.assertAlmostEqual(sum(x["cost"] for x in report["unique"].values()), 0.05)
+            self.assertFalse(report["missing_cost_agents"])
+            write_json(folder / "World.session.json", {"agent": "World", "session_id": "s3"})
+            report = run_group.aggregate_result_files_report(str(folder))
+            self.assertIn("World", report["missing_cost_agents"])
+            self.assertIsNone(report["unique"]["s3"]["cost"])
+            row = run_dag._merge_session_row(None, {"agent": "World", "session_id": "s1", "cost": 0.02})
+            row = run_dag._merge_session_row(row, {"agent": "World", "session_id": "s3"})
+            self.assertTrue(row["cost_missing"])
+            self.assertAlmostEqual(row["cost"], 0.02)
 
 
 class ConfigAndScopeTests(unittest.TestCase):
@@ -361,7 +440,7 @@ class LockAndWriterTests(unittest.TestCase):
 class LockCoreTests(unittest.TestCase):
     def test_static_guard_rejects_before_any_mcp_call_and_logs_start(self):
         with tempfile.TemporaryDirectory() as td:
-            rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
+            rc = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
                                   code="import unreal\nunreal.EditorAssetLibrary.save_directory('/Game/X')\n", timeout_s=5)
             self.assertEqual(rc, 2)
             logs = list(Path(td, "logs").rglob("*.json"))
@@ -375,16 +454,16 @@ class LockCoreTests(unittest.TestCase):
     def test_bad_config_or_port_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(ValueError):
-                ue_lock_core.run(root=td, port=8000, config="B", agent="A", scope="/Game/Benchmarks/C09/Test/A", code="x")
+                ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="B", agent="A", scope="/Game/Benchmarks/C09/Test/A", code="x")
             with self.assertRaises(ValueError):
-                ue_lock_core.run(root=td, port=8001, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A", code="x")
+                ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8001, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A", code="x")
 
     def test_static_guard_rejects_global_save_packages_and_out_of_scope_literal(self):
         with tempfile.TemporaryDirectory() as td:
-            rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
+            rc = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
                                   code="import unreal\nunreal.EditorLoadingAndSavingUtils.save_packages(True, [])\n", timeout_s=5)
             self.assertEqual(rc, 2)
-            rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
+            rc = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A", scope="/Game/Benchmarks/C09/Test/A",
                                   code="import unreal\nunreal.EditorAssetLibrary.save_asset('/Game/Benchmarks/C09/Test/B/X', False)\n", timeout_s=5)
             self.assertEqual(rc, 2)
             logs = sorted(Path(td, "logs").rglob("*.json"))
@@ -465,7 +544,7 @@ class LockCoreTests(unittest.TestCase):
             def close(self): pass
         with tempfile.TemporaryDirectory() as td:
             with mock.patch.object(ue_lock_core, "Mcp", TimeoutMcp):
-                rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A",
+                rc = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A",
                                       scope="/Game/Benchmarks/C09/Test/A", code="print(1)", timeout_s=5,
                                       project_identity="C:/proj")
             self.assertEqual(rc, 1); self.assertEqual(calls["n"], 1)
@@ -479,7 +558,7 @@ class LockCoreTests(unittest.TestCase):
                 self.assertIn(ev, events)
             # Second call is blocked before MCP.
             with mock.patch.object(ue_lock_core, "Mcp", TimeoutMcp):
-                rc2 = ue_lock_core.run(root=td, port=8000, config="C09", agent="A",
+                rc2 = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A",
                                        scope="/Game/Benchmarks/C09/Test/A", code="print(1)", timeout_s=5,
                                        project_identity="C:/proj")
             self.assertEqual(rc2, 1); self.assertEqual(calls["n"], 1)
@@ -488,7 +567,13 @@ class LockCoreTests(unittest.TestCase):
                                                       valid_proof(workers_absent=False),
                                                       host="127.0.0.1", port=8000, project_identity="C:/proj")
             self.assertFalse(bad_clear["ok"])
-            good_clear = ue_lock_core.clear_quarantine(locks_root, "/Game/Benchmarks/C09/Test/A", valid_proof(),
+            stale_clear = ue_lock_core.clear_quarantine(locks_root, "/Game/Benchmarks/C09/Test/A", valid_proof(),
+                                                        project_identity="C:/proj")
+            self.assertFalse(stale_clear["ok"])
+            markers = ue_lock_core.find_quarantine("/Game/Other", locks_root, project_identity="C:/proj")
+            proof = valid_proof(instance_key=core.instance_key("127.0.0.1", 8000, "C:/proj"),
+                                marker_ids=sorted(m["marker_id"] for m in markers))
+            good_clear = ue_lock_core.clear_quarantine(locks_root, "/Game/Benchmarks/C09/Test/A", proof,
                                                        host="127.0.0.1", port=8000, project_identity="C:/proj")
             self.assertTrue(good_clear["ok"])
 
@@ -513,7 +598,7 @@ class LockCoreTests(unittest.TestCase):
             def close(self): pass
         with tempfile.TemporaryDirectory() as td:
             with mock.patch.object(ue_lock_core, "Mcp", SlowMcp):
-                rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A",
+                rc = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A",
                                       scope="/Game/Benchmarks/C09/Test/A", code="print(1)", timeout_s=5,
                                       retry_deadline_s=5, project_identity="C:/proj")
             self.assertEqual(rc, 0)
@@ -527,7 +612,7 @@ class LockCoreTests(unittest.TestCase):
         state["seq"] = ["slow", "ok"]
         with tempfile.TemporaryDirectory() as td:
             with mock.patch.object(ue_lock_core, "Mcp", SlowMcp):
-                rc = ue_lock_core.run(root=td, port=8000, config="C09", agent="A",
+                rc = ue_lock_core.run(root=td, locks_root=os.path.join(td, "locks"), port=8000, config="C09", agent="A",
                                       scope="/Game/Benchmarks/C09/Test/A", code="print(1)", timeout_s=5,
                                       retry_deadline_s=-1, project_identity="C:/proj")
             self.assertEqual(rc, 1)
@@ -671,9 +756,11 @@ class IsolationAndResumeTests(unittest.TestCase):
             res = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=runner)
             self.assertFalse(res["ok"]); self.assertEqual(calls["n"], 0)
             self.assertEqual(res["statuses"]["both"], "reconciliation_required")
-            # Valid external proof -> one bounded retry.
-            write_json(Path(td, "results/reconciliation/both.json"), valid_proof())
+            # Valid external proof bound to this incident -> one bounded retry.
+            incident = {"id": "both-current", "started_epoch": time.time() - 1}
+            write_json(Path(td, "results/reconciliation/both.json"), valid_proof(incident_id=incident["id"], task="both"))
             prepare({"statuses": {"preflight": "done", "both": "running"}, "retries": {},
+                     "incidents": {"both": incident},
                      "snapshots": {"both": {scope_w: snap_w, scope_a: snap_a}}, "events": []})
             res = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=runner)
             self.assertTrue(res["ok"]); self.assertEqual(calls["n"], 1); self.assertEqual(res["retries"]["both"], 1)
@@ -702,18 +789,17 @@ class IsolationAndResumeTests(unittest.TestCase):
             res = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=timeout_runner)
             self.assertFalse(res["ok"]); self.assertEqual(calls["n"], 1)
             self.assertEqual(res["statuses"]["world"], "reconciliation_required")
-            # With proof, timeout may retry once; second attempt succeeds.
-            write_json(Path(td, "results/reconciliation/world.json"), valid_proof())
+            write_json(Path(td, "results/reconciliation/world.json"), valid_proof(incident_id="old", task="world"))
+            res = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=timeout_runner)
+            self.assertFalse(res["ok"]); self.assertEqual(calls["n"], 1)
+            incident = json.loads(state_path.read_text(encoding="utf-8"))["incidents"]["world"]
+            write_json(Path(td, "results/reconciliation/world.json"), valid_proof(incident_id=incident["id"], task="world"))
             def retry_runner(cmd, cwd, capture_output, text, timeout=None):
                 calls["n"] += 1
-                if calls["n"] == 2:
-                    raise subprocess.TimeoutExpired(cmd, timeout)
                 class P: returncode = 0; stdout = ""; stderr = ""
                 return P()
-            write_json(state_path, {"statuses": {"preflight": "done", "world": "pending"},
-                                    "retries": {}, "snapshots": {}, "events": []})
             res = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=retry_runner)
-            self.assertTrue(res["ok"]); self.assertEqual(calls["n"], 3); self.assertEqual(res["retries"]["world"], 1)
+            self.assertTrue(res["ok"]); self.assertEqual(calls["n"], 2); self.assertEqual(res["retries"]["world"], 1)
             # Mutating timeout fails closed even with proof.
             write_json(state_path, {"statuses": {"preflight": "done", "world": "pending"},
                                     "retries": {}, "snapshots": {}, "events": []})
@@ -735,10 +821,12 @@ class IsolationAndResumeTests(unittest.TestCase):
                              "world": {"status": "pending", "depends_on": ["preflight"], "write_scope": scope,
                                        "command": ["world"]}}}
             dag_path = os.path.join(td, "dag.json"); write_json(dag_path, dag)
-            write_json(Path(td, "results/reconciliation/world.json"), valid_proof())
             calls = {"n": 0}
             def runner(cmd, cwd, capture_output, text):
                 calls["n"] += 1
+                if calls["n"] == 1:
+                    incident = json.loads(Path(td, "results", "dag_state.json").read_text(encoding="utf-8"))["incidents"]["world"]
+                    write_json(Path(td, "results/reconciliation/world.json"), valid_proof(incident_id=incident["id"], task="world"))
                 class P: returncode = 1 if calls["n"] == 1 else 0; stdout = ""; stderr = ""
                 return P()
             result = run_dag.run_dag(dag_path, root=td, config_path=cfg_path, command_runner=runner)
@@ -767,14 +855,18 @@ class IsolationAndResumeTests(unittest.TestCase):
             state_path = Path(td, "results", "dag_state.json")
             snaps = {"World": {sw: {"a.uasset": core.hash_file(Path(content, "Benchmarks/C09/Test/World/a.uasset"))}},
                      "Art": {sa: {"b.uasset": core.hash_file(Path(content, "Benchmarks/C09/Test/Art/b.uasset"))}}}
-            write_json(Path(td, "results/reconciliation/four_agents__World.json"), valid_proof())
-            write_json(Path(td, "results/reconciliation/four_agents__Art.json"), valid_proof())
+            incident = {"id": "group-current", "started_epoch": time.time() - 1}
+            write_json(Path(td, "results/reconciliation/four_agents__World.json"),
+                       valid_proof(incident_id=incident["id"], task="four_agents", agent="World", session_id="sesW"))
+            write_json(Path(td, "results/reconciliation/four_agents__Art.json"),
+                       valid_proof(incident_id=incident["id"], task="four_agents", agent="Art", session_id="sesA"))
             write_json(Path(td, "sessions"), {}) if False else None
             os.makedirs(os.path.join(td, "sessions"), exist_ok=True)
             write_json(Path(td, "sessions/World.session.json"), {"agent": "World", "session_id": "sesW", "cost": 0.01})
             write_json(Path(td, "sessions/Art.session.json"), {"agent": "Art", "session_id": "sesA", "cost": 0.02})
             write_json(state_path, {"statuses": {"preflight": "done", "four_agents": "running"},
                                     "retries": {}, "snapshots": {}, "agent_snapshots": {"four_agents": snaps},
+                                    "incidents": {"four_agents": incident},
                                     "sessions": {}, "agent_states": {}, "events": []})
             calls = {"n": 0}
             def runner(cmd, cwd, capture_output, text):
@@ -1113,10 +1205,12 @@ class GroupRunnerTests(unittest.TestCase):
                     rc = run_group.main(["--config", str(cfg_path), "--specs", str(Path(td, "specs.json")),
                                          "--budget", "10"])
                 self.assertEqual(rc, 1)
-                with mock.patch.object(run_group, "OpenCodeClient", return_value=self.FakeClient(agent_cost=0.01)):
+                client = self.FakeClient(agent_cost=0.01)
+                with mock.patch.object(run_group, "OpenCodeClient", return_value=client):
                     rc = run_group.main(["--config", str(cfg_path), "--specs", str(Path(td, "specs.json")),
                                          "--budget", "10"])
-                self.assertEqual(rc, 0)
+                self.assertEqual(rc, 1)
+                self.assertEqual(client.prompt_calls, 0)
 
 
 class PrepareRunTests(unittest.TestCase):

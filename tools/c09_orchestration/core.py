@@ -12,6 +12,7 @@ import os
 import platform
 import re
 import time
+import tempfile
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -305,7 +306,8 @@ def scope_mutated(project_content: str, scope: str, before: dict[str, str]) -> b
     return scan_scope_files(project_content, scope) != before
 
 
-def validate_reconciliation_proof(proof: Any) -> dict[str, Any]:
+def validate_reconciliation_proof(proof: Any, *, expected: dict[str, Any] | None = None,
+                                  not_before_epoch: float | None = None) -> dict[str, Any]:
     """Validate the external reconciliation contract.
 
     Offline code cannot prove that no session/worker is still alive or that
@@ -326,8 +328,21 @@ def validate_reconciliation_proof(proof: Any) -> dict[str, Any]:
         errors.append("operations_in_flight_not_false")
     if not isinstance(proof.get("verified_by"), str) or not proof["verified_by"].strip():
         errors.append("verified_by_missing")
-    if not isinstance(proof.get("verified_utc"), str) or not proof["verified_utc"].strip():
-        errors.append("verified_utc_missing")
+    try:
+        verified = _dt.datetime.fromisoformat(proof["verified_utc"].replace("Z", "+00:00"))
+        if verified.tzinfo is None:
+            raise ValueError("timezone required")
+        epoch = verified.timestamp()
+        if not_before_epoch is not None and epoch + 0.001 < not_before_epoch:  # timestamp precision/clock granularity
+            errors.append("proof_predates_incident")
+        if epoch > time.time() + 5:
+            errors.append("proof_in_future")
+    except (KeyError, AttributeError, TypeError, ValueError, OverflowError):
+        errors.append("verified_utc_invalid")
+    if expected is not None:
+        for key, value in expected.items():
+            if key not in proof or proof[key] != value:
+                errors.append("proof_identity_mismatch:" + key)
     return {"ok": not errors, "errors": errors,
             "reason": "external_reconciliation_ok" if not errors else "external_reconciliation_proof_invalid"}
 
@@ -955,10 +970,18 @@ def acquired_dir_lock(lock_dir: str | os.PathLike[str], owner: str, timeout_s: f
             pass
 
 
+def shared_locks_root() -> str:
+    """Host/user-wide lock pool, independent of campaign directories."""
+    return os.path.join(tempfile.gettempdir(), "unreal-agent-skills-locks")
+
+
 def instance_key(host: str = "127.0.0.1", port: int = 8000, project_identity: str = "default") -> str:
     """Stable lock namespace for one editor instance, independent of run/config."""
-    proj = os.path.normcase(os.path.abspath(project_identity)) if project_identity else "default"
-    raw = f"{str(host).strip().lower()}:{int(port)}:{proj}"
+    proj = os.path.normcase(os.path.realpath(project_identity)) if project_identity and project_identity != "default" else "default"
+    hostname = str(host).strip().lower()
+    if hostname in ("localhost", "::1", "[::1]", "127.0.0.1"):
+        hostname = "loopback"
+    raw = f"{hostname}:{int(port)}:{proj}"
     safe = re.sub(r"[^A-Za-z0-9_.-]", "_", raw)[-100:]
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
     return f"{safe}_{digest}"
