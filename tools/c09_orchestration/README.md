@@ -1,48 +1,49 @@
-# C09 adaptive orchestration helpers
+# C09 portable orchestration kit
 
-Portable, secret-free helpers distilled from the C06 lock work and the C07/C08 multi-session benchmarks. They enforce coordination outside Unreal and outside the model prompt: exclusive package-scope locks, a shared writer cap, static rejection of global saves/deletes, bounded retries only on explicit no-mutation rejections, manifest barriers, one integrator and offline-testable metrics.
+Secret-free, path-portable helpers distilled from C05–C09R. Coordination is enforced outside Unreal and outside the model prompt: normalized/physical scope locks on a stable host/port/project instance pool, shared writer caps, bounded explicit no-mutation retries, quarantine on ambiguous transport/protocol/nested errors, mutation-aware fail-closed resume with an external reconciliation proof, strict manifest barriers with external native readback, and offline-testable metrics.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `core.py` | DAG validation/readiness, resume policy, scope/path isolation, hash diff, cross-process writer lease, metrics (unique costs, overlaps, phase timings, report schema). |
-| `ue_lock_core.py` | Portable UE MCP write wrapper used by every agent `ue.py`; logs every attempt/wait; never contains host paths or credentials. |
-| `run_group.py` | Adaptive OpenCode session group launcher; reads endpoint/model/password env from config; same bounded budget precheck as C07/C08. |
-| `run_dag.py` | Minimal DAG runner: dispatches ready tasks, journals start/end/retry/block events, retries failed tasks only when their write scope was not mutated, stops for reconciliation otherwise. |
-| `integrity.py` | Read-only project Content/Config/uproject hash snapshot and diff with allowed new-scope prefixes. |
-| `gen_wrappers.py` | Renders one minimal `ue.py` per agent from a config and manifest. |
-| `examples/` | Portable `config.example.json`, `manifest.example.json`, `dag.example.json`, and frozen agent prompts. |
+| `prepare_run.py` | Portable kit CLI: config + manifest + prompt templates → unique run id, absolute resolved config/manifest/DAG, workdirs, specs, rendered prompts without placeholders, wrappers, journal/baseline instructions; dry-run complete in temp, no secrets. |
+| `core.py` | DAG validation (explicit `read_only` or `write_scope(s)`, agents, lock coverage), resume proof contract, path/junction-safe hashing, instance writer leases (half-open interval metrics), strict manifest/barrier validation, report schema. |
+| `ue_lock_core.py` | Portable UE MCP write wrapper: fail-closed HTTP/JSON/SSE/result/isError/content/nested-error handling, quarantine markers, distinct start/acquire/release/HTTP logs, bounded slow-task retry keeping lease, no transport retry. |
+| `run_group.py` | OpenCode session-group runner: explicit terminal success only, interrupt stop confirmation with deadline or `RECONCILIATION_REQUIRED`, no ambiguous prompt redispatch, immediate journals/per-session rows, unique max cumulative costs, missing-cost flags, nonzero exit on budget/failure/ambiguity, indicative precheck. |
+| `run_dag.py` | Minimal phased DAG runner with parallel groups: explicit read-only/read-write scopes, pre-task hash snapshots, per-agent reconciliation (never blind group relaunch), session-id/cost persistence, strict declarative manifest barriers. Not a general adaptive scheduler. |
+| `integrity.py` | Read-only project Content/Config/uproject hash snapshot/diff with allowed prefixes; rejects junction/symlink traversal and read errors. |
+| `gen_wrappers.py` | Renders one `ue.py` per agent from config/manifest with project identity. |
+| `snapshot_resources.py` | Portable stdlib host resource snapshot (no Unreal/network/secrets). |
+| `examples/` | Portable config/manifest/DAG and frozen prompts including C09R HUD/PCG/PIE/input/capture/audio constraints. |
 
 ## Quick dry run
 
+From the repository root (or anywhere with `PYTHONPATH=<repo>`):
+
 ```powershell
-$env:C09_ROOT = "<scratch-run-root>"
-$env:C09_PROJECT_CONTENT = "<ue-project>/Content"
-$env:C09_UPROJECT = "<ue-project>/Project.uproject"
-$env:OPENCODE_URL = "http://127.0.0.1:4096"
-$env:OPENCODE_PASSWORD = "<from your secret store>"
-python -m tools.c09_orchestration.run_dag --dag <dag.json> --config <config.json> --dry-run
-python -B -m unittest evals.test_c09_orchestration -v
+python -m tools.c09_orchestration.prepare_run `
+  --config tools/c09_orchestration/examples/config.example.json `
+  --manifest tools/c09_orchestration/examples/manifest.example.json `
+  --templates tools/c09_orchestration/examples/prompts `
+  --out <scratch-run-root> --run-id <RUN_ID> --dry-run
+python -B -m unittest discover -s evals -p "test_*.py"
 ```
 
-Credentials are read only from the environment variable named by `opencode.password_env`; nothing is written to logs. The wrapper talks only to the host/port supplied in config.
+`run_dag` adds the repo root to child `PYTHONPATH` so module commands work from a scratch cwd. Credentials are read only from the environment variable named by `opencode.password_env`; generated files contain variable names, never secret values.
 
 ## Coordination contract
 
-1. **Preflight:** hash all preexisting project files, run grouped read-only native asset discovery, freeze `manifest.json` with exact package paths, source object paths, contracts and evidence paths.
-2. **Parallel producers:** launch fresh independent sessions simultaneously with disjoint write scopes (`World`, `Art`, `Gameplay`, `UIAudio`). Every Unreal write passes through its generated `ue.py`; the shared wrapper acquires an exclusive scope directory plus global/port writer-slot directories (max 2 writers on one port).
-3. **Barrier:** require each saved `result.json` with keys `status, assets, dependencies, placement, bindings, tests, blockers`, plus exists/load/disk proof and unchanged source hashes. Missing/mutated/ambiguous results stop the DAG for reconciliation.
-4. **Single integrator:** after the barrier, one short session owns only `Integration/L_C09`, references all four productions, saves targeted, runs real PIE progression, captures evidence, stops its own PIE and reloads.
-5. **Validation:** independent read-only verification of references, PCG output, compiled Blueprints, HUD/audio runtime state, PIE event progression, reload and hashes.
-6. **Retry rule:** retry only an explicit failure whose error says it made no changes **and** whose write scope is unmodified; otherwise mark `reconciliation_required`. The C09 wrapper additionally retries only the explicit `Not run: ... slow task ... made no changes` message, bounded to 3 attempts. Scope snapshots hash file contents (same-size rewrites are detected), interrupted `running` tasks are reconciled from saved snapshots before retry, command timeouts honor `timeout_s`/`limits.command_timeout_s`, and declarative barriers can enforce `manifest_required_keys`.
+1. **Baseline before preparation:** snapshot preexisting project hashes and record supervisor session `id`/`cost` from before preparation (`baseline/supervisor_session_initial.json`). Budget precheck is indicative, not a hard cap.
+2. **Planner/supervisor split:** ChatGPT planner supplies DAG/contracts/acceptance/native prompts; DeepSeek supervisor launches quickly with this deterministic kit (dispatch/locks/journal), avoids extra supervision cost, and keeps one integrator.
+3. **Parallel producers:** fresh independent sessions, disjoint explicit write scopes, all Unreal writes through generated `ue.py`. Locks are keyed by stable host/port/project identity (shared across runs/configs), reject parent/child and case aliases, carry unique owner tokens (PID + process identity) and never auto-delete stale locks. Max 4 cognitive agents / 2 writers by default, configurable within validated bounds (not universal optimal).
+4. **Strict barrier:** require identity fields (`run_id`, `task`/`agent`, `session_id`, `scope`), exact types/asset set/scopes, terminal PASS (PARTIAL only with explicit waiver), freshness, and external validation report with exists/hash/load/compile readback. Refuse FAIL/BLOCKED/unknown/stale. Offline tests validate the report contract, not Unreal.
+5. **Single integrator:** owns only `Integration/L_C09` and mandatory persisted `Integration/BP_C09_HUDController` (BeginPlay CreateWidget/AddToViewport/CreateDelegate binding/initial SetQuestStage, no Tick). Fresh reloaded PIE, real Enhanced Input Z/S, continuous movement/overlap 0→1→2→3 without manual SetQuestStage/state injection, live HUD readback, SlateInspector HUD captures, `PCGComponent.set_graph` + `PCGEditorSubsystem.execute_graph_instance`, corridor/disk exclusions, classes cached before PIE, stop owned PIE, clean dirty, hashes. Audio `is_playing` is not audible quality; runtime PASS states limits (inherited T08 overlay, unlistened audio), never artistic quality.
+6. **Retry/quarantine:** DAG retry only explicit failure + no mutation + external proof (`dirty_memory=false`, `workers_absent=true`, `operations_in_flight=false`, `external=true`, verifier/time). `running`/timeout without proof is `reconciliation_required`; interrupted group tasks reconcile per agent and never relaunch the whole group. Wrapper retries only explicit `isError=true` slow-task `made no changes` within a bounded deadline while keeping the lease; timeout/transport ambiguity quarantines the instance/scope until explicit proof reconciliation.
 
-## Limits and known failure modes
+## Limits and honesty
 
-- Offline tests cover DAG, locks, writer cap (two concurrent writers reached, never exceeded), isolation, same-size mutation, interrupted/timeout resume, manifest schema barriers, scope guard literals, resume policy, integrity diff, static guard and metric aggregation. They do **not** prove live Unreal, Blueprint, UMG, MetaSound or OpenCode API behavior.
-- The wrapper cap is only as strong as agent compliance: direct MCP calls bypass it, so audits must check that all Unreal activity in transcripts went through `ue.py` and that wrapper logs exist.
-- The static scope guard rejects literal `save_asset('/Game/...')` targets outside the declared scope and global save/delete tokens. Dynamic object saves such as `save_loaded_asset(obj)` cannot be resolved statically; wrapper logs and post-task hash snapshots remain required evidence.
-- The scope hash diff only sees files after a task; a task that mutates and later restores a file cannot be detected by offline snapshots. Use wrapper logs and native readback for stronger evidence.
-- Interrupted sessions can still write a valid result manifest before timeout; the barrier validates manifest keys but saved asset/disk/hash readback and scope reconciliation remain necessary.
-- Blueprint/UMG/MetaSound authoring via editor Python is capability-dependent; if native schema/compile/instantiation is unsupported, the honest result is PARTIAL/FAIL, not a smoke test or T08 duplication.
-- Windows filesystem semantics: locks use `mkdir` + `owner.json`; stale lock directories after a hard kill require explicit owner inspection and reconciliation, never blind deletion.
+- Offline tests do not prove live Unreal, Blueprint, UMG, MetaSound, PCG or PIE behavior.
+- Static guard is best-effort only: dynamic saves and direct MCP calls bypass it; transcripts/logs/hashes remain required. C08 junction sources are not write isolation; never write shared deps, prefer copies/enforced read-only.
+- Snapshot hashes cannot detect mutate-then-restore; OSError/junction/symlink snapshots fail closed.
+- Logs separate start/acquire/release/HTTP; writer concurrency counts only half-open lease intervals, excluding wait, static rejects and HTTP engine duration.
+- Blueprint/UMG/MetaSound authoring via editor Python is capability-dependent; honest result is FAIL/PARTIAL with waiver, not T08 duplication or smoke-only proof.
