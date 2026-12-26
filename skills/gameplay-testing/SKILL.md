@@ -10,6 +10,7 @@ Inspect worlds and existing PIE state. Never stop or interfere with a user's ses
 - Check geometry, collision, navigation, VFX and shared-session isolation where relevant. For interiors test doors, stairs and each floor with actual traversal; use runtime probes and traces to diagnose blockers.
 - Do not treat editor state as PIE state; consult the applicable procedure for input, runtime probing or recording and version-specific constraints.
 - Authorized test instrumentation must be narrowly scoped and inaccessible in Shipping. Record PASS/FAIL/BLOCKED/NOT TESTED with evidence; use repository evals for repeatable scenarios.
+- For browser/WebGPU smoke tests, run one Chrome instance/profile at a time and record real focus/pointer-lock, input, pause/resume and visual evidence; distinguish fresh versus upgrade profiles and untested flows. See [browser smoke testing](references/browser-smoke-testing.md).
 
 
 For significant reusable lessons, follow skill-maintenance.
@@ -21,6 +22,7 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 | Task condition | Required reference |
 |---|---|
 | Before selecting a specialized PIE test procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
+| Before running a browser/WebGPU smoke test or validating a web build, MUST read | [`references/browser-smoke-testing.md`](references/browser-smoke-testing.md) |
 | Before testing geometry/collision after a substantial scene change, MUST read | [`references/geometry-regression.md`](references/geometry-regression.md) |
 | Before building reproducible instrumented gameplay regression, MUST read | [`references/instrumented-regression.md`](references/instrumented-regression.md) |
 | Before testing multi-storey interior movement or stairs, MUST read | [`references/interior-traversal.md`](references/interior-traversal.md) |

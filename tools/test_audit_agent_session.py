@@ -59,6 +59,20 @@ class AuditTests(unittest.TestCase):
             {"type": "tool", "name": "execute", "state": {}}]}]})
         self.assertEqual(next(iter(report["models"].values()))["missing_nested_metadata"], 1)
 
+    def test_embedded_shell_nonzero_exit_counted_separately(self):
+        def shell(text):
+            return {"type": "tool", "name": "shell", "state": {
+                "status": "completed", "content": [{"type": "text", "text": text}]}}
+        data = {"messages": [{"type": "assistant", "model": {"id": "test"}, "content": [
+            shell("ok\nExit code: 0"), shell("failed\nExit code: 1"), shell("no exit line"),
+            {"type": "tool", "name": "read", "state": {
+                "status": "completed", "content": [{"type": "text", "text": "Exit code: 2"}]}}]}]}
+        report = audit(data)
+        self.assertEqual(report["optimization"]["shell_nonzero_exits"], 1)
+        self.assertEqual(next(iter(report["models"].values()))["shell_nonzero_exits"], 1)
+        self.assertIn("non-zero exit code", markdown(report))
+        self.assertEqual(report["failure_diagnostics"]["failure_counts"]["direct"], 0)
+
     def test_json_embedded_runtime_marker_and_ignored_documentation(self):
         marker = ('UE_AUDIT_V1 {"counts":{"native_calls":3,"graph_edits":1,'
                   '"generations_completed":0,"validations_completed":2,"saves_completed":0}}')

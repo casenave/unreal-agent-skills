@@ -317,7 +317,7 @@ def audit(data):
                                categories=collections.Counter(), static_repeated=collections.Counter(), python_parsed=0, python_batches=0, python_call_sites=0, python_unparsed=0,
                                repeated_reads=0, generation_calls=0, validation_call_sites=0,
                                graph_edit_calls=0, missing_nested_metadata=0, failed_contract_probes=0,
-                               reference_reads=collections.Counter(),
+                               reference_reads=collections.Counter(), shell_nonzero_exits=0,
                                intervals=[], tool_intervals=[])
         g = groups[key]
         g["messages"] += 1
@@ -351,6 +351,12 @@ def audit(data):
             for item in s.get("content", []):
                 kind = "image" if item.get("mime", "").startswith("image/") else item.get("type", "other")
                 g["content_bytes"][kind] += size(item)
+            if str(name).lower() in ("shell", "bash", "powershell", "pwsh"):
+                shell_text = "\n".join(
+                    str(item.get("text") or "") for item in s.get("content", [])
+                    if isinstance(item, dict) and item.get("type") == "text")
+                if any(int(code) != 0 for code in re.findall(r"Exit code:\s*(-?\d+)", shell_text)):
+                    g["shell_nonzero_exits"] += 1
             if s.get("status") == "error":
                 g["errors"][name] += 1
             tm = part.get("time", {})
@@ -452,6 +458,7 @@ def audit(data):
     return {"failure_diagnostics": failure_diagnostics(data), "optimization": {"categories": categories, "static_schema_repeat_candidates": static_repeated,
             "failed_contract_probes": sum(g["failed_contract_probes"] for g in groups.values()),
             "mcp_batch_sizes": batch_sizes, "runtime_counts": runtime, "runtime_records": runtime_records,
+            "shell_nonzero_exits": sum(g["shell_nonzero_exits"] for g in groups.values()),
             "python_parsed": sum(g["python_parsed"] for g in groups.values()),
             "python_unparsed": sum(g["python_unparsed"] for g in groups.values()),
             "reference_reads": {
@@ -472,7 +479,7 @@ def audit(data):
             "Repeated reads are candidates only; any other MCP call invalidates the read cache.",
             "Response bytes are serialized content, including images, not model input tokens.",
             "Timing uses unions of recorded intervals; assistant time is not pure inference.",
-            "Errors count explicit error statuses only, not errors embedded in successful responses.",
+            "Errors count explicit error statuses only, not errors embedded in successful responses; completed shell parts with embedded non-zero exit codes are counted separately from status-only errors.",
             "No per-plan-stage attribution without explicit stage markers.",
             "Timeline timestamps are parent tool timestamps, not individual MCP durations.",
             "Static schema repeats assume unchanged engine/plugin registry; runtime counts are self-reported markers validated from executed tool results, including JSON-embedded markers; identified batches deduplicate by batch_id, legacy markers without batch_id deduplicate by payload equality within one tool response so identical distinct legacy batches are indistinguishable, and cumulative re-emission can overcount.",
@@ -485,7 +492,7 @@ def audit(data):
 def markdown(report):
     opt = report["optimization"]
     diag = report["failure_diagnostics"]
-    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Failed contract probes (error status on discovery/inspection): {opt['failed_contract_probes']}", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", f"- Observed distinct references: {opt['reference_reads']['distinct']}", f"- Repeated reference reads: {opt['reference_reads']['repeated']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines = ["# Unreal MCP optimization audit", "", "## Session-wide optimization", "", *[f"- {k}: {v}" for k, v in opt["categories"].most_common()], "", f"- Failed contract probes (error status on discovery/inspection): {opt['failed_contract_probes']}", f"- Static schema repeat candidates: {sum(opt['static_schema_repeat_candidates'].values())}", f"- Completed shell parts with embedded non-zero exit code: {opt['shell_nonzero_exits']}", f"- Python parsed / unparsed: {opt['python_parsed']} / {opt['python_unparsed']}", f"- Instrumented runtime records: {opt['runtime_records']}", f"- Observed distinct references: {opt['reference_reads']['distinct']}", f"- Repeated reference reads: {opt['reference_reads']['repeated']}", "", "## Model breakdown (diagnostic only)", "", "| Model | Messages | MCP | Python batches | Graph edits | Repeated reads | Retries | Tool seconds | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for model, g in report["models"].items():
         lines.append(f"| {model} | {g['messages']} | {g['mcp_total']} | {g['python_batches']} | {g['graph_edit_calls']} | {g['repeated_reads']} | {g['retries']} | {g['tool_seconds']:.2f} | {g['cost']:.6f} |")
     lines.extend(["", "## Explicit recorded tool failures (overlapping layers)", "",
@@ -502,7 +509,7 @@ def markdown(report):
         lines.append("- No identifiable completed reference reads recorded")
     lines.extend(["", "## Details", ""])
     for model, g in report["models"].items():
-        lines.extend([f"### {model}", "", f"- Text response bytes: {g['content_bytes'].get('text', 0)}", f"- Image response bytes: {g['content_bytes'].get('image', 0)}", f"- Generation call candidates: {g['generation_calls']}", f"- Validation call sites: {g['validation_call_sites']}", f"- Missing nested metadata: {g['missing_nested_metadata']}", ""])
+        lines.extend([f"### {model}", "", f"- Text response bytes: {g['content_bytes'].get('text', 0)}", f"- Image response bytes: {g['content_bytes'].get('image', 0)}", f"- Embedded shell non-zero exit codes: {g['shell_nonzero_exits']}", f"- Generation call candidates: {g['generation_calls']}", f"- Validation call sites: {g['validation_call_sites']}", f"- Missing nested metadata: {g['missing_nested_metadata']}", ""])
     lines.extend(["## Timeline (consecutive operation categories)", ""])
     for cat, entries in __import__("itertools").groupby(report["timeline"], key=lambda e: e["category"]):
         events = list(entries)
