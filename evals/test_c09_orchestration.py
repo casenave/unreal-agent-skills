@@ -534,6 +534,49 @@ class LockCoreTests(unittest.TestCase):
         self.assertTrue(res["nested_errors"])
         self.assertTrue(res["ambiguous_transport"])
 
+    def test_ue59_empty_notification_ack_not_empty_request(self):
+        init = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": ue_lock_core.PROTO}})
+        for ack in (202, 204):
+            with self.subTest(ack=ack):
+                mcp, _ = self._fake_mcp([(200, init), (ack, ""), (ack, "")])
+                with self.assertRaises(ue_lock_core.McpError) as ctx:
+                    mcp.execute_python("print(1)", 5)
+                self.assertEqual(ctx.exception.kind, "MALFORMED_RPC_RESPONSE")
+                self.assertTrue(ctx.exception.ambiguous)
+
+    def test_ue59_optional_iserror_requires_concordant_structured_content(self):
+        init = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": ue_lock_core.PROTO}})
+        def execute(result):
+            raw = json.dumps({"jsonrpc": "2.0", "id": 3, "result": result})
+            mcp, _ = self._fake_mcp([(200, init), (202, ""), (200, raw)])
+            return mcp.execute_python("print(1)", 5)
+
+        def envelope(rv, structured):
+            return {"content": [{"type": "text", "text": json.dumps({"returnValue": rv})}],
+                    "structuredContent": structured}
+
+        self.assertFalse(execute(envelope({"ok": True}, {"returnValue": {"ok": True}}))["is_error"])
+        self.assertFalse(execute(envelope("plain text", {"returnValue": "plain text"}))["is_error"])
+        for flag, kind in [(None, "MISSING_IS_ERROR"), ("false", "MISSING_IS_ERROR")]:
+            result = envelope(1, {"returnValue": 1})
+            result["isError"] = flag
+            with self.assertRaises(ue_lock_core.McpError) as ctx:
+                execute(result)
+            self.assertEqual(ctx.exception.kind, kind)
+        for rv, actual in [(1, 2), (1, True), ({"ok": True}, {"error": "failure"})]:
+            with self.assertRaises(ue_lock_core.McpError) as ctx:
+                execute(envelope(rv, {"returnValue": actual}))
+            self.assertEqual(ctx.exception.kind, "CONFLICTING_TOOL_CONTENT")
+            self.assertTrue(ctx.exception.ambiguous)
+        result = envelope(1, {})
+        result["isError"] = False
+        with self.assertRaises(ue_lock_core.McpError) as ctx:
+            execute(result)
+        self.assertEqual(ctx.exception.kind, "MALFORMED_STRUCTURED_CONTENT")
+        self.assertTrue(execute(envelope(1, {"returnValue": 1, "error": "native failure"}))["is_error"])
+        self.assertTrue(execute(envelope({"error": "native failure"},
+                                         {"returnValue": {"error": "native failure"}}))["ambiguous_transport"])
+
     def test_timeout_quarantines_and_blocks_writes_until_external_reconciliation(self):
         calls = {"n": 0}
         class TimeoutMcp:

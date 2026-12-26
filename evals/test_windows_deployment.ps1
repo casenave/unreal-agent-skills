@@ -36,6 +36,41 @@ try {
     New-Item -ItemType Junction -Path $client -Target $dest | Out-Null
     & "$scripts/Install.ps1" -Targets OpenCode,Pi -Apply
     & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
+    # Bytecode is volatile; even a stale legacy manifest may migrate only when
+    # the useful tree matches the clean checkout. CheckOnly must not write it.
+    $manifestPath=Join-Path $config.State 'deployed-skills.json'
+    $legacy=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    $legacy.PSObject.Properties.Remove('fingerprintVersion')
+    $legacy.fingerprint='LEGACY-CACHE-HASH'
+    $legacy | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    $cache=Join-Path $dest 'pcg-validation-optimization/scripts/__pycache__'
+    New-Item -ItemType Directory -Path $cache -Force | Out-Null
+    $bytecode=Join-Path $cache 'validation_toolkit.cpython-311.pyc'
+    Set-Content -LiteralPath $bytecode -Value 'generated cache'
+    & "$scripts/Publish-Skills.ps1" -CheckOnly
+    if((Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).fingerprint -ne 'LEGACY-CACHE-HASH'){throw 'CheckOnly wrote manifest'}
+    $localFile=Join-Path $dest 'pcg-validation-optimization/scripts/validation_toolkit.py'
+    $original=[IO.File]::ReadAllBytes($localFile)
+    Add-Content -LiteralPath $localFile -Value '# legacy local edit'
+    Expect-Failure { & "$scripts/Publish-Skills.ps1" -Install -Apply }
+    if(!(Select-String -LiteralPath $localFile -Pattern '# legacy local edit' -Quiet)){throw 'Legacy local edit lost'}
+    [IO.File]::WriteAllBytes($localFile,$original)
+    & "$scripts/Publish-Skills.ps1" -Install -Apply
+    $migrated=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    if($migrated.fingerprintVersion -ne 2 -or $migrated.fingerprint -eq 'LEGACY-CACHE-HASH'){throw 'Legacy manifest not migrated'}
+    Set-Content -LiteralPath $bytecode -Value 'changed cache'
+    & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
+    # Even inside cache directories, refuse reparse points and unexpected non-bytecode.
+    $outside=Join-Path $temp 'outside'
+    New-Item -ItemType Directory -Path $outside | Out-Null
+    $cacheLink=Join-Path $cache 'evil'
+    New-Item -ItemType Junction -Path $cacheLink -Target $outside | Out-Null
+    try { Expect-Failure { & "$scripts/Publish-Skills.ps1" -CheckOnly } }
+    finally { [IO.Directory]::Delete($cacheLink) }
+    $unexpected=Join-Path $cache 'not-generated.txt'
+    Set-Content -LiteralPath $unexpected -Value 'keep me'
+    Expect-Failure { & "$scripts/Publish-Skills.ps1" -CheckOnly }
+    Remove-Item -LiteralPath $unexpected
     # Every mandatory reference must physically exist in both the published catalog and OpenCode's linked library.
     foreach($reference in @(Get-ChildItem (Join-Path $checkout 'skills') -Filter *.md -Recurse |
         Where-Object { $_.FullName -match '[\\/]references[\\/]' })) {
@@ -82,7 +117,11 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Writer commit failed'}
     & git -C $writer push --quiet origin fixture
     if($LASTEXITCODE -ne 0){throw 'Writer push failed'}
+    $sourceCache=Join-Path $checkout 'skills/pcg-validation-optimization/scripts/__pycache__'
+    New-Item -ItemType Directory -Path $sourceCache -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $sourceCache 'source.pyc') -Value 'do not publish'
     & "$scripts/Sync.ps1"
+    if(Test-Path (Join-Path $dest 'pcg-validation-optimization/scripts/__pycache__/source.pyc')){throw 'Bytecode published'}
     & "$scripts/Test.ps1" -Targets Unreal,OpenCode,Pi
     if(!(Select-String -LiteralPath (Join-Path $dest $relative) -Pattern '# fixture update' -Quiet)){throw 'Sync did not publish update'}
     $config.ExpectedOrigin='https://example.invalid/wrong.git'

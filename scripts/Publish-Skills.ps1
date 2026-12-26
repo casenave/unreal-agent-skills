@@ -37,11 +37,32 @@ try {
         }
         if (!$old) { throw 'Managed skills directory is missing. Inspect before reinstalling.' }
         $actual=Get-TreeFingerprint $dest
-        if ($actual -ne $record.fingerprint) { throw 'Deployed skills have local changes. Preserve and reconcile before publishing.' }
+        $legacy = !$record.PSObject.Properties['fingerprintVersion']
+        if (!$legacy -and $record.fingerprintVersion -ne 2) { throw 'Unknown deployment fingerprint version.' }
+        $matches = $actual -eq $record.fingerprint
+        if ($legacy -and !$matches) {
+            # Legacy manifests included volatile Python bytecode. Accept only if the
+            # old full hash still matches OR the useful tree equals the clean source.
+            # If both differ, preserve the deployment and require reconciliation.
+            $matches = ($actual -eq $wanted) -or ((Get-TreeFingerprint $dest -IncludePythonCache) -eq $record.fingerprint)
+        }
+        if (!$matches) { throw 'Deployed skills have local changes. Preserve and reconcile before publishing.' }
         if ($actual -eq $wanted) {
             if ($CheckOnly) { Write-Host "OK: real Unreal skills match $revision"; return }
-            if (($Apply -or $FromSync) -and ($record.revision -ne $revision -or !$record.source -or !$record.destination)) {
-                @{fingerprint=$wanted;revision=$revision;source=$source;destination=$dest} | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding UTF8
+            if (($Apply -or $FromSync) -and ($legacy -or $record.revision -ne $revision -or !$record.source -or !$record.destination)) {
+                if ((Get-TreeFingerprint $dest) -ne $wanted -or (Get-TreeFingerprint $source) -ne $wanted) {
+                    throw 'Skill tree changed during manifest reconciliation.'
+                }
+                $migration = Join-Path $state ("manifest-" + [Guid]::NewGuid().ToString('N') + ".json")
+                try {
+                    @{fingerprintVersion=2;fingerprint=$wanted;revision=$revision;source=$source;destination=$dest} | ConvertTo-Json | Set-Content -LiteralPath $migration -Encoding UTF8
+                    $previousManifest="$migration.previous"
+                    [IO.File]::Replace($migration,$manifest,$previousManifest)
+                    if (!$legacy) { Remove-Item -LiteralPath $previousManifest -Force }
+                    else { Write-Host "Preserved legacy deployment manifest: $previousManifest" }
+                } finally {
+                    if (Test-Path -LiteralPath $migration) { Remove-Item -LiteralPath $migration -Force }
+                }
             }
             return
         }
@@ -69,14 +90,17 @@ try {
     $moved=$false
     $installed=$false
     try {
-        foreach ($entry in Get-ChildItem -LiteralPath $source -Force) {
-            Copy-Item -LiteralPath $entry.FullName -Destination $stage -Recurse -Force
+        foreach ($entry in @(Get-SkillTreeFiles $source)) {
+            $relative=$entry.FullName.Substring($source.Length+1)
+            $target=Join-Path $stage $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent) | Out-Null
+            Copy-Item -LiteralPath $entry.FullName -Destination $target -Force
         }
         if ((Get-TreeFingerprint $stage) -ne $wanted) { throw 'Staged copy mismatch.' }
         if ((Get-TreeFingerprint $source) -ne $wanted) { throw 'Source changed during staging.' }
-        @{fingerprint=$wanted;revision=$revision;source=$source;destination=$dest} | ConvertTo-Json | Set-Content -LiteralPath $newManifest -Encoding UTF8
+        @{fingerprintVersion=2;fingerprint=$wanted;revision=$revision;source=$source;destination=$dest} | ConvertTo-Json | Set-Content -LiteralPath $newManifest -Encoding UTF8
         if ($old) {
-            if ($managed -and (Get-TreeFingerprint $dest) -ne $record.fingerprint) { throw 'Deployed skills changed during staging.' }
+            if ($managed -and (Get-TreeFingerprint $dest) -ne $actual) { throw 'Deployed skills changed during staging.' }
             [IO.Directory]::Move($dest,$backup)
             $moved=$true
         }
@@ -95,7 +119,7 @@ try {
         if (Test-Path -LiteralPath $newManifest) { Remove-Item -LiteralPath $newManifest -Force }
     }
     if ($moved -and $managed) {
-        if ((Get-TreeFingerprint $backup) -eq $record.fingerprint) { Remove-Item -LiteralPath $backup -Recurse -Force }
+        if ((Get-TreeFingerprint $backup) -eq $actual) { Remove-Item -LiteralPath $backup -Recurse -Force }
     } elseif ($moved) { Write-Host "Preserved original installation: $backup" }
     Write-Host "Published real skill files: $revision"
 } finally { if ($lock) { $lock.Dispose() } }

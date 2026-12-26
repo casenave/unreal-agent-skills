@@ -50,3 +50,38 @@ C06, C07 and C08 established locks, writer caps and multi-session components but
 - Offline tests never prove live Unreal, Blueprint, UMG, MetaSound, PCG or PIE behavior; only the listed live C09/C09R evidence does. Wrapper caps depend on agent protocol compliance; direct MCP calls bypass static/wrapper checks. Post-task hash snapshots cannot detect mutate-then-restore. Interrupted sessions may have valid manifests and still require mutation/worker reconciliation. Visual/audio quality is not claimed from existence or state checks.
 
 Post-audit hardening: the default writer lock pool is host/user-wide, incident-bound external proofs reject stale identities, and ambiguous operations quarantine the instance before lease release. Session history is retained independently of role result pointers. See the kit README for migration and reconciliation contracts. These are offline-tested changes, not additional live benchmark results.
+
+## C10 — live qualification of the PR45 kit (2026-12-26)
+
+**Observed, single run:** base 542e7bd (includes PR45 and 479547e), UE 5.9, DeepSeek V4.1 Flash Fireworks Spot Flex / high / build. The generated run, DAG, group runner and shared-pool wrappers were actually used. All 25 deployed skills were checked; the legacy deployment fingerprint was reconciled before production. The result was PASS (33/33 criteria), not a claim of optimal throughput or budget compliance.
+
+| Measure | C10 result |
+|---|---:|
+| Unique worker sessions (plus supervisor) | 5 (4 specialists + 1 integrator) |
+| Initial four-agent dispatch / simultaneous activity | 136.395 s / max 4 (all four overlap ~88.66 s) |
+| Wrapper calls | 23 (17 OK, 4 QUARANTINED, 2 RECONCILIATION_REQUIRED) |
+| Writer lease union / HTTP interval union | 41.928 s / 30.730 s |
+| Observed writer concurrency / configured cap | 1 / 2 |
+| Total lock wait / extra retries | 1.907 s / 0 |
+| First integration dispatch / final validation | 482.031 s / 70.583 s |
+| Supervisor busy-to-idle wall time (OpenCode) | 2582.014 s (~43 min) |
+| Report phase window (later baseline) | 2136.623 s |
+| Worker session costs (World / Art / Gameplay / UIAudio / Integration) | $0.011190675 / $0.0138244125 / $0.0167152875 / $0.0126366 / $0.02014425 |
+| Worker subtotal / final supervisor session | $0.07451123 / $0.066316725 |
+| Full campaign total (final supervisor + reported worker subtotal) | $0.140827955 |
+| Report snapshot marginal total (later baseline, before final response) | $0.1207068 |
+| Indicative budget | $0.10 (exceeded ~40.8% on full-session basis) |
+
+Cost sources: final OpenCode supervisor status and reported worker cumulative costs (not independently re-queried). No double counting of continuations; snapshot excludes supervisor preparation before baseline and later report work. The initial barrier correctly refused four PARTIAL/BLOCKED manifests; independent readback and explicit same-session continuations yielded five PASS manifests. The integration first dispatch timed out at 480 s and resumed in the same session. Two real Gameplay script incidents were quarantined, with subsequent independent checks of dirty state, workers, leases and hashes before clearing. C10.4 non-group interruption was a controlled local exercise, not a live Unreal process kill; the two-campaign rejection used a synthetic marker in an isolated pool. Both are distinct from the real incidents.
+
+Final native evidence: 8/8 assets validated (6 producer assets, new map and persisted Blueprint HUD controller); 215 PCG instances (seed 1010), zero exclusion/corridor violations; real Enhanced Input Z/S and overlap stages 0→1→2→3 after fresh PIE, four Slate captures, native BeginPlay widget/dispatcher binding without Tick or Python runtime. Native MetaSound was playing, not audibly or artistically evaluated. Reload retained the PCG and HUD controller; preexisting content, Config and uproject hashes unchanged; PIE stopped, dirty lists empty, no remaining worker, lease or quarantine. T08 GameMode/overlay reused. Private evidence: report.json, final_validation.json, validation_artifacts, group/DAG journals and recovery results under the C10 run root.
+
+**Lessons for future campaigns (recommendations, not measured speedups):**
+- Preserve generated launch specs and prepare role contracts/checklists before dispatch; include exact UE API recipes, prerequisites, explicit asset ownership, validation/readback and initial manifests. Do not equate group exit 0 with producer PASS.
+- Four LLM sessions overlapped, but writer cap 2 was never exercised concurrently here. Do not infer game-thread parallelism, hardware scaling or a benefit of additional writers. Actual time under lease was small compared with campaign wall time; optimize preparation, integration and recovery first.
+- Pre-provision one integration/HUD recipe with persisted dispatcher wiring, native PIE inputs and Slate proof. Give the integrator a bounded phase-aware deadline and continue its same session only after independent reconciliation. Avoid blind group restarts.
+- Record budget from fresh supervisor session start, all unique worker costs and final supervisor completion, with explicit snapshot timestamps. Budget prechecks are not hard spend caps; reserve validation and incident reconciliation cost.
+- UE 5.9 acknowledges notifications with HTTP 202/204 and an empty body; requests still require a valid RPC result. Optional isError success needs corroborating structuredContent; reject mismatches as ambiguous and retain nested-error checks. The live compatibility patch landed in 0e0e005 after C10; regression tests and corroboration are subsequent offline hardening, not a second live benchmark.
+- Deployment fingerprints exclude generated Python bytecode but reject reparse points everywhere and preserve genuine edits. A legacy manifest can migrate if the old full or new useful hash matches its record, or the deployed useful tree exactly matches the clean source. Otherwise stop and reconcile manually; never reset the manifest blindly.
+
+C09 + C09R and C10 differ in tasks, timing baselines and recovery exercises; do not claim a controlled speedup or general architectural optimum from this single run.
