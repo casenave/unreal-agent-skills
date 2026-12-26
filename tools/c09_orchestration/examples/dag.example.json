@@ -1,0 +1,72 @@
+{
+  "dag_version": "C09-1.1-phased",
+  "root": "${C09_ROOT}",
+  "state": "results/dag_state.json",
+  "journal": "results/journal.jsonl",
+  "limits": {"max_parallel_agents": 4, "max_parallel_writers": 2, "port": 8000, "budget_marginal_usd": 0.15, "max_retries_failed_no_mutation": 1},
+  "locks": {
+    "shared_root": "${C09_ROOT}/locks",
+    "scope_locks": [
+      "/Game/Benchmarks/C09/${RUN_ID}/World",
+      "/Game/Benchmarks/C09/${RUN_ID}/Art",
+      "/Game/Benchmarks/C09/${RUN_ID}/Gameplay",
+      "/Game/Benchmarks/C09/${RUN_ID}/UIAudio",
+      "/Game/Benchmarks/C09/${RUN_ID}/Integration"
+    ],
+    "writer_slots": ["port_8000_slot_0", "port_8000_slot_1"],
+    "global_slots": ["global_slot_0", "global_slot_1"]
+  },
+  "tasks": {
+    "preflight": {"status": "done", "depends_on": [], "read_only": true,
+                  "result_paths": ["{root}/manifest.json", "{root}/baseline/preexisting_hashes.json"]},
+    "four_agents": {
+      "status": "pending",
+      "depends_on": ["preflight"],
+      "write_scopes": [
+        "/Game/Benchmarks/C09/${RUN_ID}/World",
+        "/Game/Benchmarks/C09/${RUN_ID}/Art",
+        "/Game/Benchmarks/C09/${RUN_ID}/Gameplay",
+        "/Game/Benchmarks/C09/${RUN_ID}/UIAudio"
+      ],
+      "agents": {
+        "World": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/World"},
+        "Art": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Art"},
+        "Gameplay": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Gameplay"},
+        "UIAudio": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/UIAudio"}
+      },
+      "specs_path": "{root}/scripts/spec_group_agents.json",
+      "command": ["{python}", "-m", "tools.c09_orchestration.run_group", "--config", "{config}", "--specs", "{root}/scripts/spec_group_agents.json"],
+      "note": "phased parallel group; wrapper enforces exclusive scopes and shared writer cap 2; interruption reconciles per agent and never relaunches the whole group blindly"
+    },
+    "manifest_barrier": {
+      "status": "pending",
+      "depends_on": ["four_agents"],
+      "read_only": true,
+      "manifest_required_keys": ["status", "assets", "dependencies", "placement", "bindings", "tests", "blockers"],
+      "require_external_validation": true,
+      "result_paths": [
+        "{root}/workdirs/World/result.json",
+        "{root}/workdirs/Art/result.json",
+        "{root}/workdirs/Gameplay/result.json",
+        "{root}/workdirs/UIAudio/result.json"
+      ],
+      "note": "refuse FAIL/BLOCKED/unknown/stale/PARTIAL-without-waiver and identity/asset/scope mismatch; external native readback required"
+    },
+    "integrator": {
+      "status": "pending",
+      "depends_on": ["manifest_barrier"],
+      "write_scopes": ["/Game/Benchmarks/C09/${RUN_ID}/Integration"],
+      "agents": {"Integration": {"write_scope": "/Game/Benchmarks/C09/${RUN_ID}/Integration"}},
+      "specs_path": "{root}/scripts/spec_integrator.json",
+      "command": ["{python}", "-m", "tools.c09_orchestration.run_group", "--config", "{config}", "--specs", "{root}/scripts/spec_integrator.json", "--max-workers", "1"],
+      "result_paths": ["{root}/workdirs/Integration/result.json"]
+    },
+    "validation": {
+      "status": "pending",
+      "depends_on": ["integrator"],
+      "read_only": true,
+      "command": ["{python}", "{root}/scripts/validate_c09.py", "--root", "{root}"],
+      "result_paths": ["{root}/results/validation.json"]
+    }
+  }
+}

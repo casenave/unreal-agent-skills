@@ -1,0 +1,22 @@
+{
+  "campaign": "C09",
+  "run_id": "${RUN_ID}",
+  "root": "${C09_ROOT}",
+  "project_content": "${C09_PROJECT_CONTENT}",
+  "budget_usd": 0.15,
+  "agent": "build",
+  "model": {"providerID": "openrouter", "id": "deepseek-v4.1-flash-fireworks-spot-flex", "variant": "high"},
+  "limits": {"max_parallel_agents": 4, "max_parallel_writers": 2, "max_retries_failed_no_mutation": 1},
+  "opencode": {
+    "base_url": "${OPENCODE_URL}",
+    "username": "opencode",
+    "password_env": "OPENCODE_PASSWORD"
+  },
+  "ue": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "config": "C09",
+    "project_file": "${C09_UPROJECT}",
+    "writer_caps": {"global": 2, "ports": {"8000": 2}}
+  }
+}

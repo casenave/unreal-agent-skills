@@ -100,8 +100,9 @@ For live editor work, start with [unreal-mcp-workflow](skills/unreal-mcp-workflo
 
 Skills include small, reviewed Python helpers alongside optional references, published by the existing skill sync. Reuse these instead of rewriting per-task validation loops. No new plugin or dependencies are required.
 
-- [Procedural validation toolkit](skills/pcg-validation-optimization/references/validation-toolkit.md): [script](skills/pcg-validation-optimization/scripts/validation_toolkit.py) — mesh/physics collision, terrain seams, instance support/AABBs, serial seed audits with restoration, owned PIE traversal, targeted saves. Explicit inputs and callbacks, no unsolicited editor changes.
+- [Procedural validation toolkit](skills/pcg-validation-optimization/references/validation-toolkit.md): [script](skills/pcg-validation-optimization/scripts/validation_toolkit.py) - mesh/physics collision, terrain seams, instance support/AABBs, serial seed audits with restoration, owned PIE traversal, targeted saves. Explicit inputs and callbacks, no unsolicited editor changes.
 - [Frame-time analysis](skills/performance-profiling/references/compact-analysis.md): deterministic summary of authorized CSV profiling data.
+- [C09 adaptive orchestration helpers](tools/c09_orchestration/README.md): portable scope locks, shared writer-cap wrapper, DAG/manifest barrier runner and offline tests for multi-session Unreal work; see [C09 report and limitations](docs/c09-adaptive-orchestration.md).
 
 Run the offline unit suite from repository root: `python -B -m unittest discover -s evals -p "test_*.py"`. Offline tests do not establish live Unreal compatibility. Current collision, seam and instance-support smoke tests and remaining runtime gaps are documented with the toolbox.
 
