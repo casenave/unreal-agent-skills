@@ -25,3 +25,7 @@ See [ChatGPT capture recipe](chatgpt-capture.md). This is an optional client-spe
 ## Reading references remotely
 
 These references are relative to the visual-review skill directory. Read through the local file loader if accessible; otherwise fetch the matching revision from the configured source repository using an available GitHub connector, or read the specific file on the Unreal host through an authorized MCP file/shell tool. GetCapabilities may expose only SKILL.md, not supplementary files. If the reference cannot be reached, keep the core workflow, and report any transport limitation instead of guessing.
+
+## Bounded multi-view review (observed UE 5.9, T09)
+
+A single multi-image result exceeded a client's context/output budget. Individual native offscreen Capture requests at the same explicit camera with 640×360 output delivered actual PNG image blocks and could be inspected. Use small batches or one image per call when transport fails; preserve originals and camera metadata, request higher resolution only for specific detail. Offscreen results remain diagnostic, not equivalent to temporal viewport/PIE fidelity. Do not infer a visually approved palette from a successful capture request alone.
