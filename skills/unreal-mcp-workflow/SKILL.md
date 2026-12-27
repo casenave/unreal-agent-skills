@@ -17,7 +17,7 @@ Use for live editor operations. Select the relevant domain skill and native skil
 
 ## Plan, execute, prove
 
-For substantial tasks, follow autonomous execution to acceptance or a blocker.
+For substantial or fresh-production tasks, follow autonomous execution to acceptance or a blocker.
 
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Load Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
@@ -44,7 +44,7 @@ Only matching rows trigger reads.
 
 | Task condition | Required reference |
 |---|---|
-| Before running substantial tasks, MUST read | [`references/autonomous-execution.md`](references/autonomous-execution.md) |
+| Before substantial or fresh-production tasks, MUST read | [`references/autonomous-execution.md`](references/autonomous-execution.md) |
 | Before using compact tool contracts, MUST read | [`references/compact-tool-workflow.md`](references/compact-tool-workflow.md) |
 | Before loading task-selected shared references, MUST read | [`references/conditional-reference-loading.md`](references/conditional-reference-loading.md) |
 | Before batching or auditing MCP calls, MUST read | [`references/efficient-mcp-execution.md`](references/efficient-mcp-execution.md) |
