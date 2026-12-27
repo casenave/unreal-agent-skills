@@ -5,17 +5,17 @@ description: "Generate Unreal worlds using PCG, Landscape, terrain, rivers and W
 
 # pcg-world-generation
 
-Read procedural-layout and the native PCG generation skill before editing. Discover plugins, examples and live schemas. Reuse a matching graph or duplicate the closest example into project content; never edit engine/plugin originals.
+Read procedural-layout and native PCG generation before editing. Discover plugins, examples and schemas. Reuse or duplicate matching graphs into project content; never edit engine/plugin originals.
 - Define seed, world bounds in centimeters, road hierarchy, density per square meter and target platform. Start with a small owned validation level.
 - Inspect graph structure and schema; prefer PCG Primitives subgraphs over reinventing native operations. Expose meaningful parameters and verify instance overrides.
 - Duplicate a level only when needed. Save the new level asset before loading it: in UE 5.9 a dirty duplicated map blocked LoadLevel even when the previous map was saved.
-- Spawn graph instances with bounds covering the intended geometry. Check execution sources, execute and inspect returned messages. Stop on generation errors unless explicitly authorized to diagnose.
+- Spawn graphs with bounds covering intended geometry. Check execution sources, execute and inspect messages. Stop on generation errors unless explicitly authorized to diagnose.
 - Use pcg-graph-composition for multi-layer worlds and pcg-validation-optimization for acceptance. Keep greybox separate from final art.
-Evidence: UE 5.9 editor benchmarks generated forests and settlements; these do not prove runtime streaming, appearance or playability.
+Evidence: UE 5.9 editor forest/settlement benchmarks do not prove runtime streaming, appearance or playability.
 
 ## PCG-first world authoring (required)
 
-PCG is the primary procedural world-building engine, not merely a vegetation scatterer. For every procedural world addition or modification, first inspect the owning graph and edit it or its parameters. If a layer has no graph, seek a native graph-owned solution before creating final geometry. Do not silently substitute Python-built meshes, manually placed actors or baked outputs to reduce calls.
+PCG is the primary world-building engine, not merely a scatterer. For each procedural change, first inspect/edit the owning graph or parameters; if absent, seek a native graph-owned solution before final geometry. Never silently substitute Python-built meshes, hand-placed actors or baked output to reduce calls.
 - Discover and exploit installed PCG Primitives, examples, Shape Grammar, Biome Core, MeshPartition/terrain, spline and spatial operators, and supported Geometry Script/Water interop as appropriate. Verify live contracts; availability and suitability vary by engine/plugins. Prefer primitives, then native nodes, then reusable custom subgraphs when needed. Do not claim untested interop works.
 - Plan world layers around shared semantic inputs: terrain and elevations, waterways and crossings, roads, parcels/building footprints, vegetation, props, surface materials and exclusions. Derive downstream constraints from upstream data. Use asset-first licensed reuse; let native PCG assemble and transform compatible assets and generate parametric geometry.
 - Design for changes of scale, seed, architecture and biome via graph parameters and reusable subgraphs. Use spatial data, attributes and rules for coherent variation; avoid per-instance hand placement. Consider native instancing, partitioning and runtime generation only when supported and appropriate to the target platform; measure cost rather than assuming gains.
@@ -34,6 +34,7 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 |---|---|
 | Before editing Biome Core on non-Landscape geometry, MUST read | [`references/biome-core-on-non-landscape-surfaces-ue-5-9.md`](references/biome-core-on-non-landscape-surfaces-ue-5-9.md) |
 | Before authoring Landscape terrain, heightmaps, layers, Water Bodies, rivers or water splines, MUST read | [`references/native-terrain-water.md`](references/native-terrain-water.md) |
+| Before diagnosing invisible or distance-dependent native water, MUST read | [`references/landscape-water-integration.md`](references/landscape-water-integration.md) |
 | Before configuring World Partition, Data Layers, HLOD or PCG streaming, MUST read | [`references/native-world-partition.md`](references/native-world-partition.md) |
 | Before accepting or migrating a direct-construction world prototype, MUST read | [`references/pcg-first-world-authoring-required.md`](references/pcg-first-world-authoring-required.md) |
 | Before extending a world in tiles or validating peripheral seams, MUST read | [`references/tiled-extension.md`](references/tiled-extension.md) |
