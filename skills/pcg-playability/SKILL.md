@@ -25,4 +25,4 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 
 | Task condition | Required reference |
 |---|---|
-| Before investigating ghost collisions or repairing generated blockers, MUST read | [`references/collision-source-diagnostics.md`](references/collision-source-diagnostics.md) |
+| Before investigating ghost collisions, visible ground/foot contact or repairing generated blockers, MUST read | [`references/collision-source-diagnostics.md`](references/collision-source-diagnostics.md) |

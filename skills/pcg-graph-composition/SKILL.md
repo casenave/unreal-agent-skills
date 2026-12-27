@@ -5,7 +5,7 @@ description: "Compose and reconcile native Unreal PCG graphs and subgraphs with 
 
 # pcg-graph-composition
 
-Read procedural-layout and native PCG skills. Resolve GetGraphSchema/GetNativeNodeSchema contracts before adding nodes and reuse them. 
+Read procedural-layout and native PCG skills. Resolve and reuse GetGraphSchema/GetNativeNodeSchema before adding nodes.
 - Establish shared coordinate space, seed, bounds, elevation and semantic regions. Generate road/parcel footprints before vegetation; subtract exclusions before sampling.
 - Prefer explicit data flow: Create_Spline_Shape -> Compose_Areas_Exclusion -> Fill_Areas_Randomly -> Spawn_Assets. Keep ground mesh generation on its own branch.
 - Use named attributes and verify domains and pin cardinality. Connect exposed parameters to their actual parameter pins, not PrimaryInput. Inspect asset-array schema and verify object references.
@@ -25,7 +25,7 @@ Before each procedural addition or edit, inspect the owning graph, its inputs, o
 - Treat PCG as a spatial computation engine: use native sampling, projection, bounds, distance, union/intersection/difference, filtering, subdivision, spline and attribute operations where available. Let graph data drive transforms, mesh choice, density and placement rather than hardcoding individual results.
 - Share terrain, water corridor, crossings, road hierarchy, buildable areas and exclusion inputs. Publish named data and coordinate/attribute contracts between graphs; prefer graph-derived exclusions with clearance for asset bounds, not only point centers.
 - Expose meaningful reusable parameters (seed, dimensions, density, assets and constraints) and connect them to the intended nodes. Verify schema, pin types/domains and actual override values. Factor reusable branches into parameterized subgraphs instead of duplicating logic.
-- Confirm cleanup completed before regeneration; execute dependencies upstream/local before downstream/core. Inspect actual node data, spawned geometry, counts, exclusions, collision and persistence; repeat generation with identical inputs and check for stale or duplicate output. Empty execution messages do not prove success. Do not manually delete invalid instances to pass acceptance.
+- Persist source mesh/material/collision/cull descriptors. Confirm cleanup before regeneration; execute dependencies upstream/local before downstream/core. Inspect node data, geometry, counts, exclusions, collision and persistence; repeat identical inputs and check stale/duplicate output. Empty execution messages do not prove success. Do not manually delete invalid instances to pass acceptance.
 - Direct construction is an exception: document the native alternative and limitation; obtain agreement before treating it as final. Small fixed fences may use manual placement; use spline-driven PCG when barriers must regenerate, vary or scale. Validate pivots, collisions, gate openings and ownership. Authored control inputs are legitimate when consumed by graphs.
 
 - For structured environments, derive safe buildable parcels from road/park exclusions, subdivide, inset, sample within (not necessarily centroid), and use actual building bounds as downstream decoration masks. 
