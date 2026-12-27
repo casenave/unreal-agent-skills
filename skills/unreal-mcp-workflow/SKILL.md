@@ -15,6 +15,10 @@ Use for live editor operations. Select the relevant domain skill and native skil
 - Discover common skills via local loader or AgentPluginToolset ListCapabilities/GetCapabilities; engine skills via AgentSkillToolset ListSkills/GetSkills. Use live native tool schemas, not assumed API names. Batch supported calls in editor Python. Do not edit C++ without permission.
 - Resolve file paths on the executing host; never assume shared disks or expose editor endpoints or secrets.
 
+## Fresh-production dependency gate
+
+For new standalone games or from-scratch evaluations, establish allowed source roots and provenance at preflight, including approved template/plugin/catalog content and the new game's own packages. Exclude prior project/benchmark deliverables unless explicitly authorized; a copied or renamed asset retains its provenance. Restrict asset discovery accordingly. Before milestone acceptance, inspect recursive hard and soft package dependencies using available native Asset Registry APIs; also inspect project/map GameMode, pawn, input, startup maps, runtime string-based loads and relevant configuration. Record roots, dependency paths, exceptions and unresolved dynamic references in the manifest. Do not equate namespace isolation or unchanged hashes with dependency independence. Block acceptance on unauthorized dependencies or unverified required checks; prefer a clean dedicated project and verify save/reload and real PIE without legacy content when feasible. Never delete or move unrelated assets to perform this check. Existing-game extensions retain their authorized dependencies.
+
 ## Plan, execute, prove
 
 For substantial tasks, follow autonomous execution to acceptance or a blocker.
