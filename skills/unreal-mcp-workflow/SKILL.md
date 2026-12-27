@@ -15,13 +15,9 @@ Use for live editor operations. Select the relevant domain skill and native skil
 - Discover common skills via local loader or AgentPluginToolset ListCapabilities/GetCapabilities; engine skills via AgentSkillToolset ListSkills/GetSkills. Use live native tool schemas, not assumed API names. Batch supported calls in editor Python. Do not edit C++ without permission.
 - Resolve file paths on the executing host; never assume shared disks or expose editor endpoints or secrets.
 
-## Fresh-production dependency gate
-
-For new standalone games or from-scratch evaluations, establish allowed source roots and provenance at preflight, including approved template/plugin/catalog content and the new game's own packages. Exclude prior project/benchmark deliverables unless explicitly authorized; a copied or renamed asset retains its provenance. Restrict asset discovery accordingly. Before milestone acceptance, inspect recursive hard and soft package dependencies using available native Asset Registry APIs; also inspect project/map GameMode, pawn, input, startup maps, runtime string-based loads and relevant configuration. Record roots, dependency paths, exceptions and unresolved dynamic references in the manifest. Do not equate namespace isolation or unchanged hashes with dependency independence. Block acceptance on unauthorized dependencies or unverified required checks; prefer a clean dedicated project and verify save/reload and real PIE without legacy content when feasible. Never delete or move unrelated assets to perform this check. Existing-game extensions retain their authorized dependencies.
-
 ## Plan, execute, prove
 
-For substantial tasks, follow autonomous execution to acceptance or a blocker.
+For substantial or fresh-production tasks, follow autonomous execution to acceptance or a blocker.
 
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Load Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
@@ -48,7 +44,7 @@ Only matching rows trigger reads.
 
 | Task condition | Required reference |
 |---|---|
-| Before running substantial tasks, MUST read | [`references/autonomous-execution.md`](references/autonomous-execution.md) |
+| Before substantial or fresh-production tasks, MUST read | [`references/autonomous-execution.md`](references/autonomous-execution.md) |
 | Before using compact tool contracts, MUST read | [`references/compact-tool-workflow.md`](references/compact-tool-workflow.md) |
 | Before loading task-selected shared references, MUST read | [`references/conditional-reference-loading.md`](references/conditional-reference-loading.md) |
 | Before batching or auditing MCP calls, MUST read | [`references/efficient-mcp-execution.md`](references/efficient-mcp-execution.md) |
