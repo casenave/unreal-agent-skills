@@ -23,7 +23,7 @@ Only matching rows trigger a read; follow the shared unreal-mcp-workflow protoco
 |---|---|
 | Before selecting a specialized PIE test procedure, MUST read | [`references/detailed-workflow.md`](references/detailed-workflow.md) |
 | Before running a browser/WebGPU smoke test or validating a web build, MUST read | [`references/browser-smoke-testing.md`](references/browser-smoke-testing.md) |
-| Before testing geometry/collision after a substantial scene change, MUST read | [`references/geometry-regression.md`](references/geometry-regression.md) |
+| Before testing geometry/collision or visible player foot contact after a scene change, MUST read | [`references/geometry-regression.md`](references/geometry-regression.md) |
 | Before building reproducible instrumented gameplay regression, MUST read | [`references/instrumented-regression.md`](references/instrumented-regression.md) |
 | Before testing multi-storey interior movement or stairs, MUST read | [`references/interior-traversal.md`](references/interior-traversal.md) |
 | Before probing live PIE state or runtime discrepancies, MUST read | [`references/runtime-probing.md`](references/runtime-probing.md) |
