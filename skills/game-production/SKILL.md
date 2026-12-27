@@ -9,6 +9,10 @@ Inventory visual, animation, audio, VFX and UI needs before production. Run asse
 
 Load unreal-mcp-workflow, then use its skill-routing guide for the next milestone only. Carry verified asset IDs, state contracts, evidence and unresolved criteria forward; route failures to the responsible specialist and retest affected behavior. Preserve the existing project's engine, art direction, scope, saves and assets. For a new game choose an original premise; do not recreate protected game assets or levels. Clarify only decisions that genuinely block progress. Identify the player's verb, goal, stakes, feedback, retry loop, target platform and performance budget; document assumptions and acceptance criteria.
 
+## Fresh-production provenance
+
+For a new standalone game or from-scratch evaluation, default to a dedicated project (or isolated namespace with an explicit dependency allowlist). Reuse skills, orchestration, native systems, official templates and approved licensed generic assets; do not reuse, duplicate, migrate or indirectly reference game-specific maps, Blueprints, GameModes, characters or gameplay artifacts from previous projects/benchmarks without explicit user approval. Existing-game extensions may reuse that game's own assets. Asset-first discovery does not override this boundary. Record allowed source roots and provenance before production; unknown provenance is a blocker for reuse. Before milestone acceptance, apply the dependency gate in unreal-mcp-workflow. Report exceptions explicitly; never claim from-scratch success with unapproved dependencies.
+
 ## From brief to playable
 
 1. Build a small vertical slice with the core mechanic, a readable route, a start and end condition and a retry/restart. Use a dedicated test level, an explicit player scale, and asset-first discovery. No decorative work conceals a broken loop.
