@@ -1,5 +1,5 @@
 """Dependency-ordered orchestration of verified native operations."""
-def execute_batch(operations, invoke, verify, metrics, result=None):
+def execute_batch(operations, invoke, verify, metrics, result=None, watchdog=None):
     pending = dict(operations)
     done = {}
     try:
@@ -10,23 +10,29 @@ def execute_batch(operations, invoke, verify, metrics, result=None):
             for key in ready:
                 op = pending.pop(key)
                 failure = None
+                if watchdog is not None:
+                    watchdog.admit(key)
                 try:
-                    value = invoke(op, done)
-                    if not verify(op, value):
-                        failure = "verification_failed"
-                        raise RuntimeError("Native operation failed verification: " + key)
-                    metrics.completed("native_calls")
-                    if op.get("metric"):
-                        metrics.completed(op["metric"])
-                    done[key] = value
-                except Exception as exc:
-                    record = getattr(metrics, "record_error", None)
-                    if callable(record):
-                        try:
-                            record("BatchOperation", failure or exc)
-                        except Exception:
-                            pass
-                    raise
+                    try:
+                        value = invoke(op, done)
+                        if not verify(op, value):
+                            failure = "verification_failed"
+                            raise RuntimeError("Native operation failed verification: " + key)
+                        metrics.completed("native_calls")
+                        if op.get("metric"):
+                            metrics.completed(op["metric"])
+                        done[key] = value
+                    except Exception as exc:
+                        record = getattr(metrics, "record_error", None)
+                        if callable(record):
+                            try:
+                                record("BatchOperation", failure or exc)
+                            except Exception:
+                                pass
+                        raise
+                finally:
+                    if watchdog is not None:
+                        watchdog.complete(key)
     finally:
         if result is not None and not metrics.emitted:
             metrics.into(result)
