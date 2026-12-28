@@ -101,7 +101,7 @@ For live editor work, start with [unreal-mcp-workflow](skills/unreal-mcp-workflo
 Skills include small, reviewed Python helpers alongside optional references, published by the existing skill sync. Reuse these instead of rewriting per-task validation loops. No new plugin or dependencies are required.
 
 - [Procedural validation toolkit](skills/pcg-validation-optimization/references/validation-toolkit.md): [script](skills/pcg-validation-optimization/scripts/validation_toolkit.py) - mesh/physics collision, terrain seams, instance support/AABBs, serial seed audits with restoration, owned PIE traversal, targeted saves. Explicit inputs and callbacks, no unsolicited editor changes.
-- [MICRO cooperative execution wrapper](skills/unreal-mcp-workflow/scripts/micro_execution.py): offline-tested host-side monotonic watchdog, telemetry and one-batch baseline/readback/save-or-rollback flow; local wrapper boundary only, not an OpenCode hook or hard editor interrupt.
+- [MICRO cooperative execution wrapper](skills/unreal-mcp-workflow/scripts/micro_execution.py): offline-tested host-side monotonic watchdog, telemetry and one-batch baseline/readback/verified-save-or-verified-rollback flow with exact-package guarded dispatch; local wrapper boundary only, not an OpenCode hook or hard editor interrupt.
 - [Frame-time analysis](skills/performance-profiling/references/compact-analysis.md): deterministic summary of authorized CSV profiling data.
 - [C09 adaptive orchestration helpers](tools/c09_orchestration/README.md): portable scope locks, shared writer-cap wrapper, DAG/manifest barrier runner and offline tests for multi-session Unreal work; see [C09 report and limitations](docs/c09-adaptive-orchestration.md).
 

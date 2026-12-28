@@ -9,7 +9,8 @@ sys.path.insert(0, str(ROOT / "skills/unreal-mcp-workflow/scripts"))
 from batch_executor import execute_batch
 from execution_metrics import ExecutionMetrics
 from micro_execution import (
-    ENFORCEMENT, CooperativeStop, CooperativeWatchdog, MicroTelemetry,
+    ENFORCEMENT, AmbiguousMutationError, CooperativeStop, CooperativeWatchdog,
+    DefiniteMutationError, GuardedMicroAdapter, MicroTelemetry, ScopeViolation,
     resolve_mode, run_micro_edit,
 )
 
@@ -120,10 +121,12 @@ class MicroFlowTests(unittest.TestCase):
             assert events.index("accept") < events.index("save")
             state["saved"] = True
             clock.advance(0.5)
+            return True
 
         def rollback(baseline):
             events.append("rollback")
             state["z"] = baseline["z"]
+            return True
 
         result = run_micro_edit(
             _plan(mode, budget_s), capture_baseline=capture_baseline,
@@ -141,6 +144,12 @@ class MicroFlowTests(unittest.TestCase):
         self.assertFalse(result["rolled_back"])
         self.assertFalse(result["reconciliation_required"])
         self.assertTrue(state["saved"])
+        self.assertFalse(result["scope_enforced"])
+        self.assertEqual(result["scope_guard"]["mode"], "advisory_unguarded_callbacks")
+        self.assertEqual(result["scope_guard"]["unguarded_callbacks"],
+                         ["mutate_batch", "save_targeted"])
+        self.assertEqual(result["memory_state"], "accepted")
+        self.assertEqual(result["disk_state"], "verified_saved")
         self.assertEqual(events, ["baseline", "mutate", "readback", "accept", "save"])
         telemetry = result["telemetry"]
         self.assertEqual(telemetry["elapsed_s"], 3.5)
@@ -222,15 +231,20 @@ class MicroFlowTests(unittest.TestCase):
         result = run_micro_edit(
             _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
             mutate_batch=lambda: {"z": 102.0}, readback=lambda: {"z": 102.0},
+            rollback_readback=lambda: {"z": 100.0},
             accept=lambda baseline, observed, mutation: False,
             save_targeted=lambda: calls.append("save"),
-            rollback=lambda baseline: calls.append("rollback"),
+            rollback=lambda baseline: (calls.append("rollback"), True)[1],
             clock=FakeClock(),
         )
         self.assertEqual(result["status"], "ROLLED_BACK")
         self.assertEqual(result["reason"], "acceptance_failed")
         self.assertFalse(result["saved"])
         self.assertTrue(result["rolled_back"])
+        self.assertTrue(result["rollback_verified"])
+        self.assertEqual(result["rollback_outcome"], "verified")
+        self.assertEqual(result["memory_state"], "baseline")
+        self.assertEqual(result["disk_state"], "unchanged_by_run")
         self.assertEqual(calls, ["rollback"])
         self.assertEqual(result["telemetry"]["rollbacks"], 1)
 
@@ -246,6 +260,10 @@ class MicroFlowTests(unittest.TestCase):
         self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
         self.assertTrue(result["reconciliation_required"])
         self.assertFalse(result["rolled_back"])
+        self.assertFalse(result["rollback_verified"])
+        self.assertEqual(result["rollback_outcome"], "exception")
+        self.assertEqual(result["rollback_error"], "RuntimeError")
+        self.assertEqual(result["memory_state"], "unknown")
         self.assertFalse(result["saved"])
 
     def test_rejection_after_deadline_still_rolls_back_and_reports(self):
@@ -259,34 +277,435 @@ class MicroFlowTests(unittest.TestCase):
         result = run_micro_edit(
             _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
             mutate_batch=mutate, readback=lambda: {"z": 102.0},
+            rollback_readback=lambda: {"z": 100.0},
             accept=lambda *args: False,
             save_targeted=lambda: calls.append("save"),
-            rollback=lambda baseline: calls.append("rollback"), clock=clock,
+            rollback=lambda baseline: (calls.append("rollback"), True)[1], clock=clock,
         )
         self.assertEqual(result["status"], "ROLLED_BACK")
         self.assertTrue(result["deadline_exceeded"])
-        self.assertEqual(result["watchdog"]["safety_batches_after_deadline"], 2)
+        self.assertEqual(result["watchdog"]["safety_batches_after_deadline"], 3)
         self.assertEqual(calls, ["rollback"])
         self.assertFalse(result["saved"])
 
-    def test_mutation_error_rolls_back_using_saved_baseline(self):
+    def test_definite_mutation_error_rolls_back_using_saved_baseline(self):
         calls = []
 
         def mutate():
-            raise OSError("transport failed")
+            raise DefiniteMutationError("validation failed before write")
 
         result = run_micro_edit(
             _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
             mutate_batch=mutate, readback=lambda: calls.append("readback"),
+            rollback_readback=lambda: {"z": 100.0},
             accept=lambda *args: True, save_targeted=lambda: calls.append("save"),
-            rollback=lambda baseline: calls.append(("rollback", baseline["z"])),
+            rollback=lambda baseline: (calls.append(("rollback", baseline["z"])), True)[1],
             clock=FakeClock(),
         )
         self.assertEqual(result["status"], "ROLLED_BACK")
         self.assertEqual(result["reason"], "mutation_error")
-        self.assertEqual(result["error"], "OSError")
+        self.assertEqual(result["error"], "DefiniteMutationError")
+        self.assertEqual(result["mutation_state"], "definite_failure")
+        self.assertFalse(result["mutated"])
+        self.assertTrue(result["rollback_verified"])
+        self.assertTrue(result["rolled_back"])
         self.assertEqual(calls, [("rollback", 100.0)])
         self.assertFalse(result["saved"])
+
+    def test_ambiguous_or_unmarked_mutation_error_reconciles_without_rollback(self):
+        for exc in (AmbiguousMutationError("transport timeout"),
+                    OSError("transport failed"), RuntimeError("unknown outcome")):
+            with self.subTest(error=type(exc).__name__):
+                calls = []
+
+                def mutate(error=exc):
+                    raise error
+
+                result = run_micro_edit(
+                    _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
+                    mutate_batch=mutate, readback=lambda: calls.append("readback"),
+                    accept=lambda *args: True, save_targeted=lambda: calls.append("save"),
+                    rollback=lambda baseline: calls.append("rollback"),
+                    clock=FakeClock(),
+                )
+                self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+                self.assertEqual(result["reason"], "mutation_unknown")
+                self.assertTrue(result["reconciliation_required"])
+                self.assertFalse(result["saved"])
+                self.assertFalse(result["rolled_back"])
+                self.assertFalse(result["rollback_verified"])
+                self.assertEqual(result["mutation_state"], "unknown")
+                self.assertEqual(result["memory_state"], "unknown")
+                self.assertEqual(result["disk_state"], "unknown")
+                self.assertEqual(calls, [])
+                self.assertEqual(result["telemetry"]["rollbacks"], 0)
+
+    def test_rollback_noop_true_return_reconciles_and_never_claims_restored(self):
+        state = {"z": 100.0}
+        calls = []
+
+        def mutate():
+            state["z"] = 102.0
+            return {"applied": True}
+
+        def rollback(baseline):
+            calls.append("rollback")
+            return True  # no-op despite True return
+
+        result = run_micro_edit(
+            _plan("MICRO"), capture_baseline=lambda: {"z": state["z"]},
+            mutate_batch=mutate, readback=lambda: {"z": state["z"]},
+            accept=lambda *args: False,
+            save_targeted=lambda: calls.append("save"),
+            rollback=rollback, clock=FakeClock(),
+        )
+        self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+        self.assertEqual(result["reason"], "acceptance_failed")
+        self.assertFalse(result["saved"])
+        self.assertFalse(result["rolled_back"])
+        self.assertFalse(result["rollback_verified"])
+        self.assertTrue(result["reconciliation_required"])
+        self.assertEqual(result["rollback_outcome"], "mismatch")
+        self.assertEqual(result["memory_state"], "unknown")
+        self.assertEqual(result["disk_state"], "unchanged_by_run")
+        self.assertEqual(result["telemetry"]["rollbacks"], 0)
+        self.assertEqual(calls, ["rollback"])
+        self.assertEqual(state["z"], 102.0)
+
+    def test_rollback_false_or_none_return_reconciles_before_readback(self):
+        for return_value in (False, None):
+            with self.subTest(return_value=return_value):
+                calls = []
+                readbacks = []
+                result = run_micro_edit(
+                    _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
+                    mutate_batch=lambda: {"z": 102.0}, readback=lambda: {"z": 102.0},
+                    accept=lambda *args: False,
+                    save_targeted=lambda: calls.append("save"),
+                    rollback=lambda baseline, ret=return_value: (calls.append("rollback"), ret)[1],
+                    rollback_readback=lambda: readbacks.append("readback"),
+                    clock=FakeClock(),
+                )
+                self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+                self.assertTrue(result["reconciliation_required"])
+                self.assertFalse(result["rolled_back"])
+                self.assertFalse(result["rollback_verified"])
+                self.assertEqual(result["rollback_outcome"],
+                                 "false" if return_value is False else "noop_or_ambiguous")
+                self.assertEqual(calls, ["rollback"])
+                self.assertEqual(readbacks, [])
+                self.assertEqual(result["telemetry"]["rollbacks"], 0)
+
+    def test_rollback_mismatched_readback_reconciles(self):
+        cases = [
+            ("snapshot_mismatch", None, {"z": 99.0}),
+            ("explicit_false", lambda baseline, observed: False, {"z": 100.0}),
+        ]
+        for label, verifier, readback_value in cases:
+            with self.subTest(case=label):
+                result = run_micro_edit(
+                    _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
+                    mutate_batch=lambda: {"z": 102.0}, readback=lambda: {"z": 102.0},
+                    rollback_readback=lambda value=readback_value: value,
+                    rollback_verifier=verifier,
+                    accept=lambda *args: False, save_targeted=lambda: None,
+                    rollback=lambda baseline: True, clock=FakeClock(),
+                )
+                self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+                self.assertTrue(result["reconciliation_required"])
+                self.assertFalse(result["rolled_back"])
+                self.assertFalse(result["rollback_verified"])
+                self.assertEqual(result["rollback_outcome"], "mismatch")
+                self.assertEqual(result["memory_state"], "unknown")
+                self.assertEqual(result["telemetry"]["rollbacks"], 0)
+
+    def test_explicit_rollback_verifier_verifies_baseline_equivalence(self):
+        verified = []
+        result = run_micro_edit(
+            _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
+            mutate_batch=lambda: {"z": 102.0}, readback=lambda: {"z": 102.0},
+            rollback_readback=lambda: {"z": 100.0},
+            rollback_verifier=lambda baseline, observed: (
+                verified.append((baseline, observed)), baseline == observed)[1],
+            accept=lambda *args: False, save_targeted=lambda: None,
+            rollback=lambda baseline: True, clock=FakeClock(),
+        )
+        self.assertEqual(result["status"], "ROLLED_BACK")
+        self.assertTrue(result["rolled_back"])
+        self.assertTrue(result["rollback_verified"])
+        self.assertEqual(result["rollback_outcome"], "verified")
+        self.assertEqual(verified, [({"z": 100.0}, {"z": 100.0})])
+
+    def test_rollback_readback_error_reconciles_without_claiming_restored(self):
+        def broken_readback():
+            raise RuntimeError("readback transport failed")
+
+        result = run_micro_edit(
+            _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
+            mutate_batch=lambda: {"z": 102.0}, readback=lambda: {"z": 102.0},
+            rollback_readback=broken_readback,
+            accept=lambda *args: False, save_targeted=lambda: None,
+            rollback=lambda baseline: True, clock=FakeClock(),
+        )
+        self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+        self.assertTrue(result["reconciliation_required"])
+        self.assertFalse(result["rolled_back"])
+        self.assertFalse(result["rollback_verified"])
+        self.assertEqual(result["rollback_outcome"], "readback_error")
+        self.assertEqual(result["rollback_error"], "RuntimeError")
+        self.assertEqual(result["memory_state"], "unknown")
+        self.assertEqual(result["disk_state"], "unchanged_by_run")
+        self.assertEqual(result["telemetry"]["rollbacks"], 0)
+
+    def test_baseline_is_deep_copied_and_non_snapshot_requires_verifier(self):
+        state = {"z": 100.0}
+        seen_baseline = []
+
+        def mutate():
+            state["z"] = 101.0
+            return {"applied": True}
+
+        result = run_micro_edit(
+            _plan("MICRO"), capture_baseline=lambda: state,
+            mutate_batch=mutate, readback=lambda: {"z": state["z"]},
+            accept=lambda baseline, observed, mutation: (
+                seen_baseline.append(baseline["z"])
+                or (baseline["z"] == 100.0 and observed["z"] == 101.0)),
+            save_targeted=lambda: True, rollback=lambda baseline: True,
+            clock=FakeClock(),
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(seen_baseline, [100.0])
+        self.assertEqual(state["z"], 101.0)
+
+        class Box:
+            def __init__(self, value):
+                self.value = value
+
+        calls = []
+        rejected = run_micro_edit(
+            _plan("MICRO"), capture_baseline=lambda: Box(1),
+            mutate_batch=lambda: calls.append("mutate"),
+            readback=lambda: calls.append("readback"),
+            accept=lambda *args: True,
+            save_targeted=lambda: calls.append("save"),
+            rollback=lambda baseline: calls.append("rollback") or True,
+            clock=FakeClock(),
+        )
+        self.assertEqual(rejected["status"], "BASELINE_FAILED")
+        self.assertEqual(rejected["reason"], "baseline_snapshot_contract_required")
+        self.assertEqual(calls, [])
+
+        calls = []
+        accepted = run_micro_edit(
+            _plan("MICRO"), capture_baseline=lambda: Box(1),
+            mutate_batch=lambda: calls.append("mutate") or Box(2),
+            readback=lambda: {"value": 2},
+            accept=lambda baseline, observed, mutation: observed["value"] == 2,
+            save_targeted=lambda: True,
+            rollback=lambda baseline: True,
+            rollback_verifier=lambda baseline, observed: (
+                isinstance(baseline, Box) and observed.get("value") == baseline.value),
+            clock=FakeClock(),
+        )
+        self.assertEqual(accepted["status"], "PASS")
+        self.assertEqual(accepted["rollback_outcome"], None)
+
+    def test_unverified_or_partial_save_reconciles_without_rollback_or_retry(self):
+        cases = (
+            ("false_save", "false", None),
+            ("none_save", "ambiguous", None),
+            ("truthy_non_true_save", "ambiguous", None),
+            ("exception_partial_persistence", "exception", "OSError"),
+        )
+        for label, expected_outcome, expected_error in cases:
+            with self.subTest(case=label):
+                state = {"z": 100.0, "partially_persisted": False}
+                calls = []
+
+                def save(label=label, state=state, calls=calls):
+                    calls.append("save")
+                    if label == "exception_partial_persistence":
+                        state["partially_persisted"] = True
+                        raise OSError("connection lost after partial write")
+                    if label == "false_save":
+                        return False
+                    if label == "none_save":
+                        return None
+                    return 1
+
+                result = run_micro_edit(
+                    _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
+                    mutate_batch=lambda: (state.__setitem__("z", 101.0) or {"applied": True}),
+                    readback=lambda: {"z": state["z"]},
+                    accept=lambda baseline, observed, mutation: observed["z"] == 101.0,
+                    save_targeted=save,
+                    rollback=lambda baseline: calls.append("rollback"),
+                    clock=FakeClock(),
+                )
+                self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+                self.assertIn(result["reason"], ("save_unverified", "save_error"))
+                self.assertTrue(result["reconciliation_required"])
+                self.assertFalse(result["saved"])
+                self.assertFalse(result["rolled_back"])
+                self.assertFalse(result["rollback_verified"])
+                self.assertEqual(result["save_outcome"], expected_outcome)
+                self.assertEqual(result["memory_state"], "accepted")
+                self.assertEqual(result["disk_state"], "unknown")
+                self.assertEqual(result["telemetry"]["rollbacks"], 0)
+                self.assertEqual(calls, ["save"])
+                self.assertEqual(state["z"], 101.0)
+                if expected_error is not None:
+                    self.assertEqual(result["save_error"], expected_error)
+                    self.assertTrue(state["partially_persisted"])
+
+    def test_partial_multi_package_save_reconciles_without_rollback(self):
+        plan = {**_plan(), "target_packages": [
+            "/Game/Micro/PCG_Test", "/Game/Micro/Maps/L_Test"]}
+        disk = {"saved": []}
+        save_calls = []
+        rollback_calls = []
+
+        def save_pcg():
+            save_calls.append("pcg")
+            disk["saved"].append("pcg")
+            return True
+
+        def save_map():
+            save_calls.append("map")
+            disk["saved"].append("map_partial")
+            return False
+
+        result = run_micro_edit(
+            plan, capture_baseline=lambda: {"z": 100.0},
+            mutate_batch={"/Game/Micro/PCG_Test": lambda: {"applied": True}},
+            readback=lambda: {"z": 101.0},
+            accept=lambda baseline, observed, mutation: True,
+            save_targeted={
+                "/Game/Micro/PCG_Test": save_pcg,
+                "/Game/Micro/Maps/L_Test": save_map,
+            },
+            rollback=lambda baseline: rollback_calls.append("rollback") or True,
+            clock=FakeClock(),
+        )
+        self.assertEqual(result["status"], "RECONCILIATION_REQUIRED")
+        self.assertEqual(result["reason"], "save_unverified")
+        self.assertEqual(result["save_outcome"], "false")
+        self.assertTrue(result["reconciliation_required"])
+        self.assertFalse(result["saved"])
+        self.assertFalse(result["rolled_back"])
+        self.assertEqual(result["memory_state"], "accepted")
+        self.assertEqual(result["disk_state"], "unknown")
+        self.assertEqual(save_calls, ["pcg", "map"])
+        self.assertEqual(disk["saved"], ["pcg", "map_partial"])
+        self.assertEqual(rollback_calls, [])
+        self.assertEqual(result["telemetry"]["rollbacks"], 0)
+
+    def test_guarded_valid_multi_package_target_including_map_passes(self):
+        plan = {**_plan(), "target_packages": [
+            "/Game/Micro/PCG_Test", "/Game/Micro/Maps/L_Test"]}
+        state = {"z": 100.0, "saved": []}
+        calls = []
+
+        def mutate_pcg():
+            calls.append("mutate_pcg")
+            state["z"] = 101.0
+            return {"applied": True}
+
+        def mutate_map():
+            calls.append("mutate_map")
+            return {"placed": True}
+
+        def save_for(target):
+            def save():
+                calls.append(("save", target))
+                state["saved"].append(target)
+                return True
+            return save
+
+        result = run_micro_edit(
+            plan, capture_baseline=lambda: {"z": state["z"]},
+            mutate_batch={
+                "/Game/Micro/PCG_Test": mutate_pcg,
+                "/Game/Micro/Maps/L_Test": mutate_map,
+            },
+            readback=lambda: {"z": state["z"]},
+            accept=lambda baseline, observed, mutation: observed["z"] == 101.0,
+            save_targeted={
+                "/Game/Micro/PCG_Test": save_for("/Game/Micro/PCG_Test"),
+                "/Game/Micro/Maps/L_Test": save_for("/Game/Micro/Maps/L_Test"),
+            },
+            rollback=lambda baseline: True, clock=FakeClock(),
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["saved"])
+        self.assertFalse(result["rolled_back"])
+        self.assertFalse(result["reconciliation_required"])
+        self.assertTrue(result["scope_enforced"])
+        self.assertEqual(result["scope_guard"]["mode"], "guarded_exact_package_targets")
+        self.assertEqual(result["scope_guard"]["adapter"], "GuardedMicroAdapter")
+        self.assertEqual(result["target_packages"],
+                         ["/Game/Micro/PCG_Test", "/Game/Micro/Maps/L_Test"])
+        self.assertEqual(result["memory_state"], "accepted")
+        self.assertEqual(result["disk_state"], "verified_saved")
+        self.assertEqual(calls, [
+            "mutate_pcg", "mutate_map",
+            ("save", "/Game/Micro/PCG_Test"),
+            ("save", "/Game/Micro/Maps/L_Test"),
+        ])
+        self.assertEqual(state["saved"],
+                         ["/Game/Micro/PCG_Test", "/Game/Micro/Maps/L_Test"])
+
+    def test_guarded_dispatch_rejects_out_of_scope_before_invoking(self):
+        calls = []
+        plan = {**_plan(), "target_packages": ["/Game/Micro/PCG_Test"]}
+        with self.assertRaises(ScopeViolation):
+            run_micro_edit(
+                plan, capture_baseline=lambda: calls.append("baseline") or {"z": 100.0},
+                mutate_batch={
+                    "/Game/Micro/PCG_Test": lambda: calls.append("mutate_ok"),
+                    "/Game/Micro2/PCG_Test": lambda: calls.append("mutate_bad"),
+                },
+                readback=lambda: {"z": 101.0}, accept=lambda *args: True,
+                save_targeted={"/Game/Micro/PCG_Test": lambda: True},
+                rollback=lambda baseline: True, clock=FakeClock(),
+            )
+        self.assertEqual(calls, [])
+        with self.assertRaises(ScopeViolation):
+            run_micro_edit(
+                plan, capture_baseline=lambda: calls.append("baseline") or {"z": 100.0},
+                mutate_batch={"/Game/Micro/PCG_Test": lambda: calls.append("mutate")},
+                readback=lambda: {"z": 101.0}, accept=lambda *args: True,
+                save_targeted={
+                    "/Game/Micro/PCG_Test": lambda: True,
+                    "/Game/Other/X": lambda: calls.append("save_bad"),
+                },
+                rollback=lambda baseline: True, clock=FakeClock(),
+            )
+        self.assertEqual(calls, [])
+
+        adapter = GuardedMicroAdapter(["/Game/Micro"], ["/Game/Micro/PCG_Test"])
+        invoked = []
+        with self.assertRaises(ScopeViolation):
+            adapter.mutate({"/Game/Micro/Maps/L_Test": lambda: invoked.append("bad")})
+        with self.assertRaises(ScopeViolation):
+            adapter.save(("/Game/Micro/PCG_Test/Sub", lambda: invoked.append("bad")))
+        self.assertEqual(invoked, [])
+
+    def test_plan_rejects_invalid_target_packages_including_map(self):
+        for bad_targets in (
+            [],
+            ["/Game/Micro/PCG_Test", "/Game/Other/Maps/L_Test"],
+            ["/Game/Micro/PCG_Test", "/Game/Micro//Bad"],
+            ["/Game/Micro/Other"],
+        ):
+            with self.subTest(target_packages=bad_targets):
+                with self.assertRaises(ValueError):
+                    run_micro_edit({**_plan(), "target_packages": bad_targets},
+                                   capture_baseline=lambda: None, mutate_batch=lambda: None,
+                                   readback=lambda: None, accept=lambda *a: True,
+                                   save_targeted=lambda: None, rollback=lambda b: None)
 
 
 class TelemetryAndCompatibilityTests(unittest.TestCase):
@@ -330,8 +749,8 @@ class TelemetryAndCompatibilityTests(unittest.TestCase):
             _plan("MICRO"), capture_baseline=lambda: {"z": 100.0},
             mutate_batch=lambda: {"z": 101.0}, readback=lambda: {"z": 101.0},
             accept=lambda baseline, observed, mutation: observed["z"] == baseline["z"] + 1,
-            save_targeted=lambda: None,
-            rollback=lambda baseline: None, clock=FakeClock(),
+            save_targeted=lambda: True,
+            rollback=lambda baseline: True, clock=FakeClock(),
         )
         data = result["telemetry"]
         self.assertEqual(result["status"], "PASS")
@@ -342,8 +761,8 @@ class TelemetryAndCompatibilityTests(unittest.TestCase):
             _plan("MICRO", kind="native_batch"), capture_baseline=lambda: {"z": 100.0},
             mutate_batch=lambda: {"z": 101.0}, readback=lambda: {"z": 101.0},
             accept=lambda baseline, observed, mutation: observed["z"] == baseline["z"] + 1,
-            save_targeted=lambda: None,
-            rollback=lambda baseline: None, clock=FakeClock(),
+            save_targeted=lambda: True,
+            rollback=lambda baseline: True, clock=FakeClock(),
         )
         self.assertEqual(native["telemetry"]["scripts"], 0)
         self.assertEqual(native["telemetry"]["mutations"], 1)
@@ -383,7 +802,7 @@ class TelemetryAndCompatibilityTests(unittest.TestCase):
                     mutate_batch=lambda: {"z": 101.0},
                     readback=lambda: {"z": 101.0},
                     accept=lambda baseline, observed, mutation: observed["z"] == baseline["z"] + 1,
-                    save_targeted=lambda: None, rollback=lambda baseline: None,
+                    save_targeted=lambda: True, rollback=lambda baseline: True,
                     clock=clock,
                 )
                 self.assertEqual(result["status"], "PASS")
