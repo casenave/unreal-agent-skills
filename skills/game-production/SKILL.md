@@ -11,7 +11,7 @@ Load unreal-mcp-workflow, then use its skill-routing guide for the next mileston
 
 ## Fast correction route
 
-For an existing game with a localized defect, use unreal-mcp-workflow FAST rather than restarting the milestone production loop. Reuse the last verified state and diagnose only the affected objects; preserve unrelated art/gameplay. Optimize elapsed time to a validated result, not token price alone. Delegate only when direct execution is unsuitable, with an executable contract. No industrial artifacts or broad regression suite unless scope/risk requires them.
+For localized defects use unreal-mcp-workflow FAST: reuse diagnostics, prefer direct execution and targeted tests; avoid industrial artifacts unless risk requires them.
 
 ## Fresh-production provenance
 
