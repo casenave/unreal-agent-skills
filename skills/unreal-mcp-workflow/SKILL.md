@@ -17,7 +17,7 @@ Use for live editor operations. Select the relevant domain skill and native skil
 
 ## Plan, execute, prove
 
-Default to FAST for known reversible local fixes; substantial tasks use autonomous execution.
+Default to FAST for known reversible local fixes, MICRO for prepared exact parameter edits; substantial tasks use autonomous execution.
 
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Load Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
