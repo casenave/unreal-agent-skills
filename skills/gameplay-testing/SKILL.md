@@ -13,6 +13,10 @@ Inspect worlds and existing PIE state. Never stop or interfere with a user's ses
 - For browser/WebGPU smoke tests, run one Chrome instance/profile at a time and record real focus/pointer-lock, input, pause/resume and visual evidence; distinguish fresh versus upgrade profiles and untested flows. See [browser smoke testing](references/browser-smoke-testing.md).
 
 
+## Proportional regression
+
+For FAST fixes, test the affected behavior and nearest plausible regression in one owned PIE session where practical; batch probes and report compact evidence inline. Do not replay the entire game or create per-probe files by default. For collision fixes, real input must demonstrate passage or blocking as appropriate; traces alone are insufficient. Verify persisted source/descriptors after regeneration or reload when relevant. Report untested behavior explicitly; never relax acceptance to meet a time target.
+
 For significant reusable lessons, follow skill-maintenance.
 
 ## Conditional mandatory references

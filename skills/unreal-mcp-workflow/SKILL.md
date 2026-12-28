@@ -17,16 +17,12 @@ Use for live editor operations. Select the relevant domain skill and native skil
 
 ## Plan, execute, prove
 
-For substantial or fresh-production tasks, follow autonomous execution to acceptance or a blocker.
+Default to FAST for known reversible local fixes; substantial tasks use autonomous execution.
 
 1. Establish a success criterion and a readback for every important operation. Record starting state and ownership; isolate new work in a dedicated level/package when possible. Before bulk mutation establish a recovery point; never save/discard unrelated dirty assets or stop another client's PIE.
 2. Load Python batching before repeated work. For >5 actors/components batch in editor Python; no external per-item calls without a documented blocker. Return compact summaries and real images. Serialize dependent edits. Avoid huge responses and unbounded loops; prefer small resumable batches with a time budget and intermediate persisted manifest if authorized.
 3. For writes use stable identity, preconditions, explicit ownership, exists checks, and re-read actual state before retrying. A successful response or compilation does not prove behavior. A timed-out write may have taken effect. Never rerun blind, delete by class alone, or undo across another client's changes.
 4. Read back assets, compilation and runtime; save only scoped resources. Use visual-review for image delivery. If a necessary tool, plugin or permission is absent, give the precise limitation; do not invent API or results.
-
-## MCP efficiency gate
-
-Follow the efficient MCP execution contract: cache verified schemas, batch native calls, instrument work and audit exports offline. Preserve validation and native semantics.
 
 ## Recovery and continuity
 
@@ -44,6 +40,7 @@ Only matching rows trigger reads.
 
 | Task condition | Required reference |
 |---|---|
+| Before choosing execution mode or delegating, MUST read | [`references/proportional-execution.md`](references/proportional-execution.md) |
 | Before substantial or fresh-production tasks, MUST read | [`references/autonomous-execution.md`](references/autonomous-execution.md) |
 | Before using compact tool contracts, MUST read | [`references/compact-tool-workflow.md`](references/compact-tool-workflow.md) |
 | Before loading task-selected shared references, MUST read | [`references/conditional-reference-loading.md`](references/conditional-reference-loading.md) |
