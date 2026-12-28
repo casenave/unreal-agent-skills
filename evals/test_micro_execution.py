@@ -708,6 +708,27 @@ class MicroFlowTests(unittest.TestCase):
                                    save_targeted=lambda: None, rollback=lambda b: None)
 
 
+class DispatchCoverageTests(unittest.TestCase):
+    def test_duplicate_targets_and_missing_save_rejected_before_callbacks(self):
+        a = "/Game/Micro/PCG_Test"
+        b = "/Game/Micro/Maps/L_Test"
+        calls = []
+        action = lambda: calls.append("called") or True
+        plan = {**_plan(), "target_packages": [a, b]}
+        for mutations, saves in (
+            ([(a, action), (a.upper().replace("/GAME/", "/Game/"), action)], {a: action}),
+            ({a: action, b: action}, {a: action}),
+            ({a: action}, [(a, action), (a, action)]),
+        ):
+            with self.subTest(mutations=mutations, saves=saves):
+                with self.assertRaises(ScopeViolation):
+                    run_micro_edit(plan, capture_baseline=action,
+                                   mutate_batch=mutations, readback=action,
+                                   accept=lambda *args: True, save_targeted=saves,
+                                   rollback=lambda baseline: True, clock=FakeClock())
+        self.assertEqual(calls, [])
+
+
 class TelemetryAndCompatibilityTests(unittest.TestCase):
     def test_unavailable_distinguished_from_measured_zero(self):
         clock = FakeClock()
