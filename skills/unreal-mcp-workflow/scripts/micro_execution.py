@@ -331,6 +331,8 @@ def _normalize_guarded_actions(value):
     for target_package, action in items:
         if not isinstance(target_package, str) or not callable(action):
             raise TypeError("Guarded dispatch entries must be (target_package, callable) pairs")
+        if any(target_package.casefold() == existing.casefold() for existing, _ in entries):
+            raise ScopeViolation("Duplicate dispatch target: " + target_package)
         entries.append((target_package, action))
     if not entries:
         raise ValueError("Guarded dispatch requires at least one target")
@@ -446,6 +448,11 @@ def run_micro_edit(plan, *, capture_baseline, mutate_batch, readback, accept,
         adapter.validate_dispatch("mutation", mutation_entries)
     if save_entries is not None:
         adapter.validate_dispatch("save", save_entries)
+    if mutation_entries is not None and save_entries is not None:
+        mutated_targets = {p.casefold() for p, _ in mutation_entries}
+        saved_targets = {p.casefold() for p, _ in save_entries}
+        if not mutated_targets <= saved_targets:
+            raise ScopeViolation("Every mutation target must have a save action")
     unguarded_callbacks = []
     if mutation_entries is None:
         unguarded_callbacks.append("mutate_batch")
