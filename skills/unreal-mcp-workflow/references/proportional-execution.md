@@ -6,3 +6,14 @@ STANDARD: one producer, explicit scope, targeted recovery and compact final repo
 
 Prefer direct deterministic execution by the supervisor. For guided delegation supply verified full object/package paths, node/component IDs, current and target values, exact supported calls or ready-to-run script, preconditions, expected readback and stop conditions. Do not make a small model rediscover the solution. Reuse existing scripts and evidence. Stop after two failed approaches or timebox expiry; report the precise blocker rather than loop. Do not launch a second reasoning orchestrator by default.
 
+## Delegation admission and budgets
+
+Use a fresh session for each independent lot; resume only the same unfinished contract with a verified current skill revision. Record the installed skill revision or hashes and actually reload the selected current instructions before writes; a session ID or repository revision alone does not prove loaded content. If verification fails, stop before mutation. Separate FAST fixes from adaptive work. Never silently escalate modes.
+
+The supervisor must first attempt deterministic direct execution when supported. Each delegated contract declares scope, mode, time target, stop threshold, minimal tests, ownership, and provider/model. Defaults: FAST target 120 s, stop threshold 300 s; STANDARD target 600 s, stop threshold 900 s. INDUSTRIAL requires explicit budget. Optional token/call limits are set per contract, not invented from cache counters. Report marginal counters against the dispatch baseline; distinguish cached input, output and reasoning without assuming they are additive.
+
+At every safe batch boundary check elapsed time, progress and remaining budget. On threshold or two failed approaches, finish only the current atomic operation, reconcile ambiguous writes, save only authorized verified changes if safe, and report PASS/FAIL/NOT TESTED, dirty state, recovery point and next action. Do not start another approach, broad audit, full regression suite, or new lot. Never switch to a paid provider without explicit approval.
+
+Supervisor monitoring must be external to the producer where available: observe durable job state and marginal usage, request cooperative stop at threshold, and verify quiescence before another writer starts. Do not forcibly abort an in-flight editor mutation or assume a cancellation proves rollback. If cooperative stop or telemetry is unavailable, disclose that the budget is advisory and do not claim enforcement. A quota error is a blocker, not permission to retry indefinitely or switch models. Recover editor state independently before resuming.
+
+FAST acceptance example: known PCG prop collision descriptor -> targeted source edit, one regeneration/save, affected capsule sweep and readback. Do not rerun unrelated door, UI, gameplay or full-project hash checks absent a concrete dependency. An interior floor generation task is a separate STANDARD contract if adaptation is needed.
